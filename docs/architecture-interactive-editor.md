@@ -35,6 +35,7 @@ Atlas-editor-handoff (`…/afstudeerders en promovendi/Roozendaal, Simon van/voo
 | D15 | **Geen harde cyclische `depends_on`**: de daemon laadt zijn twin *lazy* bij de eerste vraag, met retry — RAP en daemon starten onafhankelijk.               | ✅ vast |
 | D16 | **Koppelvlak = RAP's REST-API.** Schrijven uitsluitend via de API (D8); de compiler praat niet met RAP's interne services/DB. Lezen mag later via een RAP-eigen export-endpoint, nooit direct op de DB. | ✅ vast |
 | D17 | Bouwen met **compiler `ampersandtarski/ampersand:v5.6.0`** en **`prototype-framework:v2.1.0`**; RAP eerst hierheen upgraden. v2 levert **OpenAPI** (`openapi.json` + Swagger UI) — dat wordt het machine-leesbare API-contract voor de daemon (cap 1/2). | ✅ vast |
+| D18 | **Phase 2-descoping:** RAP eerst op v2 met de **generieke Angular-frontend** (interfaces renderen out-of-the-box) + de essentiële **backend-customizations** (ExecEngine-PHP voor compile/deploy/Atlas). De custom AngularJS-UI (ACE-script-editor, home-page, syntax-highlighting in `customizations/public/app/`) draagt niet over naar v2-Angular en komt **later** als aparte frontend-klus. Reden: de klus-doelen (daemon + Atlas-editor) hangen niet aan UI-pariteit; zo wordt v2 haalbaar. | ✅ vast (autonoom) |
 
 ---
 
