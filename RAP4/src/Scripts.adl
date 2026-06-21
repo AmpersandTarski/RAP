@@ -21,7 +21,7 @@ CONCEPT Assignment "An assignment is the name of a piece of work that a student 
 
 CONCEPT FileObject ""
   --  IDENT FileObjectName : FileObject (filePath)
-  VIEW FileObject : FileObject DEFAULT {apiPath : TXT "api/v1/file", filePath : filePath, fileName : originalFileName} HTML TEMPLATE "View-FILEOBJECT.html" ENDVIEW
+  VIEW FileObject : FileObject DEFAULT {apiPath : TXT "api/v1/file", filePath : filePath, fileName : originalFileName} ENDVIEW
   RELATION filePath[FileObject*FilePath] [UNI] --,TOT]
     REPRESENT FilePath TYPE BIGALPHANUMERIC
   RELATION originalFileName[FileObject*FileName] [UNI] --,TOT]
@@ -29,7 +29,9 @@ CONCEPT FileObject ""
 
 CONCEPT ScriptContent ""
 REPRESENT ScriptContent TYPE HUGEALPHANUMERIC
-VIEW ScriptContent : ScriptContent DEFAULT HTML TEMPLATE "View-ACE.html" ENDVIEW
+-- ScriptContent's ACE editor (v1 AngularJS HTML-template view) is removed for the
+-- v2 generic frontend; the script editor returns as a Monaco component (D19).
+-- VIEW ScriptContent : ScriptContent DEFAULT HTML TEMPLATE "View-ACE.html" ENDVIEW
 
 CONCEPT ScriptVersion ""
   RELATION source[ScriptVersion*FileObject] -- [UNI]?
@@ -42,10 +44,12 @@ CONCEPT ScriptVersion ""
   MEANING "Every ScriptVersion must have a Script in the relation version."
   VIOLATION (TXT "{EX} DelAtom;ScriptVersion;", SRC I) -- i.e.: logout.
 
-  -- A Script is a Sequence whose Items are its ScriptVersions (per the Sequences ontology,
-  -- see SeqOntology.adl). This makes seqFirstItem/itemInSeq/nextItem apply to script versions.
-  CLASSIFY Script ISA Sequence
-  CLASSIFY ScriptVersion ISA Item
+  -- firstVersion points at the most recent version (the head); contains tracks
+  -- which versions have been folded into the script's history. This replaces the
+  -- earlier "Script ISA Sequence / ScriptVersion ISA Item" modelling, which made
+  -- ScriptVersion inherit Item's string view and broke the v2 Angular typing.
+  RELATION firstVersion[Script*ScriptVersion] [UNI]
+  RELATION contains[Script*ScriptVersion]
 
 
 --[Submission of new version of a script]--
@@ -64,19 +68,20 @@ VIOLATION ( TXT "{EX} InsPair;submittor;Script;", SRC I, TXT ";Account;", TGT I
 --   VIOLATION (TXT "{EX}InsPair;accAllowedRoles;Account;", SRC I, TXT ";Role;", TGT I)
 
 
---[Automatic maintaining of the sequence of versions]--
+--[Automatic maintaining of the most-recent version (head)]--
 
-ROLE ExecEngine MAINTAINS "Add version to empty sequence"
-RULE "Add version to empty sequence" :
-   (I[Script] - (I[Script];(itemInSeq[Item*Sequence]~;itemInSeq[Item*Sequence]);I[Script])) ;version[Script*ScriptVersion] |- I[Script];itemInSeq[Item*Sequence]~;I[ScriptVersion]
-VIOLATION (TXT "{EX} InsPair;itemInSeq;Item;", TGT I[ScriptVersion], TXT ";Sequence;", SRC I[Script]          )
+-- The first version of a script becomes its head.
+ROLE ExecEngine MAINTAINS "Initialize head version"
+RULE "Initialize head version" : (I[Script] - contains;contains~) ; version[Script*ScriptVersion] |- contains
+VIOLATION ( TXT "{EX} InsPair;contains;Script;", SRC I, TXT ";ScriptVersion;", TGT I
+          , TXT "{EX} InsPair;firstVersion;Script;", SRC I, TXT ";ScriptVersion;", TGT I )
 
-ROLE ExecEngine MAINTAINS "Prepend version to non-empty sequence"
-RULE "Prepend version to non-empty sequence" :
-   (I[Script] /\ (I[Script];(seqFirstItem[Sequence*Item];seqFirstItem[Sequence*Item]~);I[Script])) ;version[Script*ScriptVersion] |- I[Script];itemInSeq[Item*Sequence]~;I[ScriptVersion]
-VIOLATION ( TXT "{EX} InsPair;itemInSeq;Item;", TGT I[ScriptVersion], TXT ";Sequence;", SRC I[Script]
-          , TXT "{EX} InsPair;nextItem;Item;",TGT I[ScriptVersion], TXT ";Item;", SRC I[Script];seqFirstItem[Sequence*Item]
-          )
+-- A newer version (present in `version`, not yet processed) becomes the new head.
+ROLE ExecEngine MAINTAINS "Promote newer version to head"
+RULE "Promote newer version to head" : (I[Script] /\ firstVersion;firstVersion~) ; (version[Script*ScriptVersion] - contains) |- contains
+VIOLATION ( TXT "{EX} InsPair;contains;Script;", SRC I, TXT ";ScriptVersion;", TGT I
+          , TXT "{EX} DelPair;firstVersion;Script;", SRC I, TXT ";ScriptVersion;", SRC firstVersion
+          , TXT "{EX} InsPair;firstVersion;Script;", SRC I, TXT ";ScriptVersion;", TGT I )
 
 -- ROLE ExecEngine MAINTAINS "Destroy context of non-latest scriptversion"
 -- RULE "Destroy context of non-latest scriptversion" :

@@ -44,7 +44,7 @@ INTERFACE "Nieuw script" FOR User : I[Script] CRuD BOX <FORM hideLabels>
                   , property : compileRequest cRUd
                   ]
       , "Compiler message"  : compileresponse cRud
-      , controls: seqFirstItem ; I[ScriptVersion] cRud BOX <TABLE>
+      , controls: firstVersion cRud BOX <TABLE>
          [ "Functional spec. document" : I cRud BOX <PROPBUTTON>
                            [ "label" : TXT "Generate functional spec"
                            , property : funcSpecRequest cRUd
@@ -59,7 +59,7 @@ INTERFACE "Nieuw script" FOR User : I[Script] CRuD BOX <FORM hideLabels>
                            ]
          , "Message" : compileresponse[ScriptVersion*CompileResponse] cRud
          ]
-      , "links to your results": seqFirstItem ; I[ScriptVersion] cRud BOX <TABLE>
+      , "links to your results": firstVersion cRud BOX <TABLE>
          [ "Download document" : funcSpec                        cRud
          , "Atlas" :             context                         cRud LINKTO INTERFACE "Context"
          , "Prototype" :         protoOk;version~;proto          cRud

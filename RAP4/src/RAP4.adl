@@ -25,8 +25,6 @@ RELATION compileresponse[Script*CompileResponse] [UNI] -- the most recent stdout
 RELATION compileresponse[ScriptVersion*CompileResponse] [UNI]
 REPRESENT CompileResponse TYPE BIGALPHANUMERIC
 
-CLASSIFY Script ISA Sequence
-CLASSIFY ScriptVersion ISA Item
 CLASSIFY Interface ISA ObjectDef
 CONCEPT ObjectDef "An ObjectDef is the (recursive) structure that corresponds with a BOX in an Ampersand script." 
 CLASSIFY ObjectDef ISA Term
