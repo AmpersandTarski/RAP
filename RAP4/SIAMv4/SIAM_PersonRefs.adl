@@ -15,10 +15,10 @@ much who the renter or driver is, as long as a valid driving permit number
 is available. 
 For such purposes, we need a relation that allows us to simply refer to a person.
 +}
-accPersonRef :: Account * PersonRef [UNI] -- a text that refers to the person associated with the account.
+RELATION accPersonRef[Account*PersonRef] [UNI] -- a text that refers to the person associated with the account.
 MEANING "An Account may have a textstring that refers to the Person for which the account has attributes"
 
-sessionPersonRef :: SESSION * PersonRef [UNI]
+RELATION sessionPersonRef[SESSION*PersonRef] [UNI]
 MEANING "In a SESSION, a textstring that refers to the user (i.e. the Person that acts 'at the other side') may be known."
 ROLE ExecEngine MAINTAINS "Determine the personRef in a session"
 RULE "Determine the personRef in a session": sessionAccount;accPersonRef |- sessionPersonRef

@@ -22,7 +22,7 @@ VIOLATION (TXT "{EX}InsPair;accPassword;Account;", SRC I, TXT ";Password;welkom"
 --MESSAGE "Het wachtwoord 'welkom' dient te worden aangepast."
 --VIOLATION (TXT "U dient uw wachtwoord te wijzigen in de interface 'MyAccount' in de menubalk.")
 
-accNewPassword :: Account * Password [UNI]
+RELATION accNewPassword[Account*Password] [UNI]
 ROLE ExecEngine MAINTAINS "(Re)set the password of an account"
 RULE "(Re)set the password of an account": 
    accNewPassword /\ (sessionAccount \/ sessionActiveRoles;"AccountManager";V)~;"_SESSION";V |- -V

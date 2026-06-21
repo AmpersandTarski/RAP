@@ -24,19 +24,19 @@ RELATION personLastName[Person*LastName] [UNI]
 MEANING "The last name of a registered Person."
 
 --[Accounts and Sessions]--
-accPerson :: Account * Person [UNI] 
+RELATION accPerson[Account*Person] [UNI] 
 MEANING "An Account may contain (web)service-specific attributes regarding a specific Person"
 
-sessionPerson :: SESSION * Person [UNI]
+RELATION sessionPerson[SESSION*Person] [UNI]
 MEANING "In a SESSION, the user (i.e. the Person that acts 'at the other side') may be known."
 ENFORCE sessionPerson := sessionAccount;accPerson
 
 --[Integration with SIAM_PersonRef]--
 --#IFNOT ManualPersonRef
 IDENT SIAMPersonRefComputations: SIAMPersonRefComputation(siamcompFirstName,siamcompLastName)
-siamcompFirstName  :: SIAMPersonRefComputation * FirstName  [UNI]
-siamcompLastName   :: SIAMPersonRefComputation * LastName   [UNI]
-siamcompPersonRef  :: SIAMPersonRefComputation * PersonRef  [UNI]
+RELATION siamcompFirstName[SIAMPersonRefComputation*FirstName] [UNI]
+RELATION siamcompLastName[SIAMPersonRefComputation*LastName] [UNI]
+RELATION siamcompPersonRef[SIAMPersonRefComputation*PersonRef] [UNI]
 
 ROLE ExecEngine MAINTAINS "Auto create SIAMPersonRefComputation"
 RULE "Auto create SIAMPersonRefComputation": personFirstName~;personLastName |- siamcompFirstName~;siamcompLastName

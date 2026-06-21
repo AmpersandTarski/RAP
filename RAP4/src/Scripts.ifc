@@ -8,7 +8,7 @@ waarin ik scripts kan maken, verwijderen en naar het script kan navigeren om eri
 om zodoende volwaardig beheer over mijn eigen scripts te kunnen doen.
 +}
 INTERFACE MyScripts FOR User: "_SESSION";sessionAccount cRud BOX <TABLE hideOnNoRecords>
-   [ "" : submittor~ CRuD BOX <TABLE sortable hideOnNoRecords>
+   [ " " : submittor~ CRuD BOX <TABLE sortable hideOnNoRecords>
       [ content  : I[Script]  cRud
       , opdracht : assignment CRUd
       , tijdstip : submitted  cRud

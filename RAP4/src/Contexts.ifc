@@ -10,7 +10,7 @@ She can browse around in it. The Atlas displays only the contexts that are loade
 +}
 INTERFACE Atlas FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;seqFirstItem;context[ScriptVersion*Context] cRud BOX<FORM hideLabels>
    [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud   -- This works because VIEW Script: Script(TXT "Terug naar script")
-   , "" : I
+   , " " : I
       BOX<TABLE sortable>
            [ context       : I                              cRud
            , patterns      : context[Pattern*Context]~      cRud
@@ -25,7 +25,7 @@ INTERFACE Atlas FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;seqFirs
 INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
       [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
       , "Gegevensmodel" : conceptualDiagram cRud <ShowConceptualDiagram>
-      , ""     : I[Context] cRud
+      , " "     : I[Context] cRud
       BOX <TABS>
          [ "Concepten" : context[Pattern*Context]~;concepts[Pattern*Concept] \/ context[Concept*Context]~ cRud
             BOX <TABLE sortable hideOnNoRecords>
@@ -62,7 +62,7 @@ INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
 INTERFACE "ContextDetailed" FOR Advanced : I[Context] cRud BOX<FORM hideLabels>
   [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
   , "Gegevensmodel" : conceptualDiagram cRud <ShowConceptualDiagram>
-  , ""     : I[Context] cRud
+  , " "     : I[Context] cRud
     BOX <TABS>
       [ "About" : I BOX
         [ "name"  : name[Context*ContextName]

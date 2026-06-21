@@ -8,9 +8,9 @@ PURPOSE CONTEXT "Login with Username and Password" LATEX
 Als dat is gebeurd kan dat Account met de session worden geassocieerd, om vervolgens de session context hiermee op te bouwen. Het 'uitloggen' (van een user uit een session) bestaat uit het verwijderen van de session (en daarmee de hele context). Daarmee wordt voorkomen dat een andere user later in die session zal gaan inloggen en mogelijk misbruik zou kunnen maken van wat er zoal in de context is bepaald. Dit is ook wenselijk omdat hiermee altijd ondubbelzinnig duidelijk is wie voor (de handelingen in) welke session verantwoordelijk is. Dit hoofdstuk beschrijft de betreffende functionaliteit, die (op het inloggen na) volledig geautomatiseerd verloopt.+}
 
 --[U/PW Login]--
-sessionLoginReq :: SESSION * SESSION [PROP] -- Request to login (might be realized e.g. by a 'Login' button in the GUI)
-loginUserid     :: SESSION * Userid   [UNI] -- Userid as specified by the user
-loginPassword   :: SESSION * Password [UNI] -- Password as specified by the user
+RELATION sessionLoginReq[SESSION*SESSION] [PROP] -- Request to login (might be realized e.g. by a 'Login' button in the GUI)
+RELATION loginUserid[SESSION*Userid] [UNI] -- Userid as specified by the user
+RELATION loginPassword[SESSION*Password] [UNI] -- Password as specified by the user
 
 RULE "Authenticate user": loginUserid~;sessionIsAnon;sessionLoginReq;loginPassword |- accUserid~;accPassword
 MESSAGE "You may only login with valid credentials (username/password)."

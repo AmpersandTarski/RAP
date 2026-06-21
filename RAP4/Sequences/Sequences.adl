@@ -13,7 +13,7 @@
    INCLUDE "../Sequences/SeqItemNumbering.ifc"  -- Test interface, includes formatted item numbering
    INCLUDE "../Sequences/SeqTextPhrases.ifc"    -- Test interface for text/phrase construction   
 
-sessionNewSeq :: SESSION * SeqName
+RELATION sessionNewSeq[SESSION*SeqName]
 ROLE ExecEngine MAINTAINS "Create new Sequence"
 RULE "Create new Sequence": sessionNewSeq |- -V
    VIOLATION ( TXT "{EX} InsAtom;Sequence;seqName;Sequence;_NEW;SeqName;", TGT I

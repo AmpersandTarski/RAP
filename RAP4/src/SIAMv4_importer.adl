@@ -1,4 +1,4 @@
-CONTEXT SIAMv4_0 IN ENGLISH -- SIAM: Sessions, Identity- and Access Management
+CONTEXT SIAMv4 IN ENGLISH -- SIAM: Sessions, Identity- and Access Management
 -- The purpose of this file is to provide an easy way for users of the module to include SIAM functionality.
 
 --! git@ci.tno.nl:ampersand/ssif.git has the authoratative source of SIAMv4
@@ -50,23 +50,23 @@ CONTEXT SIAMv4_0 IN ENGLISH -- SIAM: Sessions, Identity- and Access Management
 -- VIEW STRONG: IfcText HTML TEMPLATE "View-STRONG.html" ENDVIEW   REPRESENT IfcText TYPE ALPHANUMERIC
 
 --[Session Menu (in)visibility]
-RELATION isVisible[PF_NavMenuItem*PF_NavMenuItem] [PROP] -- Defined in SystemContext.adl
-RELATION isInvisible[PF_NavMenuItem*PF_NavMenuItem] [PROP]
+RELATION isVisible[PFNavMenuItem*PFNavMenuItem] [PROP] -- Defined in SystemContext.adl
+RELATION isInvisible[PFNavMenuItem*PFNavMenuItem] [PROP]
 ROLE ExecEngine MAINTAINS "DelPair `isInvisible`"
 RULE "DelPair `isInvisible`": isInvisible |- I-isVisible
-VIOLATION (TXT "{EX} DelPair;isVisible;PF_NavMenuItem;", SRC I, TXT ";PF_NavMenuItem;", TGT I)
+VIOLATION (TXT "{EX} DelPair;isVisible;PFNavMenuItem;", SRC I, TXT ";PFNavMenuItem;", TGT I)
 ROLE ExecEngine MAINTAINS "InsPair `isInvisible`"
 RULE "InsPair `isInvisible`": I-isInvisible |- isVisible
-VIOLATION (TXT "{EX} InsPair;isVisible;PF_NavMenuItem;", SRC I, TXT ";PF_NavMenuItem;", TGT I)
+VIOLATION (TXT "{EX} InsPair;isVisible;PFNavMenuItem;", SRC I, TXT ";PFNavMenuItem;", TGT I)
 
-RELATION label[PF_NavMenuItem*PF_Label] [UNI]    REPRESENT PF_Label TYPE ALPHANUMERIC
-RELATION isPartOf[PF_NavMenuItem*PF_NavMenu] [UNI,TOT]
+RELATION label[PFNavMenuItem*PFLabel] [UNI]    REPRESENT PFLabel TYPE ALPHANUMERIC
+RELATION isPartOf[PFNavMenuItem*PFNavMenu] [UNI,TOT]
 -- POPULATION isInvisible CONTAINS [ ("NavMenuItemsTrashBin", "NavMenuItemsTrashBin") ]
 -- INTERFACE NavMenuItemsTrashBin: I[SESSION] cRud BOX [ "Something to please the compiler": I ]
-ROLE ExecEngine MAINTAINS "Fix bugs in PF_NavMenu Stuff"
-RULE "Fix bugs in PF_NavMenu Stuff": I[PF_NavMenuItem] |- isPartOf;isPartOf~ /\ label;label~
-VIOLATION ( TXT "{EX} InsPair;isPartOf;PF_NavMenuItem;", SRC I, TXT ";PF_NavMenu;", TGT I
-          , TXT "{EX} InsPair;label;PF_NavMenuItem;", SRC I, TXT ";PF_Label;", TGT I
+ROLE ExecEngine MAINTAINS "Fix bugs in PFNavMenu Stuff"
+RULE "Fix bugs in PFNavMenu Stuff": I[PFNavMenuItem] |- isPartOf;isPartOf~ /\ label;label~
+VIOLATION ( TXT "{EX} InsPair;isPartOf;PFNavMenuItem;", SRC I, TXT ";PFNavMenu;", TGT I
+          , TXT "{EX} InsPair;label;PFNavMenuItem;", SRC I, TXT ";PFLabel;", TGT I
           )
 
 --[[Examples of possibly useful RULEs]]--
