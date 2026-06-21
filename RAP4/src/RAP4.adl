@@ -152,8 +152,8 @@ PATTERN "Static relations from FormalAmpersand"
     RELATION conjunct[Conjunct*Term] -- 
     RELATION context[Concept*Context] [UNI] -- The context that contains the definition of a concept
     RELATION context[Interface*Context] [UNI] -- The context that contains an Interface
-    RULE "IDENT Interface" : name;name~ /\ context[Interface*Context];context~ |- I
-    VIOLATION (TXT "Interface ", SRC name, TXT " in context ", SRC context;name, TXT " is not unique.")
+    RULE "IDENT Interface" : name[Interface*InterfaceName];name[Interface*InterfaceName]~ /\ context[Interface*Context];context[Interface*Context]~ |- I
+    VIOLATION (TXT "Interface ", SRC name[Interface*InterfaceName], TXT " in context ", SRC context[Interface*Context];name[Context*ContextName], TXT " is not unique.")
     RELATION context[Isa*Context] [UNI]
     RELATION context[IsE*Context] [UNI]
     RELATION context[Pattern*Context] [UNI] -- The context that contains a Pattern

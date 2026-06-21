@@ -1,6 +1,9 @@
 CONTEXT RAP4 IN ENGLISH
 
-VIEW "ParseAsHtml" : CompileResponse HTML TEMPLATE "View-ParseAsHtml.html" ENDVIEW
+-- VIEW "ParseAsHtml" removed for compiler v5.6.0: an HTML-TEMPLATE view forces OBJECT
+-- representation, which conflicts with REPRESENT CompileResponse TYPE BIGALPHANUMERIC.
+-- The v2 (Angular) frontend renders compiler output; revisit rich rendering there.
+-- VIEW "ParseAsHtml" : CompileResponse DEFAULT HTML TEMPLATE "View-ParseAsHtml.html" ENDVIEW
 
 PURPOSE INTERFACE MyScripts
 {+ Ik wil als student een overzicht krijgen van mijn scripts,
@@ -8,12 +11,12 @@ waarin ik scripts kan maken, verwijderen en naar het script kan navigeren om eri
 om zodoende volwaardig beheer over mijn eigen scripts te kunnen doen.
 +}
 INTERFACE MyScripts FOR User: "_SESSION";sessionAccount cRud BOX <TABLE hideOnNoRecords>
-   [ " " : submittor~ CRuD BOX <TABLE sortable hideOnNoRecords>
+   [ "Mijn scripts" : submittor~ CRuD BOX <TABLE sortable hideOnNoRecords>
       [ content  : I[Script]  cRud
       , opdracht : assignment CRUd
       , tijdstip : submitted  cRud
       ]
-   , " " : I-submittor~;submittor cRud BOX <TABLE hideOnNoRecords> [ "Klik op + (rechts boven in de menubalk) om een nieuw script te maken" : V[Account*A];" "[A] cRud ]
+   , " " : I-submittor~;submittor cRud BOX <TABLE hideOnNoRecords> [ "Klik op + (rechts boven in de menubalk) om een nieuw script te maken" : V[Account*LoginMessage];" "[LoginMessage] cRud ]
    ]
 
 INTERFACE StudentScripts FOR Tutor : "_SESSION"[SESSION]#(I[Account]/\submittor~;submittor) cRud BOX <TABLE sortable>
@@ -57,7 +60,7 @@ INTERFACE "Nieuw script" FOR User : I[Script] CRuD BOX <FORM hideLabels>
 --                         , "hide": I /\ protoOk                cRud  -- hidden if the prototype already exists. If it is already available, there's no need to request it again.
                            , "popovertext": V;"Click here to deploy your prototype."[PopoverText] cRud -- Don't forget to populate PopoverText with the string you specify here!
                            ]
-         , "Message" : compileresponse[ScriptVersion*CompileResponse] cRud <ParseAsHtml>
+         , "Message" : compileresponse[ScriptVersion*CompileResponse] cRud
          ]
       , "links to your results": seqFirstItem ; I[ScriptVersion] cRud BOX <TABLE>
          [ "Download document" : funcSpec                        cRud

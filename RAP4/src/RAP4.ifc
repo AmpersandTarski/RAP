@@ -19,8 +19,8 @@ INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS>
    [ interfaces : V[SESSION*Interface]
      BOX <TABLE>
        [ "Interface" : I
-       , name : name
-       , context : context
+       , name : name[Interface*InterfaceName]
+       , context : context[Interface*Context]
        , pos : ifcPos cRud
        , fieldDefs : I[Interface]; fieldIn[FieldDef*ObjectDef]~ BOX <TABLE>
            [ FieldDef : I[FieldDef]
