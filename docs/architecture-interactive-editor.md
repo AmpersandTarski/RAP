@@ -350,7 +350,7 @@ flowchart TB
 | A              | Atlas bewerkbaar maken (UI + regels)            | deels    | RAP-branch `simon/...`                     | op huidige `Contexts.ifc` landen                                 |
 | **B daemon**   | Diagnose-kern (`parseProject` + `Load`)         | ✅        | Ampersand-**main** `Daemon/*` (VS-code)    | herbruiken; `ToJSON` toevoegen                                   |
 | **B daemon**   | Netwerk-front-end (`ampersand serve`, HTTP/JSON) | ✅        | Ampersand `feature/ampersand-serve`        | **werkt** — `/health`,`/check`,`/translate`,`/fspec` keten-getest |
-| **B**          | `ampersand-daemon`-container                    | ❌        | —                                          | **nieuw** (§3)                                                   |
+| **B**          | `ampersand-daemon`-container                    | ✅        | `ampersandtarski/ampersand-daemon:local`   | **werkt** — Linux-image (263MB), endpoints container-getest      |
 | **B**          | RAP belt de daemon (term-typecheck UI)          | ❌        | —                                          | **nieuw**, in `rap4`                                             |
 | —              | RAP compileert onder moderne Ampersand          | ❌        | —                                          | semantisch moderniseringsproject (zie REPORT.md)                 |
 
