@@ -8,9 +8,10 @@
 #   docker build -f RAP4/Dockerfile.v2 -t ampersandtarski/ampersand-rap:v2 RAP4
 
 # Compiler v5.6.0 as a build stage, to override the framework's bundled compiler.
-FROM ampersandtarski/ampersand:v5.6.0 AS compiler
+# Both base images are amd64-only, so pin the platform (emulated on arm64).
+FROM --platform=linux/amd64 ampersandtarski/ampersand:v5.6.0 AS compiler
 
-FROM ampersandtarski/prototype-framework:v2.1.0
+FROM --platform=linux/amd64 ampersandtarski/prototype-framework:v2.1.0
 
 # Bake compiler v5.6.0 over the framework's bundled one (D17).
 COPY --from=compiler /bin/ampersand /usr/local/bin/ampersand
@@ -34,14 +35,15 @@ RUN mkdir -p /var/www/templates \
 
 # --- Two-step generation (v2) ------------------------------------------------
 # Backend JSON model + PHP  ->  /var/www/backend
+# NOTE: no --build-recipe (the v1 "RAP" recipe omits the PrototypeContext
+# metapopulation that v2 needs, e.g. interface labels). The v2 default recipe
+# matches the framework's example projects.
 RUN ampersand proto --no-frontend /usr/local/project/RAP4.adl \
   --proto-dir /var/www/backend \
-  --build-recipe RAP \
   --crud-defaults cRud \
   --verbose
 
 # Angular frontend source  ->  /var/www/frontend/src/app/generated
-# NOTE: --build-recipe RAP may be backend-only; drop it here if frontend gen rejects it.
 RUN ampersand proto --frontend-version Angular --no-backend /usr/local/project/RAP4.adl \
   --proto-dir /var/www/frontend/src/app/generated \
   --crud-defaults cRud \
