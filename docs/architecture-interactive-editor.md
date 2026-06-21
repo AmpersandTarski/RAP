@@ -353,7 +353,7 @@ flowchart TB
 | **B daemon**   | Netwerk-front-end (`ampersand serve`, HTTP/JSON) | ✅        | Ampersand `feature/ampersand-serve`        | **werkt** — `/health`,`/check`,`/translate`,`/fspec` keten-getest |
 | **B**          | `ampersand-daemon`-container                    | ✅        | `ampersandtarski/ampersand-daemon:local`   | **werkt** — Linux-image (263MB), endpoints container-getest      |
 | **B**          | RAP belt de daemon (term-typecheck UI)          | ❌        | —                                          | **nieuw**, in `rap4`                                             |
-| —              | RAP compileert onder moderne Ampersand          | ❌        | —                                          | semantisch moderniseringsproject (zie REPORT.md)                 |
+| —              | RAP op compiler v5.6.0 + framework v2.1.0        | 🟡        | RAP `feature/interactive-editor`           | image bouwt, frontend serveert, backend installeert + API 200; last-mile: label-invariant + initiële populatie |
 
 Detail van werkstroom A staat in het Atlas-editor-handoff `voortzetting.md` (afstudeermap van Simon).
 
