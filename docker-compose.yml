@@ -17,6 +17,9 @@ networks:
     external: true # must be external to prevent prefix with folder name
   testchannel:
     # network testchannel is used by the test-elf to run API-tests on rap4
+  rap_compute:
+    # internal-only network for RAP <-> ampersand-daemon traffic (D7/D10).
+    # Not exposed via Traefik; service-to-service over the service name.
 
 services:
   # reverse proxy
@@ -70,11 +73,40 @@ services:
       - proxy
       - rap_db
       - testchannel
+      - rap_compute
     labels:
       traefik.enable: "true"
       traefik.http.routers.rap4-insecure.rule: Host(`${SERVER_HOST_NAME}`)
       traefik.docker.network: proxy
       # more labels added for production, see ./docker-compose.prod.yml file
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "100"
+
+  # Ampersand compiler as a long-lived HTTP/JSON service (D3/D7): real-time
+  # type-checking of terms for RAP (and later VS-code). Image is built from the
+  # Ampersand `feature/ampersand-serve` branch:
+  #   docker build -t ampersandtarski/ampersand-daemon:local ~/git/Ampersand
+  ampersand-daemon:
+    image: ampersandtarski/ampersand-daemon:local
+    container_name: ampersand-daemon
+    command: ["serve"]
+    restart: always
+    environment:
+      - AMPERSAND_SERVE_PORT=8080
+      # internal service name for daemon->RAP API calls (cap 1/2, Phase 6)
+      - RAP_API_BASE=http://rap4
+    networks:
+      # internal only: no Traefik label, no published port (D10).
+      # no depends_on cycle with rap4 — the twin loads lazily with retry (D15).
+      - rap_compute
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' 2>/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
     logging:
       driver: "json-file"
       options:
