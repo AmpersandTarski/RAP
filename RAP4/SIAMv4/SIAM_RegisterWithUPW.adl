@@ -123,10 +123,8 @@ INTERFACE "Create Account" FOR AccountManager: I[AccRegForm] cRud BOX <RAW>
       ]
    , "Buttons": I cRud BOX <RAW>
       [ "Create": I cRud BOX <PROPBUTTON>
-         [ "property": arfCreateAccountReq cRUd
-         , "disabled": I-arfIsClean cRud
---       , "hide": <expression> cRud
---       , "popovertext": V;"Click this button to XXX"[PopoverText] cRud -- Don't forget to populate PopoverText with the string you specify here!
+         [ "label": TXT "Create"
+         , "property": arfCreateAccountReq cRUd
          ]
       ]
    ]

@@ -23,20 +23,17 @@ INTERFACE "Login" FOR Anonymous: sessionIsAnon cRud BOX <RAW>
       , "Password": loginPassword cRUd -- crUd is needed for Passwords
 
       --$Button that allows user to login
-      , "Login": I cRud BOX <PROPBUTTON> 
-         [ "property": sessionLoginReq cRUd
-         -- Waiting for the password (i.e. `loginPassword;loginPassword~`) has been disabled while issue #872 is still open.
-         , "disabled": I - (loginUserid;loginUserid~ {- /\ loginPassword;loginPassword~ -}) cRud
+      , "Login": I cRud BOX <PROPBUTTON>
+         [ "label": TXT "Login"
+         , "property": sessionLoginReq cRUd
          ]
 
 --#IFNOT NoRegistrationWithLogin
       --$Button that allows account-registration in anonymous sessions      
       , "   ": I-sessionLoginAssist cRud BOX <RAW> -- Only allow registration when we're not trying to login.
-         [ "Register": I BOX <PROPBUTTON> 
-            [ "property": sessionCreateARFReq cRUd
---          , "hide": I /\ sessionAccRegForm;sessionAccRegForm~ cRud
-            , "disabled": I /\ sessionAccRegForm;sessionAccRegForm~ cRud
-            , "popovertext": V;"Click this button to create your account"[PopoverText] cRud
+         [ "Register": I cRud BOX <PROPBUTTON>
+            [ "label": TXT "Register"
+            , "property": sessionCreateARFReq cRUd
             ]
          ]
 --#ENDIF

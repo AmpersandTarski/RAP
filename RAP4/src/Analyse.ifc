@@ -26,7 +26,7 @@ INTERFACE Concept FOR User, Tutor : I[Concept] cRud BOX
   [ "Concept:" : I cRud
   , "Definition" : name;acdcpt~;(acddef2\/acdmean) cRud -- acddef2 is old syntax, acdmean is new syntax.
   , "Purpose:" : purpose[Concept*Purpose]          cRud 
-  , "Used in rules": conceptualDiagram             cRud <ShowConceptualDiagram>
+  , "Used in rules": conceptualDiagram             cRud
   , "Context" : context                            cRud
   ]
 
@@ -49,7 +49,7 @@ INTERFACE Rule FOR User, Tutor : I[Rule] cRud BOX
   , "Formele expressie:" : formalTerm cRud
   , "MEANING:" : meaning[Rule*Meaning] cRud 
   , "PURPOSE:" : purpose[Rule*Purpose] cRud 
-  , "Conceptual diagram": conceptualDiagram cRud <ShowConceptualDiagram>
+  , "Conceptual diagram": conceptualDiagram cRud
   , "Context" : allRules[Rule*Context] cRud
   ]
 
@@ -70,13 +70,16 @@ INTERFACE Patterns FOR User, Tutor : I[Pattern] cRud BOX <TABLE sortable hideOnN
 
 INTERFACE Pattern FOR User, Tutor : I[Pattern] cRud BOX
   [ "Thema:" : I                            cRud
-  , "Conceptual diagram": conceptualDiagram cRud <ShowConceptualDiagram>
+  , "Conceptual diagram": conceptualDiagram cRud
   , "Context" : context                     cRud
   ]
 
-VIEW ShowConceptualDiagram: FileObject { imgfile : filePath }
-HTML TEMPLATE "ShowConceptualDiagram.html"
-ENDVIEW
+-- ShowConceptualDiagram: v1 AngularJS HTML-template view, removed for the v2
+-- generic Angular frontend (D18). Reintroduce the conceptual-diagram image as a
+-- proper v2 component later (alongside the Monaco editor, D19).
+-- VIEW ShowConceptualDiagram: FileObject { imgfile : filePath }
+-- HTML TEMPLATE "ShowConceptualDiagram.html"
+-- ENDVIEW
 
 PURPOSE INTERFACE "Language"
 {+This interface shows the business language from one PATTERN.

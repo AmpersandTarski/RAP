@@ -12,16 +12,12 @@ INTERFACE "Register" FOR Anonymous: I[AccRegForm] cRud BOX <RAW>
    [ "Form to fill in": I INTERFACE "AccRegForm"
    , "Buttons": I cRud BOX <TABLE noHeader>
       [ "Create account": I cRud BOX <PROPBUTTON>
-         [ "property": arfAutoLoginReq cRUd
-         , "disabled": I-arfIsClean cRud
---       , "hide": <expression> cRud
-         , "popovertext": V;"Click this button to create your account"[PopoverText] cRud
+         [ "label": TXT "Create account"
+         , "property": arfAutoLoginReq cRUd
          ]
       , "Cancel": I cRud BOX <PROPBUTTON>
-         [ "property": arfCancelReq cRUd
---       , "disabled": I-arfIsClean cRud
---       , "hide": <expression> cRud
---       , "popovertext": <expression> cRud
+         [ "label": TXT "Cancel"
+         , "property": arfCancelReq cRUd
          ]
       ]
    ]

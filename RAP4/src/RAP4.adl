@@ -117,8 +117,8 @@ PATTERN "Runtime"
     RELATION div[InsAtom * Div]
     RELATION field[Div * Field]
     RELATION def[Field * FieldDef]
-    RELATION def[Object * ObjectDef]
-    RELATION fieldIn[Field * Object]
+    RELATION def[IfcObject * ObjectDef]
+    RELATION fieldIn[Field * IfcObject]
     RELATION eval[Term * Pair]
     RELATION in[Pair*Relation]
 ENDPATTERN

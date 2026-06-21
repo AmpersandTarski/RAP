@@ -8,7 +8,7 @@ INTERFACE "Logout" FOR User: "_SESSION"[SESSION];sessionIsUser cRud BOX <TABLE h
 -- , "Organization": sessionOrgRef cRud
 -- , "Active roles": sessionActiveRoles cRud
 -- , "Auth.level": sessionAuthLoA cRud
-   , "Logout": I cRud BOX <PROPBUTTON> [ "property": sessionLogoutReq cRUd ]
+   , "Logout": I cRud BOX <PROPBUTTON> [ "label": TXT "Logout", "property": sessionLogoutReq cRUd ]
    ]
 
 -----------------------------------------------------------

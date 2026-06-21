@@ -53,7 +53,7 @@ INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS>
              ]
        ]
    , Objects : I[SESSION] BOX<TABLE>
-       [ Objects : V[SESSION*Object]
+       [ Objects : V[SESSION*IfcObject]
            BOX <TABLE>
              [ Object : I 
              , def : def

@@ -36,29 +36,26 @@ INTERFACE "Nieuw script" FOR User : I[Script] CRuD BOX <FORM hideLabels>
       ]
    , "Content":  content cRUd
    , "Actual info": I cRud BOX
-      [ compile : I BOX <PROPBUTTON>
-                  [ -- the field 'disabled'  stays empty (e.g. I-I), so it is never disabled.
-                    property : compileRequest
+      -- v2 PROPBUTTON supports only "label" + "property"; the v1 "disabled"/
+      -- "popovertext" niceties are dropped for now (reintroduce when the v2
+      -- PropButton component gains them, or via the Monaco/editor work) (D18).
+      [ compile : I cRud BOX <PROPBUTTON>
+                  [ "label" : TXT "Compile"
+                  , property : compileRequest cRUd
                   ]
       , "Compiler message"  : compileresponse cRud
       , controls: seqFirstItem ; I[ScriptVersion] cRud BOX <TABLE>
-         [ "Functional spec. document" : I BOX <PROPBUTTON>
-                           [ property : funcSpecRequest          cRUd
-                           , disabled : I /\ funcSpec;funcSpec~  cRud  -- disabled if a functional spec. exists. If it is already available, there's no need to request it again.
---                         , hide: I /\ funcSpec;funcSpec~       cRud  -- hidden if a functional spec. exists. If it is already available, there's no need to request it again.
-                           , "popovertext": V;"Click here to generate a functional specification in Word format"[PopoverText] cRud -- Don't forget to populate PopoverText with the string you specify here!
+         [ "Functional spec. document" : I cRud BOX <PROPBUTTON>
+                           [ "label" : TXT "Generate functional spec"
+                           , property : funcSpecRequest cRUd
                            ]
-         , "Atlas" :      I BOX <PROPBUTTON>
-                           [ property : loadRequest              cRUd
-                           , disabled : loadedInRAP4Ok           cRud  -- disabled if the context is already loaded in RAP4.
---                         , "hide": loadedInRAP4Ok              cRud  -- hidden if the context is already loaded in RAP4.
-                           , "popovertext": V;"Click here to generate an atlas of your script."[PopoverText] cRud -- Don't forget to populate PopoverText with the string you specify here!
+         , "Atlas" :      I cRud BOX <PROPBUTTON>
+                           [ "label" : TXT "Generate Atlas"
+                           , property : loadRequest cRUd
                            ]
-         , "Prototype" :  I BOX <PROPBUTTON>
-                           [ property : protoRequest             cRUd
-                           , disabled : I /\ protoOk             cRud  -- disabled if the prototype already exists. If it is already available, there's no need to request it again.
---                         , "hide": I /\ protoOk                cRud  -- hidden if the prototype already exists. If it is already available, there's no need to request it again.
-                           , "popovertext": V;"Click here to deploy your prototype."[PopoverText] cRud -- Don't forget to populate PopoverText with the string you specify here!
+         , "Prototype" :  I cRud BOX <PROPBUTTON>
+                           [ "label" : TXT "Deploy prototype"
+                           , property : protoRequest cRUd
                            ]
          , "Message" : compileresponse[ScriptVersion*CompileResponse] cRud
          ]
