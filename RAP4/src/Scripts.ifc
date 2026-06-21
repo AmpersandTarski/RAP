@@ -16,7 +16,6 @@ INTERFACE MyScripts FOR User: "_SESSION";sessionAccount cRud BOX <TABLE hideOnNo
       , opdracht : assignment CRUd
       , tijdstip : submitted  cRud
       ]
-   , " " : I-submittor~;submittor cRud BOX <TABLE hideOnNoRecords> [ "Klik op + (rechts boven in de menubalk) om een nieuw script te maken" : V[Account*LoginMessage];" "[LoginMessage] cRud ]
    ]
 
 INTERFACE StudentScripts FOR Tutor : "_SESSION"[SESSION]#(I[Account]/\submittor~;submittor) cRud BOX <TABLE sortable>
@@ -65,12 +64,6 @@ INTERFACE "Nieuw script" FOR User : I[Script] CRuD BOX <FORM hideLabels>
          , "Prototype" :         protoOk;version~;proto          cRud
          ]
       ]
-   ]
-
-POPULATION PopoverText  CONTAINS
-   [ "Click here to generate a functional specification in Word format"
-   , "Click here to generate an atlas of your script."
-   , "Click here to deploy your prototype."
    ]
 
 ENDCONTEXT

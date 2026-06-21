@@ -132,7 +132,6 @@ PATTERN "Pair views"
 ENDPATTERN
 
 PATTERN "Static relations from FormalAmpersand"
-    REPRESENT ConceptDefinition TYPE BIGALPHANUMERIC
 
     RELATION acdcpt[ConceptDef*ConceptName] [UNI] -- ^ The name of the concept for which this is the definition. If there is no such concept, the conceptdefinition is ignored.
     RELATION acddef2[ConceptDef*Meaning] [UNI]    -- ^ The textual definition of this concept in the old syntax (e.g. CONCEPT foo "This is the definition").

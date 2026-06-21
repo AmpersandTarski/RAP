@@ -70,8 +70,7 @@ PURPOSE INTERFACE "MyAccount"
 {+This interface provides basic account information and allows a user to change his or her password.
 +}
 INTERFACE "MyAccount" FOR "User": "_SESSION"[SESSION] cRud BOX <FORM hideLabels>
-   [ "no session account": (I-sessionAccount;sessionAccount~);V;"Editing your account requires that you are logged in"[LoginMessage] cRud
-   , "session account": sessionAccount cRud BOX
+   [ "session account": sessionAccount cRud BOX
       [ "Userid": accUserid cRud
       , "Nieuw wachtwoord": sessionAccount~ cRud BOX <TABLE> -- crUd is required for Passwords
          [ "Nieuw": regPassword1 cRUd -- crUd is required for Passwords
@@ -81,7 +80,6 @@ INTERFACE "MyAccount" FOR "User": "_SESSION"[SESSION] cRud BOX <FORM hideLabels>
       , "Toegestane rollen": accAllowedRoles cRud
       ]
    ]
-POPULATION LoginMessage CONTAINS [ "Editing your account requires that you are logged in" ]
 
 PURPOSE RULE "Remove expired sessions" MARKDOWN
 {+When a browser-session ceases to exist, RAP4 still has a link between session and account.

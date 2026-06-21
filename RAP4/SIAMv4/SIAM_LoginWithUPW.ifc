@@ -14,8 +14,6 @@ INCLUDE "./SIAM_RegisterWithUPW.adl"     -- Extension that registers not-yet exi
 INCLUDE "./SIAM_RegisterWithUPW.ifc"     -- Interface for RegisterWithUPW Extension
 --#ENDIF
 
-POPULATION LoginMessage CONTAINS [ "You are currently logged in as " ]           REPRESENT LoginMessage TYPE ALPHANUMERIC
-POPULATION PopoverText  CONTAINS [ "Click this button to create your account" ]  REPRESENT PopoverText  TYPE ALPHANUMERIC
 -- POPULATION isInvisible CONTAINS [ ("Login", "Login") ]
 INTERFACE "Login" FOR Anonymous: sessionIsAnon cRud BOX <RAW>
    [ "Login": I-sessionAccRegForm;sessionAccRegForm~ cRud BOX <TABLE hideOnNoRecords>
