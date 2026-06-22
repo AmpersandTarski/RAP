@@ -57,6 +57,27 @@ RUN cp -v /usr/local/project/customizations/config/project.yaml /var/www/backend
   && cp -rv /usr/local/project/customizations/bootstrap/files/. /var/www/backend/bootstrap/files/ \
   && (cp -rv /usr/local/project/customizations/extensions/. /var/www/backend/extensions/ 2>/dev/null || true)
 
+# --- Frontend patch: honor navTo after login/logout --------------------------
+# The framework's HTTP interceptor reacts to `sessionRefreshAdvice` by reloading
+# the CURRENT page, ignoring the `navTo` the backend returns. After a SIAM login
+# that means it reloads /login -- which is FOR Anonymous, so the now-authenticated
+# user gets a 403 and is stuck on the login page. We make the interceptor navigate
+# to navTo when present (e.g. /myscripts after login, /login after logout) and
+# only fall back to reload otherwise. Fail the build if the upstream code moved.
+RUN INT=/var/www/frontend/src/app/backend/http-interceptors/logging-interceptor.ts \
+  && grep -q 'setTimeout(f, 4000)' "$INT" \
+  && sed -i 's#await new Promise((f) => setTimeout(f, 4000));#if ((patchResponse as any).navTo) { window.location.assign((patchResponse as any).navTo); return; }\n            await new Promise((f) => setTimeout(f, 4000));#' "$INT" \
+  && grep -q 'window.location.assign' "$INT"
+
+# Password fields only save on an explicit "floppy" click (no autosave), which
+# makes the login form a four-step affair. Autosave the password on blur so the
+# natural flow works: type userid, type password, click Login (the click blurs
+# the password, saving it, before the login PROP is set).
+RUN PWD=/var/www/frontend/src/app/shared/atomic-components/atomic-password/atomic-password.component.html \
+  && grep -q 'Passwords are not stored securely' "$PWD" \
+  && sed -i 's#pTooltip="Passwords are not stored securely"#pTooltip="Passwords are not stored securely"\n            (onBlur)="patchPassword()"#' "$PWD" \
+  && grep -q 'onBlur' "$PWD"
+
 # --- Build Angular frontend --------------------------------------------------
 WORKDIR /var/www/frontend
 # CAVEAT (D18): RAP's custom v1 AngularJS HTML-TEMPLATE views (View-ACE for the
