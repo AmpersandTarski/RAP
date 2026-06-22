@@ -8,3 +8,6 @@ resources:
   - rap-ingress.yaml
   - student-prototype-deployment.yaml
   - student-prototype-cleanup.yaml
+  # Ampersand daemon: real-time term type-checking, internal only (D7/D10)
+  - daemon-deployment.yaml
+  - daemon-service.yaml

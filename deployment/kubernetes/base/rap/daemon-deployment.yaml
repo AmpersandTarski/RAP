@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: ampersand-daemon
+  name: ampersand-daemon
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ampersand-daemon
+  template:
+    metadata:
+      labels:
+        app: ampersand-daemon
+    spec:
+      containers:
+        - name: ampersand-daemon
+          image: ampersandtarski/ampersand-daemon:local
+          args: ["serve"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: AMPERSAND_SERVE_PORT
+              value: "8080"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
