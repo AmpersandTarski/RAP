@@ -347,8 +347,8 @@ flowchart TB
 | Werkstroom     | Component                                       | Bestaat? | Waar                                       | Resteert                                                         |
 | -------------- | ----------------------------------------------- | -------- | ------------------------------------------ | ---------------------------------------------------------------- |
 | A Atlas-editor | RAP-export (`Atlas population` → JSON)          | ✅        | RAP-branch `simon/atlas-population-export` | naar main brengen, metamodel bijwerken                           |
-| A              | Compiler-import (JSON → `.adl`)                 | ✅        | Ampersand-**main** `Input/AtlasImport.hs`  | `atlas-import`-commando herbedraden; ~20 TODO's; formaat fixeren |
-| A              | RAP-glue (`GenerateJsonATLAS`/`ConvertToADL`)   | ✅        | RAP-branch `simon/...`                     | naar main brengen                                                |
+| A              | Compiler-import (JSON → `.adl`) via daemon `/import` | ✅        | Ampersand `feature/ampersand-serve` Serve.hs | **bewezen**: populatie-dump → `.adl` → `/check` ok=true (round-trip valide) |
+| A              | RAP-glue (`DaemonAtlasImport` → daemon `/import`) | ✅        | RAP `ExecEngineFunctions.php`              | gecommit; daemon-image herbouwen voor `/import`                  |
 | A              | Atlas bewerkbaar maken (UI + regels)            | deels    | RAP-branch `simon/...`                     | op huidige `Contexts.ifc` landen                                 |
 | **B daemon**   | Diagnose-kern (`parseProject` + `Load`)         | ✅        | Ampersand-**main** `Daemon/*` (VS-code)    | herbruiken; `ToJSON` toevoegen                                   |
 | **B daemon**   | Netwerk-front-end (`ampersand serve`, HTTP/JSON) | ✅        | Ampersand `feature/ampersand-serve`        | **werkt** — `/health`,`/check`,`/translate`,`/fspec` keten-getest |
