@@ -353,7 +353,7 @@ flowchart TB
 | **B daemon**   | Diagnose-kern (`parseProject` + `Load`)         | ✅        | Ampersand-**main** `Daemon/*` (VS-code)    | herbruiken; `ToJSON` toevoegen                                   |
 | **B daemon**   | Netwerk-front-end (`ampersand serve`, HTTP/JSON) | ✅        | Ampersand `feature/ampersand-serve`        | **werkt** — `/health`,`/check`,`/translate`,`/fspec` keten-getest |
 | **B**          | `ampersand-daemon`-container                    | ✅        | `ampersandtarski/ampersand-daemon:local`   | **werkt** — Linux-image (263MB), endpoints container-getest      |
-| **B**          | RAP belt de daemon (term-typecheck UI)          | ❌        | —                                          | **nieuw**, in `rap4`                                             |
+| **B**          | RAP belt de daemon (backend round-trip)         | ✅        | RAP `DaemonCheckTerm` + `RAP_DAEMON_URL`   | **bewezen** door de containers heen (r;s→ok, r;r→type-fout); UI-trigger wacht op editor/auth |
 | —              | RAP op compiler v5.6.0 + framework v2.1.0        | 🟡        | RAP `feature/interactive-editor`           | bouwt, serveert, **installeert schoon** (geen bypass), **3 accounts geladen**, API 200. Resteert: RAP's **SIAMv4-auth** sluit niet aan op v2's login/sessie-metamodel (lege navbar, geen UI-login) — architecturale integratiekeuze |
 
 Detail van werkstroom A staat in het Atlas-editor-handoff `voortzetting.md` (afstudeermap van Simon).
