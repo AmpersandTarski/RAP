@@ -1,0 +1,36 @@
+CONTEXT RAP4 IN ENGLISH
+
+-- ============================================================================
+-- Bridge: SIAMv4 session roles  ->  prototype-framework (PrototypeContext) roles
+-- ============================================================================
+-- RAP authenticates with its own SIAMv4 module, which maintains its own role
+-- relations sessionAllowedRoles[SESSION*Role] and sessionActiveRoles[SESSION*Role].
+-- The generic v2 prototype framework, however, decides which interfaces (navbar
+-- items) a session may see by reading PrototypeContext.sessionActiveRoles
+-- [SESSION*PrototypeContext.Role]. These are two DIFFERENT Role concepts that
+-- happen to share atom identifiers (the role name, e.g. "User", "Anonymous").
+--
+-- Without this bridge the framework navbar stays empty -- even for an anonymous
+-- session, so the SIAM "Login" interface is unreachable and nobody can log in.
+-- This module mirrors SIAM's session roles into the framework's relations,
+-- coupling the two Role concepts by their shared name. SIAM remains the single
+-- source of truth for authentication and role assignment; the framework
+-- relations are kept purely as a derived mirror.
+
+RELATION roleEquiv[Role*PrototypeContext.Role] [UNI,INJ]
+MEANING "Couples a SIAM Role to the framework Role that has the same name."
+
+-- Build the coupling for every SIAM Role, using the shared name (atom id).
+ROLE ExecEngine MAINTAINS BridgeBuildRoleEquivalence
+RULE BridgeBuildRoleEquivalence LABEL "Bridge: build role equivalence" :
+   I[Role] |- roleEquiv;roleEquiv~
+VIOLATION (TXT "{EX} InsPair;roleEquiv;Role;", SRC I, TXT ";PrototypeContext.Role;", SRC I)
+
+-- Mirror SIAM's session roles into the framework relations. ENFORCE keeps each
+-- framework relation EQUAL to the SIAM mirror (insert + delete maintained
+-- automatically), so the navbar always reflects SIAM's roles. SIAM stays the
+-- single source of truth; framework-side role toggling is therefore subordinate.
+ENFORCE PrototypeContext.sessionAllowedRoles := sessionAllowedRoles;roleEquiv
+ENFORCE PrototypeContext.sessionActiveRoles := sessionActiveRoles;roleEquiv
+
+ENDCONTEXT

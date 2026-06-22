@@ -13,7 +13,9 @@ CONTEXT RAP4 IN ENGLISH
    INCLUDE "RAP4.ifc"
 
    INCLUDE "RAP4_AccountMgt.ifc"            -- RAP4 Account management interface
-   INCLUDE "RAP4.xlsx"                      -- Initial, minimal set of people and accounts 
+   INCLUDE "RAP4_Login.ifc"                 -- v2-rendering login (replaces SIAM's v1 demo login)
+   INCLUDE "PrototypeContextBridge.adl"     -- Mirror SIAM session roles into the framework navbar
+   INCLUDE "RAP4.xlsx"                      -- Initial, minimal set of people and accounts
 
 REPRESENT Language TYPE ALPHANUMERIC
 REPRESENT AmpersandVersion,TType TYPE ALPHANUMERIC

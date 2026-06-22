@@ -33,7 +33,7 @@ CONTEXT SIAMv4 IN ENGLISH -- SIAM: Sessions, Identity- and Access Management
 
 -- Only one of the following can be active at any time.
 -- INCLUDE "../SIAMv4/SIAM_LoginForDevelopers.ifc"  -- Interface: Login/Register/Logout interface for use by developers
-   INCLUDE "../SIAMv4/SIAM_LoginWithUPW.ifc"        -- Interface: U/PW Login/Register interface for use by non-developers
+-- INCLUDE "../SIAMv4/SIAM_LoginWithUPW.ifc"        -- v1 demo login (BOX <RAW>/<TABLE>: renders empty in v2). Replaced by src/RAP4_Login.ifc.
 -- INCLUDE "../SIAMv4/SIAM_LoginWithUID.ifc"        -- Interface: UID Login interface for use by non-developers
    INCLUDE "../SIAMv4/SIAM_Logout.ifc"              -- Interface: Logout interface for use by non-developers
 
@@ -86,8 +86,8 @@ Note: setting the property `accIsActive` will automatically also set `accIsIniti
 --[Set default interfaces for anonymous sessions and user sessions]
    ROLE ExecEngine MAINTAINS "Set NavTo interfaces for session"
    RULE "Set NavTo interfaces for session": I[SESSION] |- sessionIfcsSet
-   VIOLATION ( TXT "{EX} InsPair;sessionUserIfc;SESSION;", SRC I, TXT ";NavToIfc;/MyScripts" -- <-- Deze interface verschijnt als je net bent ingelogd
-             , TXT "{EX} InsPair;sessionAnonIfc;SESSION;", SRC I, TXT ";NavToIfc;/Login" -- Hier kun je inloggen.
+   VIOLATION ( TXT "{EX} InsPair;sessionUserIfc;SESSION;", SRC I, TXT ";NavToIfc;/myscripts" -- landing page after login (v2 routes are lowercase)
+             , TXT "{EX} InsPair;sessionAnonIfc;SESSION;", SRC I, TXT ";NavToIfc;/login" -- anonymous sessions land on the login page
              ) --}
 
 --[Auto activate auto-login accounts]

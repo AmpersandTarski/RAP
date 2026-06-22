@@ -1,0 +1,29 @@
+CONTEXT RAP4 IN ENGLISH
+
+-- ============================================================================
+-- RAP login interface, rendered with v2 (Angular) widgets.
+-- ============================================================================
+-- This replaces SIAMv4's demo interface SIAM_LoginWithUPW.ifc, which uses
+-- v1-era BOX <RAW> / BOX <TABLE hideOnNoRecords> templates. In the v2 Angular
+-- frontend a <TABLE hideOnNoRecords> over an empty relation collapses, so that
+-- login form renders empty. SIAM's own header calls that interface "a template
+-- that Ampersand modelers can draw inspiration from" -- which is exactly what
+-- this is: the same login, drawn with v2 form widgets.
+--
+-- It drives the SAME SIAM relations (loginUserid, loginPassword, sessionLoginReq),
+-- so SIAM's "U/PW Login" rule authenticates the session unchanged.
+
+-- Root is the stable session atom ("_SESSION"[SESSION]) -- the same idiom the
+-- working MyAccount interface uses. A non-atom root (e.g. the PROP sessionIsAnon)
+-- yields an unstable resource id, so the field PATCHes 404. FOR Anonymous already
+-- restricts this interface to not-logged-in sessions.
+INTERFACE "Login" FOR Anonymous : "_SESSION"[SESSION] cRud BOX <FORM>
+   [ "Userid"   : loginUserid cRUd          -- text input  (Userid is ALPHANUMERIC, UNI)
+   , "Password" : loginPassword cRUd         -- password input (Password is TYPE PASSWORD, UNI)
+   , "Login"    : I cRud BOX <PROPBUTTON>    -- submit button: sets the sessionLoginReq PROP
+       [ "label"    : TXT "Login"
+       , "property" : sessionLoginReq cRUd
+       ]
+   ]
+
+ENDCONTEXT
