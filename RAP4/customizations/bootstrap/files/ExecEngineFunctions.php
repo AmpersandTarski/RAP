@@ -690,3 +690,48 @@ ExecEngine::registerFunction('DaemonCheckTerm', function (string $path, Atom $sc
     // Store the daemon's verdict for the UI (see model snippet in the docblock above).
     $scriptVersionAtom->link($resp, 'daemonTermResult[ScriptVersion*CheckResult]')->add();
 });
+
+/**
+ * Atlas round-trip (workstream A): turn an edited Atlas population back into an
+ * .adl script via the daemon's /import endpoint.
+ *
+ * When a user edits the structure in the Atlas, RAP exports that script's
+ * population as JSON (Simon van Roozendaal's `Atlas population` interface — the
+ * remaining piece to port to the current metamodel) and passes it here. The
+ * daemon reconstructs an .adl script (AtlasImport -> P_Context -> showP) which we
+ * store as the script's content, so editing-without-writing-ADL becomes a script.
+ *
+ * Same plumbing as DaemonCheckTerm (RAP_DAEMON_URL, internal rap_compute network).
+ * The compiler half is proven: a population dump round-trips to a valid .adl.
+ *
+ * @phan-closure-scope \Ampersand\Rule\ExecEngine
+ */
+ExecEngine::registerFunction('DaemonAtlasImport', function (Atom $scriptVersionAtom, string $populationJson) {
+    /** @var \Ampersand\Rule\ExecEngine $ee */
+    $ee = $this; // because autocomplete does not work on $this
+
+    $daemonUrl = getenv('RAP_DAEMON_URL') ?: 'http://ampersand-daemon:8080';
+    $ch = curl_init("{$daemonUrl}/import");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['dump' => $populationJson]),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_TIMEOUT => 30,
+    ]);
+    $resp = curl_exec($ch);
+    if ($resp === false) {
+        $ee->getLogger()->error("DaemonAtlasImport: daemon unreachable at {$daemonUrl}: " . curl_error($ch));
+        curl_close($ch);
+        return;
+    }
+    curl_close($ch);
+
+    $result = json_decode($resp, true);
+    if (!empty($result['ok']) && isset($result['adl'])) {
+        // Reconstructed script: store it as the new script content.
+        $scriptVersionAtom->link($result['adl'], 'content[ScriptVersion*ScriptContent]')->add();
+    } else {
+        $ee->getLogger()->warning("DaemonAtlasImport: import failed: " . json_encode($result['diagnostics'] ?? $resp));
+    }
+});
