@@ -18,14 +18,22 @@ The application that checks and compiles ADL-scripts (business rules in Ampersan
 The Ampersand application is compiled with Haskell, a light-weight Linux OS is included in the Docker image to run the Ampersand application.
 
 **Prototype-Framework** ([repository](https://github.com/AmpersandTarski/prototype))
-The php framework that transforms output files from the Ampersand application into a web application. The Ampersand application is included in the image, see the lines from the prototype Dockerfile below.
+The php framework that transforms output files from the Ampersand application into a web application. The Ampersand compiler is included in the image, e.g.:
 
 ```
-COPY --from=ampersandtarski/ampersand:v4.7 /bin/ampersand /usr/local/bin
+COPY --from=ampersandtarski/ampersand:v5.6.0 /bin/ampersand /usr/local/bin
 RUN chmod +x /usr/local/bin/ampersand
 ```
 
 Because Ampersand is included, the prototype framework can directly generate a new information system from an ADL-script. A database is still required.
+
+> **Current versions.** RAP is built on **prototype-framework v2.1.0** with the
+> **Ampersand v5.6.0** compiler baked in (see `RAP4/Dockerfile.v2`). The v2
+> framework serves an **Angular** frontend (not the older AngularJS templates),
+> generates the backend and frontend in two compiler passes, and publishes an
+> **OpenAPI** spec (`/api/v1/openapi.json`, Swagger UI at `/api/v1/docs`).
+> RAP additionally runs an **ampersand-daemon** sidecar for real-time
+> type-checking — see [the interactive-editor architecture](architecture-interactive-editor.md).
 
 **RAP** ([repository](https://github.com/AmpersandTarski/RAP))
 The RAP application is created from the prototype-framework image, using the ADL-script with all business relation required. For example:
@@ -49,7 +57,7 @@ Custom code is bootstrapped to the framework, this code includes functionality n
 
 Your deployment platform should use the publically available [RAP image](https://hub.docker.com/r/ampersandtarski/ampersand-rap## "on Docker hub") to spin up a RAP container.
 This image is built on the [Prototype-framework image](https://hub.docker.com/r/ampersandtarski/prototype-framework## "on Docker hub"),
-which realizes RAP by generating a web-application hosted on nginx.
+which realizes RAP by generating an Angular web-application served by Apache.
 The prototype framework uses the [Ampersand image](https://hub.docker.com/r/ampersandtarski/ampersand## "on Docker hub") to compile the RAP source code.
 All of the source code of [RAP](https://github.com/AmpersandTarski/RAP## "on GitHub"), [the Prototype Framework](https://github.com/AmpersandTarski/prototype## "on GitHub"), and [Ampersand](https://github.com/AmpersandTarski/Ampersand## "on GitHub") is open sourced and is maintained by the Ampersand core team.
 CI/CD pipelines for the Ampersand compiler and the prototype framework are in place, so releases are published automatically. A CI/CD pipeline for RAP is not yet available, so the RAP team builds and publishes the RAP image by hand.
@@ -78,8 +86,8 @@ The file [docker-compose.yml](https://github.com/AmpersandTarski/RAP/blob/main/d
 ![Docker deployment of RAP](figures/docker-compose-architecture.png)
 It contains:
 - A reverse proxy, Traefik, to direct traffic from the URL to the correct services;
-- Two virtual networks, to separate database traffic from external traffic;
-- Applications (Enroll, RAP, phpMyAdmin, MariaDB), each in a container of its own, to isolate each application.
+- Virtual networks, to separate database traffic, external traffic and internal compute traffic. The `rap_compute` network carries RAP ↔ ampersand-daemon traffic and is **internal only** (not exposed via Traefik);
+- Applications (Enroll, RAP, phpMyAdmin, MariaDB, **ampersand-daemon**), each in a container of its own, to isolate each application.
 - 3 volumes, to realize the persistent storages in cloud contexts:
   - rap4-data contains copies of user's Ampersand scripts and documents;
   - db-data contains the data managed by MariaDB;
@@ -163,7 +171,20 @@ A seperate document is available explaining how to create the Kubernetes cluster
 
 ## Kubernetes objects
 
-This section defines all Kubernetes objects required in the cluster. For development purposes a PowerShell script is available to create the objects: [create-rap-manifest.ps1](https://github.com/AmpersandTarski/RAP/blob/main/deployment/create-rap-manifest.ps1)
+This section defines the Kubernetes objects in the cluster.
+
+> **Note on structure (current).** The manifests are organised with **Kustomize**
+> under `deployment/kubernetes/`: `base/` holds the portable definitions
+> (RAP, MariaDB, phpMyAdmin, the ampersand-daemon, service account, …) and
+> `overlays/<org>/<env>/` hold the per-environment patches (host name, cert issuer,
+> secrets, image tag). Cluster-wide pieces (ingress-nginx, cert-manager,
+> monitoring) live under `deployment/kubernetes/general/`. Deploy an environment
+> with, e.g., `kubectl apply -k deployment/kubernetes/overlays/ou/production`.
+>
+> The detailed per-component subsections below **predate this Kustomize
+> restructure**: they explain the resources conceptually, but their
+> `deployment/resources/…` and `deployment/ingress/…` links are **historical
+> paths**. The canonical source is the Kustomize tree above.
 
 Below the most important terms for Kubernetes are listed.
 
