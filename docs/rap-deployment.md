@@ -83,7 +83,30 @@ The deployment of RAP contains:
 This section explains the structure of a docker deployment, to help understanding it. [Instructions](./docker-deployment-guide) are in the Guides section.
 
 The file [docker-compose.yml](https://github.com/AmpersandTarski/RAP/blob/main/docker-compose.yml) defines the deployment of RAP, as depicted in this diagram:
-![Docker deployment of RAP](figures/docker-compose-architecture.png)
+
+```mermaid
+flowchart TB
+  user([Browser]) -->|https| traefik
+  subgraph net_proxy["network: proxy (external)"]
+    traefik["traefik\n(reverse proxy :80/:443)"]
+    rap4["rap4\n(RAP — Angular + Apache,\nembedded ampersand CLI)"]
+    enroll["enroll (demo)"]
+    pma["phpmyadmin"]
+  end
+  subgraph net_db["network: rap_db (external)"]
+    db[("db\nMariaDB")]
+  end
+  subgraph net_compute["network: rap_compute (internal)"]
+    daemon["ampersand-daemon\n(ampersand serve, /translate)"]
+  end
+  traefik --> rap4 & enroll & pma
+  rap4 --> db
+  enroll --> db
+  pma --> db
+  rap4 <-->|"POST /translate"| daemon
+  rap4 -.->|docker.sock| proto["student-prototype(s)\n(temporary, ~1h)"]
+```
+
 It contains:
 - A reverse proxy, Traefik, to direct traffic from the URL to the correct services;
 - Virtual networks, to separate database traffic, external traffic and internal compute traffic. The `rap_compute` network carries RAP ↔ ampersand-daemon traffic and is **internal only** (not exposed via Traefik);
@@ -180,11 +203,7 @@ This section defines the Kubernetes objects in the cluster.
 > secrets, image tag). Cluster-wide pieces (ingress-nginx, cert-manager,
 > monitoring) live under `deployment/kubernetes/general/`. Deploy an environment
 > with, e.g., `kubectl apply -k deployment/kubernetes/overlays/ou/production`.
->
-> The detailed per-component subsections below **predate this Kustomize
-> restructure**: they explain the resources conceptually, but their
-> `deployment/resources/…` and `deployment/ingress/…` links are **historical
-> paths**. The canonical source is the Kustomize tree above.
+> The component reference below points into this tree.
 
 Below the most important terms for Kubernetes are listed.
 
@@ -215,241 +234,73 @@ The most important definitions of Kubernetes objects are in the table below.
 | Job | A Kubernetes object that creates one or more pods and ensures that a specified number of them successfully complete. Jobs enable you to run batch or single-task jobs, such as backups, migrations, or data processing. |
 | CronJob | A Kubernetes object that creates a job on a regular schedule, based on a cron-like syntax. CronJobs enable you to run batch or single-task jobs on a recurring basis, such as daily backups, weekly |
 
-### Ingress Nginx Controller
+The objects are organised by Kustomize layer. Paths are relative to
+`deployment/kubernetes/`.
 
-The Ingress Nginx Controller is a Kubernetes resource that acts as a reverse proxy and load balancer for HTTP and HTTPS traffic. It receives incoming traffic and routes it to the appropriate service or pod within the Kubernetes cluster based on the configured rules.
+#### Cluster-wide pieces — `general/`
 
-The Ingres Nginx Controller is created using a Helm chart. First add the Ingress Controller to your local Helm repository:
-
-```
-helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
-helm repo update
-```
-
-Next export the Helm deployment as a template.
-
-```
-helm template ingress-nginx ingress-nginx/ingress-nginx `
-    --version 4.5.2 `
-    --namespace ingress-nginx `
-    --create-namespace `
-    --set controller.replicaCount=2 `
-    --set controller.service.annotations."service\.beta\.kubernetes\.io/azure-load-balancer-health-probe-request-path"=/healthz `
-    --set controller.service.loadBalancerIP=$PUBLICIP `
-    > ingress-nginx-controller.yaml
-```
-
-And deploy on your Kubernetes cluster
-
-```
-kubectl create -f ingress-nginx-controller.yaml
-```
-
-Helm cli uses the active kubectl cli, directly adding the controller to your Kubernetes cluster is done with the command `helm create ingress-...`
-
-The nginx ingress controller is deployed in the namespace `ingress-nginx`, only one nginx controller is required for multiple namespaces (development, staging, production).
+These are deployed once per cluster (shared by development, staging and production).
 
 <!-- prettier-ignore -->
-| Name | Purpose | File |
+| Component | Purpose | Path |
 | - | - | - |
-| ingress-nginx-namespace.yaml  | Namespace                     | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/ingress-nginx-namespace.yaml) |
-| ingress-nginx-controller.yaml | Ingress controller Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/ingress-nginx-namespace.yaml) |
+| ingress-nginx | Reverse proxy / load balancer for HTTP(S); routes external traffic to the right Service. | `general/ingress/` |
+| cert-manager | Issues and renews Let's Encrypt TLS certificates automatically. | `general/certmanager/` |
+| Let's Encrypt ClusterIssuers | The `staging` (rate-limit-safe) and `production` issuers. | `overlays/general/<env>/certmanager/letsencrypt-{staging,production}.yaml` |
+| monitoring | Prometheus, Grafana and cAdvisor. | `general/monitoring/` |
 
-### Let's encrypt
+> **Let's Encrypt rate limit.** The maximum is 50 certificates per registered domain
+> per week. For many students, consider a wildcard certificate for `*.rap.tarski.nl`
+> (see the [Let's Encrypt docs](https://letsencrypt.org/docs/rate-limits/)). Use the
+> `staging` issuer while testing to avoid exhausting the quota.
 
-The Ingress Nginx Controller works together with Let’s Encrypt to secure the connection.
-Let's Encrypt is a Certificate Authority (CA) that provides an easy way to obtain and install free TLS/SSL certificates, thereby enabling encrypted HTTPS on web servers.
-It simplifies the process by providing a software client, Certbot, that attempts to automate most (if not all) of the required steps.
-Currently, the entire process of obtaining and installing a certificate is fully automated on both Apache and Nginx.
+#### Application — `base/`
 
-```
-helm template `
-    cert-manager jetstack/cert-manager `
-    --namespace cert-manager `
-    --set installCRDs=true `
-    > cert-manager.yaml
-```
-
-And deploy on your Kubernetes cluster
-
-```
-kubectl create -f cert-manager.yaml
-```
-
-The certificate manager is deployed in the namespace `cert-manager`, only one certificate manager is required for multiple namespaces (development, staging, production).
-
-Once Let's Encrypt is running, a ClusterIssuer should be deployed that requests the certificate.
-
-- [Staging ClusterIssuer](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-staging.yaml)
-- [Production ClusterIssuer](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-production.yaml)
+The portable definitions, shared by every environment via the overlays.
 
 <!-- prettier-ignore -->
-| Name | Purpose | File |
+| Component | Purpose | Path |
 | - | - | - |
-| cert-manager-namespace.yaml | Namespace | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/cert-manager-namespace.yaml) |
-| cert-manager.yaml | Certificate manager Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/cert-manager.yaml) |
-| letsencrypt-production.yaml | ClusterIssuer | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-production.yaml) |
-| letsencrypt-staging.yaml | ClusterIssuer for testing purposes (to avoid exceeded rate limit) | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-staging.yaml) |
+| RAP | The RAP web app: Deployment + ClusterIP Service + Ingress rule. | `base/rap/rap-deployment.yaml`, `rap-service.yaml`, `rap-ingress.yaml` |
+| RAP configuration | `AMPERSAND_PRODUCTION_MODE` and `DISABLE_DB_INSTALL` (see install note below). | `base/rap/administration-configmap.yaml` |
+| **ampersand-daemon** | Real-time term type-checking (`ampersand serve`). **Internal-only** ClusterIP, no Ingress; RAP reaches it at `http://ampersand-daemon:8080`. | `base/rap/daemon-deployment.yaml`, `daemon-service.yaml` |
+| Service account | RBAC that lets RAP create/modify/delete the student-prototype pods, services and ingresses via the Kubernetes API. | `base/rap/elevated-rights-service-account.yaml` |
+| MariaDB | The database (bitnami chart, rendered to a manifest). Service name `rap-db`. | `base/rap/database/mariadb/mariadb.yaml` |
+| DB users & secret | The `ampersand` DB user + the `db-secrets` connection secret (generated from `.env.secrets`). | `base/rap/database/rap/` |
+| phpMyAdmin | DB inspection UI; reach it with `kubectl port-forward`. | `base/rap/phpmyadmin.yaml` |
+| student-prototype (preload) | Preloads the student-prototype image onto the nodes so spinning one up is fast. | `base/rap/student-prototype-deployment.yaml` |
+| student-prototype cleanup | Hourly CronJob that removes prototypes older than one hour. | `base/rap/student-prototype-cleanup.yaml` |
+| Enroll (demo) | A demonstration information system generated by RAP. | `base/enroll/` |
 
-**Rate limit**
-Let's encrypt uses with rate limits, the maximum certificates per registered domain is 50 per week. Depending on the number of enrolled students, it is possible to request a wildecard certificate for the domain `*.rap.tarski.nl`.
+#### Per environment — `overlays/<org>/<env>/`
 
-Check the [let's encrypt website](https://letsencrypt.org/docs/rate-limits/) for more information on the rate limit and [this announcements](https://community.letsencrypt.org/t/acme-v2-production-environment-wildcards/55578) to request a wildcard certificate.
-
-### Namespace
-
-Before other resources are deployed, the namespace has to be created. Typically namespaces are development, staging and/or production.
-
-<!-- prettier-ignore -->
-| Name | Purpose | File |
-| - | - | - |
-| rap-namespace.yaml | Namespace | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/rap-namespace.yaml) |
-
-### Enroll
-
-The Enroll Pod is a containerized application that is used as an example in this context. It is a generated information system from the rap application. The purpose of the system is to enroll students for modules.
-
-Consists of the following files:
-
-<!-- prettier-ignore -->
-| Name | Purpose | File |
-| - | - | - |
-| enroll-deployment.yaml | Docker image, environmental variables                        | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/enroll-deployment.yaml) |
-| enroll-service.yaml    | Creates ClusterIP such that traffic can be routed to the pod | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/enroll-service.yaml)    |
-| enroll-ingress.yaml    | Ingress rule                                                 | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/enroll-ingress.yaml)      |
-
-### RAP
-
-The RAP Pod is a containerized application that is used to generated information systems. The tool stores ampersand-script in which the user can specify,analyze and building information systems.
-
-Before installing make sure that the two variables in `administration-configmap` - `AMPERSAND_PRODUCTION_MODE` and `DISABLE_DB_INSTALL` - are set to `false`. This is to ensure that the database is properly installed and accessable.
-
-To avoid database resets after the first installation, both should be turned to `true` after installing the database, to take effect the pod running the RAP container should be restarted.
-
-This can be executed through the (Azure) portal, or using Kubernetes CLI:
+Each overlay creates the namespace and patches what truly differs: host name, cert
+issuer, secrets and (optionally) the image tag. Deploy an environment with:
 
 ```
-# get the pod name
-$POD = kubectl get pods -n rap -l app=rap -o jsonpath='{.items[0].metadata.name}'
-# delete the pod (the Deployment will restart the pod)
-kubectl delete pod $POD -n rap
+kubectl apply -k deployment/kubernetes/overlays/<org>/<env>
 ```
 
-Consists of the following files:
+### Operational notes
 
-<!-- prettier-ignore -->
-| Name | Purpose | File |
-| - | - | - |
-| rap-deployment.yaml | Docker image, environmental variables | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/rap-deployment.yaml) |
-| rap-service.yaml | Creates ClusterIP such that traffic can be routed to the pod | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/rap-service.yaml)    |
-| rap-ingress.yaml | Ingress rule| [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/rap-ingress.yaml)|
-| administration-configmap.yaml | Administration ConfigMap | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/administration-configmap.yaml)|
+- **RAP install (fresh database).** Make sure `AMPERSAND_PRODUCTION_MODE` and
+  `DISABLE_DB_INSTALL` are `false`, then trigger the installer
+  (`GET /api/v1/admin/installer`; the v2 framework installs the schema, meta-population
+  and initial population). Afterwards flip both to `true` and restart the RAP pod so a
+  later restart does not reset the database:
 
-### phpMyAdmin
+  ```
+  POD=$(kubectl get pods -n rap -l app=rap -o jsonpath='{.items[0].metadata.name}')
+  kubectl delete pod "$POD" -n rap   # the Deployment recreates it
+  ```
 
-The phpMyAdmin Pod is a containerized application that provides a graphical user interface for managing the MariaDB MySQL database that is used the rap application. This pod contains the necessary software, libraries, and configuration files to run the phpMyAdmin service for your application.
+- **phpMyAdmin.** `kubectl port-forward -n rap svc/phpmyadmin 8080:80`, then open
+  http://localhost:8080.
 
-To access phpMyAdmin you need access through the Kubernetes CLI. Create a port-forwarding service to your localhost:
-
-```
-# get pod name
-$POD = kubectl get pods -n rap -l app.kubernetes.io/name=phpMyAdmin -o jsonpath='{.items[0].metadata.name}'
-# create port-forwarding
-kubectl port-forward $POD -n rap 8080:8080
-```
-
-Access phpMyAdmin on http://localhost:8080
-
-| Name            | Purpose               | File     |
-| --------------- | --------------------- | -------- |
-| phpMyAdmin.yaml         | phpMyAdmin Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/phpMyAdmin.yaml) |
-| phpMyAdmin-ingress.yaml | Ingress rule          | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/phpMyAdmin-ingress.yaml) |
-
-### MariaDB
-
-The Rap4-DB Pod is a containerized MariaDB MySQL database instance that is used by your application. This pod contains the necessary software, libraries, and configuration files to run the MariaDB service for the rap application.
-
-<!-- prettier-ignore -->
-| Name | Purpose | File |
-| - | - | - |
-| db-secrets.yaml | Secret with username and password to connect to database, used by multiple resources | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/db-secrets.yaml) |
-| db-users.yaml   | ConfigMap used to create database user and password with privileges                  | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/db-users-configmap.yaml) |
-| mariadb.yaml    | MariaDB Helm chart                                                                   | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/mariadb.yaml) |
-
-By default a root user with password is created by the Helm chart. To add another user in the manifest file, a ConfigMap is created, which is called when the mariadb manifest is created.
-
-ConfigMap:
-
-```
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: db-users
-  namespace: rap
-data:
-  create-user.sql: |-
-    CREATE USER '<<username>>'@'%' IDENTIFIED BY '<<password>>';
-    GRANT ALL PRIVILEGES ON *.* TO '<<username>>'@'%';
-```
-
-Reference configMap in the mariadb deployment volumes:
-
-```
-volumes:
-  - name: mysql-inituser
-    configMap:
-      name: db-users
-```
-
-And the volumeMounts to call the sql script when the template is created.
-
-```
-volumeMounts:
-  - name: mysql-inituser
-  mountPath: /docker-entrypoint-initdb.d
-```
-
-### Student-prototype
-
-Student-prototype is a deployment with the image `ampersandtarski/rap4-student-prototype`. This is included such that the image file is in the Kubernetes Cluster memory. When creating a student-prototype with RAP, the image doesn't have to be downloaded.
-
-<!-- prettier-ignore -->
-| Name | Purpose | File |
-| - | - | - |
-| student-prototype-deployment.yaml | Load docker image into Kubernetes cluster | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/student-prototype-deployment.yaml) |
-
-### Student-prototype cleanup
-
-A CronJob is included in the Kubernetes Cluster that runs every hour to delete student-prototypes, in order to prevent an excessive number of such pods from proliferating.
-
-The CronJob is scheduled to be triggered every hour. When it is triggered, a Job is started that uses a stock container image that can communicate with the Kubernetes API: `image: bitnami/kubectl:latest`.
-
-To give the Pod permission to delete pods, a service account is coupled: `name: student-prototype-cleanup`.
-
-When the container is spun up, arguments are passed that loop over all deployments with the label `container-image=student-prototype`. Checks if the deployment is older than 1 hour and deletes the deployment, service and ingress rule.
-
-```
-# loop all deployments with label: container-image=student-prototype
-for deployment in $(kubectl get deployment -n rap -l container-image=student-prototype -o jsonpath='{.items[*].metadata.name}'); do
-    # calculate age in seconds
-    deployment_age=$(($(date +%s) - $(date +%s -d $(kubectl get deployment $deployment -n rap -o jsonpath='{.metadata.creationTimestamp}'))))
-    # delete deployment, service and ingress if age > 1 hour
-    if [ $deployment_age -gt 3600 ]; then
-        echo "Deleting deployment $deployment"
-        kubectl delete deployment $deployment -n rap
-        kubectl delete service $deployment -n rap
-        kubectl delete ingress $deployment-ingress -n rap
-        # TODO: delete database tables?
-    else
-        echo "Deployment $deployment is not older than 1 hour"
-    fi
-done
-```
-
-<!-- prettier-ignore -->
-| Name | Purpose | File |
-| - | - | - |
-| student-prototype-cleanup.yaml | Delete student-prototypes older than 1 hour | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/student-prototype-cleanup.yaml) |
+- **student-prototype cleanup.** A CronJob (image `bitnami/kubectl`) loops over the
+  deployments labelled `container-image=student-prototype` and deletes those older than
+  one hour, together with their service and ingress, using the
+  `student-prototype-cleanup` service account.
 
 # Deep dive RAP
 
@@ -466,7 +317,7 @@ The following overview outlines the workflow for creating a prototype as a stude
 
 The deployment of RAP involves several manifest files, including deployment, ingress rule, service, service account, and configmap files. The service account is a critical component for generating the student prototype application since it contains RBAC (Role Based Access Control) permissions that enable it to deploy resources to a Kubernetes cluster. Service accounts are used to connect to the Kubernetes API Server. In this case, the RAP service account has been granted rights to create, modify and delete pods, services, ingresses, and configmaps. By granting these rights, a new student prototype can be configured.
 
-The deployment file pulls the image `ampersandtarski/ampersand-rap:2023-08-08` from the ampersandtarski repository and uses configmaps as environment variables. The RAP pod connects to the database, using the Secret `db-secrets`. `db-secrets` contains the root password for the MYSQL database, the MYSQL user, and password. The mysql rap4-db is accessed with these values. Configuration data such as the server URL, Ampersand user and log configuration is included as environmental variable in the container specifications.
+The deployment file pulls the image `ampersandtarski/ampersand-rap:v2` from the ampersandtarski repository and uses configmaps as environment variables. The RAP pod connects to the database, using the Secret `db-secrets`. `db-secrets` contains the root password for the MYSQL database, the MYSQL user, and password. The mysql rap4-db is accessed with these values. Configuration data such as the server URL, Ampersand user and log configuration is included as environmental variable in the container specifications.
 
 The service and ingress rule are used to reach the RAP application from an external entry point. The ClusterIP service exposes the pod to a web server, and the ingress routes incoming requests to the web-server service based on the path. In this case, the path is `rap.tarski.nl`.
 
