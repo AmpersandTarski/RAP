@@ -639,3 +639,54 @@ function createFileObject(AmpersandApp $app, string $relPath, string $displayNam
 
     return $foAtom;
 }
+
+/**
+ * Real-time term type-checking via the Ampersand daemon (workstream B, cap 3).
+ *
+ * Sends the script (context) plus a single term to the `ampersand serve` daemon
+ * and stores the daemon's verdict (JSON: {ok, diagnostics, term}) so the UI can
+ * show errors or the accepted term. RAP never embeds the compiler for this — it
+ * calls the daemon over the internal rap_compute network (architecture §3B, D7).
+ * Proven working: RAP container -> daemon container /translate.
+ *
+ * The daemon URL comes from RAP_DAEMON_URL (docker-compose), default the internal
+ * service name. To activate from the model, add (Scripts.adl):
+ *   RELATION daemonTermReq[ScriptVersion*ADLTerm] [UNI]
+ *   RELATION daemonTermResult[ScriptVersion*CheckResult] [UNI]
+ *   REPRESENT ADLTerm TYPE ALPHANUMERIC   REPRESENT CheckResult TYPE BIGALPHANUMERIC
+ *   ROLE ExecEngine MAINTAINS "Check term with daemon"
+ *   RULE "Check term with daemon": daemonTermReq |- daemonTermResult;V
+ *   VIOLATION (TXT "{EX} DaemonCheckTerm;", SRC scriptPath, TXT ";", SRC I, TXT ";", SRC daemonTermReq)
+ *
+ * @phan-closure-scope \Ampersand\Rule\ExecEngine
+ */
+ExecEngine::registerFunction('DaemonCheckTerm', function (string $path, Atom $scriptVersionAtom, string $term) {
+    /** @var \Ampersand\Rule\ExecEngine $ee */
+    $ee = $this; // because autocomplete does not work on $this
+
+    $relDir  = pathinfo($path, PATHINFO_DIRNAME);
+    $workDir = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $scriptText = @file_get_contents("{$workDir}/script.adl") ?: '';
+
+    $daemonUrl = getenv('RAP_DAEMON_URL') ?: 'http://ampersand-daemon:8080';
+    $payload = json_encode(['script' => $scriptText, 'term' => $term]);
+
+    $ch = curl_init("{$daemonUrl}/translate");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $resp = curl_exec($ch);
+    if ($resp === false) {
+        $err = curl_error($ch);
+        $ee->getLogger()->error("DaemonCheckTerm: daemon unreachable at {$daemonUrl}: {$err}");
+        $resp = json_encode(['ok' => false, 'diagnostics' => [['severity' => 'error', 'message' => ["Type-check daemon unreachable: {$err}"]]]]);
+    }
+    curl_close($ch);
+
+    // Store the daemon's verdict for the UI (see model snippet in the docblock above).
+    $scriptVersionAtom->link($resp, 'daemonTermResult[ScriptVersion*CheckResult]')->add();
+});

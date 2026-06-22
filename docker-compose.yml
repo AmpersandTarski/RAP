@@ -66,6 +66,8 @@ services:
       - RAP_STUDENT_PROTO_IMAGE=ampersandtarski/rap4-student-prototype:2025-03-03
       - RAP_STUDENT_PROTO_LOG_CONFIG=logging.yaml
       - APACHE_RUN_DIR=/var/www
+      # real-time term type-checking via the ampersand-daemon (Phase 4b, D7)
+      - RAP_DAEMON_URL=http://ampersand-daemon:8080
     volumes:
       - rap4-data:/var/www/data
       - "/var/run/docker.sock:/var/run/docker.sock"
