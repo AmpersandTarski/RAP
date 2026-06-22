@@ -53,28 +53,45 @@ async function apiLogin(page, creds = config.credentials) {
   return authState(page);
 }
 
-// Log in by filling the actual Angular login form (for the login smoke test).
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Log in by filling the actual Angular login form (the login smoke test). This
+// drives the two Ampersand interfaces a real user touches: the Login interface
+// (RAP4_Login.ifc) and, after success, the MyScripts landing (Scripts.ifc).
 async function uiLogin(page, creds = config.credentials) {
+  // Establish ONE session first. Going straight to /login lets the SPA's
+  // parallel boot requests race two sessions, after which the form autosaves
+  // against the wrong (404-ing) resource id. A prior root load avoids that.
+  await page.goto(config.baseUrl + config.routes.home, {
+    waitUntil: 'networkidle2',
+    timeout: config.timeouts.navigation,
+  });
   await page.goto(config.baseUrl + config.routes.login, {
     waitUntil: 'networkidle2',
     timeout: config.timeouts.navigation,
   });
   await page.waitForSelector('input[type="text"]', { timeout: config.timeouts.element });
-  await page.type('input[type="text"]', creds.userid, { delay: 40 });
+  await sleep(1500); // let the LoginComponent settle its resource id
+
+  // Userid: type, then blur to autosave.
+  await page.type('input[type="text"]', creds.userid, { delay: 50 });
   await page.keyboard.press('Tab');
+  await sleep(1000);
+
+  // Password: type, then blur to autosave (the framework's password field has no
+  // implicit autosave; RAP patches it to save on blur — see Dockerfile.v2).
   await page.waitForSelector('input[type="password"]', { timeout: config.timeouts.element });
-  await page.type('input[type="password"]', creds.password, { delay: 40 });
+  await page.type('input[type="password"]', creds.password, { delay: 50 });
   await page.keyboard.press('Tab');
-  await page.evaluate(() => {
-    const b = [...document.querySelectorAll('button')].find((x) => /^login$/i.test(x.textContent.trim()));
-    if (b) b.click();
+  await sleep(1000);
+
+  // Submit: a REAL mouse click on the Login PROPBUTTON (a programmatic click
+  // would not blur the password). This sets sessionLoginReq; SIAM authenticates
+  // and the framework navigates to navTo (/myscripts).
+  await page.click('app-box-prop-button button');
+  await page.waitForFunction(() => !location.pathname.endsWith('/login'), {
+    timeout: config.timeouts.navigation,
   });
-  // Wait until the navbar reports the session as logged in.
-  await page.waitForFunction(
-    async (navbarUrl) => (await (await fetch(navbarUrl, { credentials: 'include' })).json()).session.loggedIn === true,
-    { timeout: config.timeouts.element },
-    config.baseUrl + config.api.navbar
-  );
   return authState(page);
 }
 

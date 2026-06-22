@@ -1,11 +1,13 @@
 'use strict';
 const config = require('../config');
-const { apiLogin, authState } = require('../support/auth');
+const { uiLogin } = require('../support/auth');
 
-// Login smoke test. This is the regression suite's check that authentication
-// works -- so the OTHER journeys can safely reuse one login (globalSetup).
-// It deliberately does NOT reuse the shared session: it logs in from scratch.
-describe('login — a user can authenticate and reach their landing page', () => {
+// Login smoke test. The regression suite's check that authentication works end to
+// end through the REAL UI -- the two Ampersand interfaces a user touches: the
+// Login interface (RAP4_Login.ifc) and, after success, the MyScripts landing
+// (Scripts.ifc), equivalent to what RAP4 did after login. It does NOT reuse the
+// shared session; it logs in from scratch through the form.
+describe('login — a user logs in via the form and reaches the MyScripts landing', () => {
   it('the login form renders (Userid + Password fields and a Login button)', async () => {
     await page.goto(config.baseUrl + config.routes.login, {
       waitUntil: 'networkidle2',
@@ -14,31 +16,26 @@ describe('login — a user can authenticate and reach their landing page', () =>
     await page.waitForSelector('input[type="text"]', { timeout: config.timeouts.element });
     expect(await page.$('input[type="text"]')).not.toBeNull(); // Userid
     expect(await page.$('input[type="password"]')).not.toBeNull(); // Password
-    const hasLoginButton = await page.evaluate(() =>
-      [...document.querySelectorAll('button')].some((b) => /^login$/i.test(b.textContent.trim()))
-    );
-    expect(hasLoginButton).toBe(true);
+    expect(await page.$('app-box-prop-button button')).not.toBeNull(); // Login button
   });
 
-  it('logging in authenticates the session and activates the account roles', async () => {
-    const before = await authState(page);
-    expect(before.loggedIn).toBe(false); // anonymous to start
-    expect(before.navs).toContain('Login'); // the bridge exposes the Login interface
-
-    const after = await apiLogin(page); // drives the same resource API the form uses
-    expect(after.loggedIn).toBe(true);
-    expect(after.roles).toEqual(expect.arrayContaining(['User']));
-    expect(after.navs).toContain('MyScripts'); // role-gated navbar via the bridge
-    expect(after.navs).not.toContain('Login'); // Anonymous role dropped after login
+  it('logging in through the form authenticates and navigates to MyScripts', async () => {
+    const state = await uiLogin(page); // fills the real form and waits for navigation
+    expect(state.loggedIn).toBe(true);
+    expect(state.roles).toEqual(expect.arrayContaining(['User']));
+    expect(page.url()).toMatch(/\/myscripts$/); // landed on the v2 landing route
+    expect(state.navs).toEqual(expect.arrayContaining(['MyScripts', 'Logout']));
+    expect(state.navs).not.toContain('Login'); // Anonymous role dropped after login
   });
 
-  it('the landing page (MyScripts) renders for the logged-in user', async () => {
-    await page.goto(config.baseUrl + config.routes.myScripts, {
-      waitUntil: 'networkidle2',
-      timeout: config.timeouts.navigation,
-    });
+  it('the MyScripts landing renders the user\'s scripts table', async () => {
     expect(await page.title()).toMatch(/MyScripts/i);
+    // The MyScripts interface (Scripts.ifc) renders its "Mijn scripts" table
+    // (content / opdracht / tijdstip) once the route's data has loaded.
+    await page.waitForFunction(() => /Mijn scripts/i.test(document.body.innerText), {
+      timeout: config.timeouts.element,
+    });
     const text = await page.evaluate(() => document.body.innerText);
-    expect(text).toMatch(/Mijn scripts/i); // the scripts table (content / opdracht / tijdstip)
+    expect(text).not.toMatch(/do not have access|Please login|40[13]/i); // not an error page
   });
 });
