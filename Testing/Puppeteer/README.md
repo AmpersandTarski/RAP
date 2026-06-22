@@ -48,16 +48,46 @@ Testing/Puppeteer/
 └── artifacts/                 # (git-ignored) failure screenshots & page dumps
 ```
 
+## Authentication — log in once, reuse the session
+
+RAP shows nothing useful until you log in (SIAMv4). So the suite logs in **once**
+per run and the journeys reuse that one authenticated session — you never script
+the login inside every journey.
+
+- `support/globalSetup.js` runs before the suite and logs in once (as
+  `RAP_USERID`), parking the authenticated session cookie in `support/.session.json`.
+- A journey makes itself authenticated by calling `useSharedSession(page)` in its
+  `beforeAll` — it drops that cookie onto the page, no second login:
+
+  ```js
+  const { useSharedSession } = require('../support/auth');
+  beforeAll(async () => { await useSharedSession(page); });
+  ```
+- The suite runs **serially** (`maxWorkers: 1` in `jest.config.js`) because all
+  journeys share one backend session; a regression suite values determinism over
+  speed.
+- Login *itself* is still verified — `journeys/login.test.js` logs in from
+  scratch (form renders → authenticate → land on MyScripts), so it doubles as the
+  **login smoke test**.
+
+`support/auth.js` is the single place for auth: `apiLogin` (drives the same
+resource API the form uses — robust), `uiLogin` (fills the actual form),
+`authState`, `useSharedSession`. Credentials come from `config.js` (env-overridable).
+
 ## Add a user-journey
 
 1. **Model the pages, not the steps.** For each screen the journey touches, add
    (or extend) a Page Object under `pages/`. Put every selector and every
    interaction there — never in the journey file.
-2. **Write the journey as prose.** Create `journeys/<name>.test.js`. It should
+2. **Authenticate via the shared session.** In `beforeAll`, call
+   `useSharedSession(page)` (see above). Don't log in per journey.
+3. **Write the journey as prose.** Create `journeys/<name>.test.js`. It should
    read as a sequence of high-level intentions that call page-object methods:
 
    ```js
+   const { useSharedSession } = require('../support/auth');
    const ScriptsPage = require('../pages/ScriptsPage');
+   beforeAll(async () => { await useSharedSession(page); });
    it('a student compiles a script and sees the result', async () => {
      const scripts = new ScriptsPage(page);
      await scripts.open();
@@ -66,7 +96,7 @@ Testing/Puppeteer/
      expect(await scripts.lastResultOk()).toBe(true);
    });
    ```
-3. **Run it** with `npm run test:headed` while developing, `npm test` in CI.
+4. **Run it** with `npm run test:headed` while developing, `npm test` in CI.
 
 ## Maintainability principles (the point of this directory)
 
@@ -90,12 +120,14 @@ Testing/Puppeteer/
 
 ## Current status
 
-- ✅ Infrastructure + smoke baseline (app boots, backend answers). Run it against
-  the local docker-compose RAP (`http://localhost:8088`).
-- ⏸️ **Login-gated journeys** (create/compile a script, browse the Atlas, the
-  Atlas editor, real-time term-checking) wait on the SIAMv4 ↔ v2 login wiring
-  (see `docs/architecture-interactive-editor.md`, D20). `pages/LoginPage.js` is a
-  ready template: fill in the selectors and remove the `throw` once login works.
+- ✅ Infrastructure + smoke baseline (app boots, backend answers).
+- ✅ **Login works and is smoke-tested** (`journeys/login.test.js`): the SIAMv4
+  login form renders, authenticates, and lands on MyScripts. Log-in-once is wired
+  (globalSetup + `useSharedSession`). Run against the local docker-compose RAP
+  (`http://localhost:8088`).
+- ⏭️ **Login-gated journeys** (create/compile a script, browse the Atlas, the
+  Atlas editor, real-time term-checking) can now be added: authenticate with
+  `useSharedSession(page)` and drive the pages.
 
 ## Related test suites
 

@@ -23,17 +23,24 @@ const baseUrl = (process.env.RAP_BASE_URL || 'http://localhost:8088').replace(/\
 module.exports = {
   baseUrl,
 
-  // Angular (v2) routes. Keep route strings here, never in journeys.
+  // Angular (v2) routes (path-based, lowercase). Keep route strings here.
   routes: {
-    home: '/#/page/home',
-    login: '/#/page/Login',
+    home: '/',
+    login: '/login',
+    myScripts: '/myscripts', // the post-login landing page
+    myAccount: '/myaccount',
   },
 
-  // Backend API endpoints used by infrastructure checks (not by UI journeys).
+  // Backend API endpoints. The login endpoints are the SAME resource API the
+  // Angular login form drives, so logging in through them exercises the real path.
   api: {
     navbar: '/api/v1/app/navbar',
+    loginResource: '/api/v1/resource/SESSION/1/Login',
     openapi: '/api/v1/openapi.json',
   },
+
+  // The framework session cookie (reused to keep one login across journeys).
+  sessionCookie: 'PHPSESSID',
 
   // Demo credentials. NEVER put real secrets here — override via env in CI.
   credentials: {

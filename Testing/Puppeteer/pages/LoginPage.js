@@ -1,37 +1,31 @@
 'use strict';
 const BasePage = require('./BasePage');
 const config = require('../config');
+const { apiLogin, uiLogin, authState } = require('../support/auth');
 
-// Page Object TEMPLATE for the RAP login screen (SIAMv4 user/password login).
-//
-// Login through the v2 Angular UI is not wired yet (the SIAMv4 ↔ v2 session
-// integration is deferred — see docs/architecture-interactive-editor.md, D20).
-// This template shows the intended shape so the first "log in" journey is a
-// small edit once login works: fill in the real selectors below (prefer
-// data-testid) and drop the throw.
+// Page Object for the RAP login screen (SIAMv4 user/password login).
+// Selectors and the login mechanics live here; journeys just call login().
 class LoginPage extends BasePage {
   async open() {
     return this.goto(config.routes.login);
   }
 
-  // TODO: replace with the real selectors once the v2 login UI is in place.
-  selectors() {
-    return {
-      userid: this.byTestId('login-userid'),
-      password: this.byTestId('login-password'),
-      submit: this.byTestId('login-submit'),
-    };
+  // Log in by filling the actual Angular form (used by the login smoke test).
+  async loginViaForm(userid, password) {
+    const creds = userid ? { userid, password } : config.credentials;
+    return uiLogin(this.page, creds);
   }
 
-  async login(userid = config.credentials.userid, password = config.credentials.password) {
-    throw new Error(
-      'LoginPage.login is a template: wire the selectors in selectors() and remove this throw ' +
-        'once the v2 Angular login UI is available (D20).'
-    );
-    // const s = this.selectors();
-    // await this.type(s.userid, userid);
-    // await this.type(s.password, password);
-    // await this.click(s.submit);
+  // Log in by driving the same resource API the form uses (robust; used to set
+  // up an authenticated session without form-timing flakiness).
+  async login(userid, password) {
+    await this.open();
+    const creds = userid ? { userid, password } : config.credentials;
+    return apiLogin(this.page, creds);
+  }
+
+  async state() {
+    return authState(this.page);
   }
 }
 

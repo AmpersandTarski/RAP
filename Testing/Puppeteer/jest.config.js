@@ -8,6 +8,12 @@ module.exports = {
   // Journeys are the only test files; page objects & support are plain modules.
   testMatch: ['**/journeys/**/*.test.js'],
   setupFilesAfterEnv: ['<rootDir>/support/setup.js'],
+  // Log in ONCE for the whole run; journeys reuse that session (auth.useSharedSession).
+  globalSetup: '<rootDir>/support/globalSetup.js',
+  globalTeardown: '<rootDir>/support/globalTeardown.js',
+  // Serial: the journeys share one authenticated backend session, so they must
+  // not run concurrently. A regression suite values determinism over speed.
+  maxWorkers: 1,
   // A single journey may chain several pages; give it room.
   testTimeout: 90000,
   // Stable, readable CI output.
