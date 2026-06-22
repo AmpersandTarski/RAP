@@ -1,0 +1,17 @@
+{
+  "name": "rap-puppeteer-journeys",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automated user-journey regression tests for RAP, driven by Puppeteer + Jest.",
+  "scripts": {
+    "test": "jest",
+    "test:headed": "HEADLESS=false jest",
+    "test:slow": "HEADLESS=false SLOWMO=80 jest",
+    "test:watch": "jest --watch"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-puppeteer": "^10.1.4",
+    "puppeteer": "^23.11.1"
+  }
+}
