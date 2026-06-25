@@ -41,7 +41,7 @@ INTERFACE "Accounts" FOR AccountManager: "_SESSION";V[SESSION*Account] CRuD BOX 
    [ "Userid": I cRud LINKTO INTERFACE "Account"
    , "Persoon"           : accPerson CRUD
    , "Toegestane rollen" : accAllowedRoles cRud
-   , "Default rollen"    : accDefaultRoles cRud
+   , "Default rollen"    : accDefaultRole cRud
    , "Persoonlijk ID"    : accUserid CRUD
    ]
            
@@ -51,7 +51,7 @@ INTERFACE "Account" FOR AccountManager: I[Account] cRud BOX
 -- , "Organization": accOrg cRUd
    , "Person": accPerson cRUd
    , "Allowed Roles": accAllowedRoles cRUd
-   , "Default rollen": accDefaultRoles cRUd
+   , "Default rollen": accDefaultRole cRUd
    ]
 
 PURPOSE INTERFACE "Roles"
@@ -60,7 +60,7 @@ PURPOSE INTERFACE "Roles"
 INTERFACE "Roles" FOR AccountManager: "_SESSION";V[SESSION*Role] cRud BOX <TABLE sortable>
    [ "Role": I cRud
    , "Assigned to": accAllowedRoles~ cRUd
-   , "Default for": accDefaultRoles~ cRud
+   , "Default for": accDefaultRole~ cRud
    ]
 
 
@@ -91,7 +91,7 @@ RULE "Remove expired sessions":
 VIOLATION (TXT "{EX} DelAtom;SESSION;", TGT I)
 
 --[Studenten mogen een eigen account aanmaken door dat aan te vinken bij de login]--
-RELATION regUserID      [SESSION * Userid]       [UNI] -- Studentnummer waarmee de student zich wil registreren
+RELATION regUserID      [SESSION * Userid]       [UNI] -- Studentnummer waarmee de user zich wil registreren
 RELATION regPassword1   [SESSION * Password]     [UNI]
 RELATION regPassword2   [SESSION * Password]     [UNI]
 RELATION registerButton [SESSION * SESSION]      [PROP] -- knopje om expliciet te zeggen dat met deze gegevens geregistreerd moet gaan worden.
@@ -138,11 +138,11 @@ VIOLATION ( TXT "{EX} InsPair;accPassword;Account;", SRC sessionAccount, TXT ";P
           )
 
 PURPOSE RULE RefuseExistingStudentnumber
-{+Registering a student number that is already known yields an error message,
-asking to register with a student number that is not yet registered as a user.
+{+Registering a user number that is already known yields an error message,
+asking to register with a user number that is not yet registered as a user.
 +}
 RULE RefuseExistingStudentnumber : ("_SESSION"-sessionAccount;sessionAccount~);regUserID;(I/\accUserid~;accUserid) |- V[SESSION*Account];-accUserid
-VIOLATION (TXT "You cannot register student number ", SRC regUserID, TXT ", because it is registered already.")
+VIOLATION (TXT "You cannot register user number ", SRC regUserID, TXT ", because it is registered already.")
 RULE EqualPasswords : regPassword1~;regPassword2 |- I
 MESSAGE "Please type equal passwords (case sensitive)"
 

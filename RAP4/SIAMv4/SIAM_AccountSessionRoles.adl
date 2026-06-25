@@ -26,18 +26,20 @@ that a user is given access to the system.
 Examples of session variables are: `sessionPerson`, `sessionAllowedRoles`.
 
 With respect to roles, the following ideas apply:
-- An account can be assigned:
-  - `accAllowedRoles`, i.e. roles that can be activated in a session with that account.
-  - `accDefaultRoles`, i.e. roles that are by default activated in a session with that account.
-  and obviously, `accDefaultRoles` must be a subset of `accAllowedRoles`.
+- An account is assigned:
+  - `accDefaultRole`, i.e. the SINGLE role that is activated by default in a
+    session with that account. Every registered account has a default role.
+  - `accAllowedRoles`, i.e. the additional (non-default) roles that may also be
+    activated. The full set of roles an account may activate is therefore
+    `accAllowedRoles \/ accDefaultRole`.
   An account can NOT be assigned a `systemRole`, which by definition are roles that cannot be assigend to an account.
-- A session can be assigned any role; however:
-  - in a user session, i.e. a session that has a `sessionAccount`, 
-    only those roles can be activated that are in `accAllowedRoles`.
-    Activated roles are in `sessionActiveRoles`.
-    In such a session, the default roles are specifed by `accDefaultRoles`
+- A session is coupled to exactly ONE active role at any moment:
+  - in a user session, i.e. a session that has a `sessionAccount`,
+    the active role (`sessionActiveRoles`, kept functional/UNI) is one of the
+    account's allowed roles; it defaults to `accDefaultRole` and the user may
+    switch it to another allowed role.
   - in an anonymous session, i.e. a session where `sessionAccount` is not populated,
-    the role `Anonymous` is a session role (i.e. in `sessionActiveRoles`).
+    the single active role is `Anonymous`.
 +}
 
 --[Account basics]--
@@ -102,15 +104,20 @@ VIOLATION ( TXT "{EX} DelPair;accIsActive;Account;", SRC I, TXT ";Account;", TGT
           )
 
 --[Account Roles]--
+-- An account's roles are split in two: exactly ONE default role (accDefaultRole)
+-- and any number of additional allowed roles (accAllowedRoles). The full set of
+-- roles an account MAY activate in a session is therefore
+-- `accAllowedRoles \/ accDefaultRole`. Every registered account has a default
+-- role (it falls back to "User" when an administrator has not set another).
 
 RELATION accAllowedRoles[Account*Role]
-MEANING "An Account registers the Roles that MAY be activated in a SESSION to which the Account is assigned"
-RELATION accDefaultRoles[Account*Role]
-MEANING "An Account registers the Roles that ARE activated in a SESSION once the Account is assigned"
+MEANING "Additional (non-default) Roles that MAY be activated in a SESSION to which the Account is assigned"
+RELATION accDefaultRole[Account*Role] [UNI]
+MEANING "The single Role that is activated by default in a SESSION once the Account is assigned"
 
-ROLE ExecEngine MAINTAINS "Default roles must be allowed roles"
-RULE "Default roles must be allowed roles": accDefaultRoles |- accAllowedRoles
-VIOLATION (TXT "{EX} DelPair;accDefaultRoles;Account;", SRC I, TXT ";Role;", TGT I)
+ROLE ExecEngine MAINTAINS "Every account has a default role"
+RULE "Every account has a default role": I[Account] |- accDefaultRole;accDefaultRole~
+VIOLATION (TXT "{EX} InsPair;accDefaultRole;Account;", SRC I, TXT ";Role;User")
 
 --[Integration between SIAMv4 Roles and the new Prototype Framework PF_Roles]
 -- `PF_Role`s can be renamed into `Role`s again once ticket #xxx has been resolved
@@ -131,44 +138,42 @@ PURPOSE RELATION sessionAllowedRoles
 RELATION sessionAllowedRoles[SESSION*Role]
 MEANING "Within a SESSION, a Role may be activated"
 ROLE ExecEngine MAINTAINS "Set allowed session roles in User sessions"
-RULE "Set allowed session roles in User sessions": 
-   sessionAccount;accAllowedRoles |- sessionAllowedRoles
+RULE "Set allowed session roles in User sessions":
+   sessionAccount;(accAllowedRoles \/ accDefaultRole) |- sessionAllowedRoles
 VIOLATION (TXT "{EX} InsPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 ROLE ExecEngine MAINTAINS "Clear allowed session roles in User sessions"
-RULE "Clear allowed session roles in User sessions": 
-   sessionIsUser;sessionAllowedRoles |- sessionAccount;accAllowedRoles
+RULE "Clear allowed session roles in User sessions":
+   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole)
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
 PURPOSE RELATION sessionActiveRoles
 {+the set of active roles in a session determine what the user can and cannot do. 
 The account of the user specifies the default of roles that should be activated at the moment the user succesfully logs in.
 A role can only be activated in a session if the session-account specifies it as an allowed role.+}
-RELATION sessionActiveRoles[SESSION*Role]
-MEANING "A SESSION has activated a Role"
+-- Invariant 1: a SESSION has at most ONE active role.
+RELATION sessionActiveRoles[SESSION*Role] [UNI]
+MEANING "A SESSION has activated a (single) Role"
 
+-- Invariant 3: the active role must be one of the session's allowed roles.
 ROLE ExecEngine MAINTAINS "Deactivate session roles that are not allowed session roles"
 RULE "Deactivate session roles that are not allowed session roles": sessionActiveRoles |- sessionAllowedRoles
 VIOLATION (TXT "{EX} DelPair;sessionActiveRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
-ROLE ExecEngine MAINTAINS "Activate default roles in a User session that has no active roles other than 'User'"
-RULE "Activate default roles in a User session that has no active roles other than 'User'": 
-   (I-(sessionActiveRoles;(I-"User");sessionActiveRoles~));sessionAccount;accDefaultRoles |- sessionActiveRoles
-VIOLATION (TXT "{EX} InsPair;sessionActiveRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
+-- Invariant 5: activate the account's single default role in a user session that
+-- has no active role yet. Insert-only (>:), so it never overrides a role the
+-- user has deliberately switched to.
+ENFORCE sessionActiveRoles >: (I-sessionActiveRoles;sessionActiveRoles~);sessionAccount;accDefaultRole
 
 ROLE ExecEngine MAINTAINS "Deactivate roles in a User session that are revoked from the User's Account"
 RULE "Deactivate roles in a User session that are revoked from the User's Account":
-   sessionIsUser;sessionAllowedRoles |- sessionAccount;accAllowedRoles;(I \/ "User")
+   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole)
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
---[The User Role is available for all Accounts]--
+--[The User Role is the fall-back default for all Accounts]--
+-- "User" must exist as a Role, because the rule "Every account has a default
+-- role" falls back to it when an administrator has not assigned another default.
 
-POPULATION Role CONTAINS [ "User" ] -- Every account shall have the role 'User' (both as an Allowed and Default Role)
-
-ROLE ExecEngine MAINTAINS "All User Accounts must have the role User"
-RULE "All User Accounts must have the role User" : I[Account] |- accAllowedRoles;"User";accDefaultRoles~
-VIOLATION ( TXT "{EX}InsPair;accAllowedRoles;Account;", SRC I, TXT ";Role;User"
-          , TXT "{EX}InsPair;accDefaultRoles;Account;", SRC I, TXT ";Role;User"
-          )
+POPULATION Role CONTAINS [ "User" ]
 
 --[System Roles]--
 PURPOSE RELATION systemRole
