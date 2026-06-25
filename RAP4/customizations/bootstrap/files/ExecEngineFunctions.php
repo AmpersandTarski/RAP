@@ -61,12 +61,20 @@ ExecEngine::registerFunction('CompileToNewVersion', function ($scriptAtomId, $us
     // ./scripts/<userId>/<scriptId>/<versionId>/script.adl
     $basePath = "scripts/{$userId}/{$scriptAtom->getId()}/{$scriptVersionAtom->getId()}";
     $srcRelPath = "{$basePath}/script.adl";
-    $srcAbsPath = $ee->getApp()->getSettings()->get('global.absolutePath') . '/data/' . $srcRelPath;
+    // v2 framework: the data directory is /var/www/data (global.dataPath), a sibling of
+    // global.absolutePath (=/var/www/backend). Use the framework's own data-dir API instead
+    // of the v1 assumption absolutePath.'/data'. getDataDirectory() ends with a separator.
+    $srcAbsPath = $ee->getApp()->getSettings()->getDataDirectory() . $srcRelPath;
 
     // Script content ophalen en schrijven naar bestandje
     $links = $scriptAtom->getLinks('content[Script*ScriptContent]');
     if (empty($links)) {
-        throw new Exception("No script content provided", 500);
+        // No content to compile: report it and return instead of throwing. The
+        // rule's violation still runs its DelPair;compileRequest reset afterwards,
+        // so a contentless script stops re-firing this function — one bad script
+        // can no longer 500 and poison every later transaction.
+        $scriptAtom->link('Please enter a script before compiling.', 'compileresponse[Script*CompileResponse]')->add();
+        return;
     }
     // Make sure that script(version) folder exists
     if (!file_exists(dirname($srcAbsPath))) {
@@ -165,7 +173,7 @@ ExecEngine::registerFunction('CAnalysis', function (string $path, Atom $scriptVe
 
     $filename  = pathinfo($path, PATHINFO_FILENAME);
     $relDir    = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir   = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir   = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     // Compile the file, only to check for errors.
     $command = new Command(
@@ -199,7 +207,7 @@ ExecEngine::registerFunction('Diagnosis', function (string $path, Atom $scriptVe
 
     $filename  = pathinfo($path, PATHINFO_FILENAME);
     $relDir    = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir   = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir   = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     // Create fspec with diagnosis chapter
     $command = new Command(
@@ -234,7 +242,7 @@ ExecEngine::registerFunction('makeAtlas', function (string $path, Atom $scriptVe
 
     $filename  = pathinfo($path, PATHINFO_FILENAME);
     $relDir    = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir   = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir   = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     // Compile the file, only to check for errors.
     $command = new Command(
@@ -253,29 +261,59 @@ ExecEngine::registerFunction('makeAtlas', function (string $path, Atom $scriptVe
         }
         $pop = json_decode($pop, true);
 
+        // --- Atlas-load brug (namespace-alignment bewust uitgesteld) -------------
+        // De meatgrinder (build-recipe Grind) schrijft de FormalAmpersand-metamodelnamen
+        // genamespaced als "FormalAmpersand.X" (Ampersand >= v5.1.2). RAP houdt dat metamodel
+        // sinds RAP4 onder de KALE namen (PATTERN "Static relations from FormalAmpersand").
+        // Tot RAP's model naar de FormalAmpersand-namespace is gemigreerd, overbruggen we hier
+        // door dat ene prefix te strippen. De atom-id's zelf zijn al kaal (bv. "Try", "A").
+        // RAP modelleert bewust een SUBSET van FormalAmpersand; concepten/relaties buiten die
+        // subset (bv. ctxds, term-combinatoren, lege meta-concepten) worden opzettelijk niet
+        // geladen -- we slaan ze over en loggen dat, i.p.v. de hele Atlas te laten falen.
+        $stripFA = fn (string $name): string => str_replace('FormalAmpersand.', '', $name);
+
         // Add atoms to database
         foreach ($pop['atoms'] as $atomPop) {
-            $concept = $model->getConcept($atomPop['concept']);
+            if (empty($atomPop['atoms'])) {
+                continue; // leeg meta-concept: niets te laden
+            }
+            $conceptId = $stripFA($atomPop['concept']);
+            try {
+                $concept = $model->getConcept($conceptId);
+            } catch (Exception $e) {
+                $ee->getLogger()->notice("makeAtlas: concept '{$conceptId}' overgeslagen (buiten RAP's metamodel-subset)");
+                continue;
+            }
+            $atom = null;
             foreach ($atomPop['atoms'] as $atomId) {
                 $atom = getRAPAtom($atomId, $concept);
                 $atom->add(); // Add to database
             }
             // Link Context atom to the ScriptVersion
-            if ($concept->getId() == 'Context') {
+            if ($concept->getId() == 'Context' && $atom !== null) {
                 $scriptVersionAtom->link($atom, 'context[ScriptVersion*Context]')->add();
             }
         }
 
         // Add links to database
         foreach ($pop['links'] as $linkPop) {
-            $relation = $model->getRelation($linkPop['relation']);
+            if (empty($linkPop['links'])) {
+                continue; // lege meta-relatie: niets te laden
+            }
+            $relationSig = $stripFA($linkPop['relation']);
+            try {
+                $relation = $model->getRelation($relationSig);
+            } catch (Exception $e) {
+                $ee->getLogger()->notice("makeAtlas: relatie '{$relationSig}' overgeslagen (buiten RAP's metamodel-subset)");
+                continue;
+            }
             foreach ($linkPop['links'] as $pair) {
-                $pair = new Link(
+                $link = new Link(
                     $relation,
                     getRAPAtom($pair['src'], $relation->srcConcept),
                     getRAPAtom($pair['tgt'], $relation->tgtConcept)
                 );
-                $pair->add();
+                $link->add();
             }
         }
     }
@@ -296,10 +334,10 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
     $scriptContentPairs = $scriptVersionAtom->getLinks('content[ScriptVersion*ScriptContent]');
 
     $serverName = getenv('RAP_HOST_NAME');
-    $studentProtoImage = getenv('RAP_STUDENT_PROTO_IMAGE');
-    $studentProtoLogConfig = getenv('RAP_STUDENT_PROTO_LOG_CONFIG');
-    if ($studentProtoLogConfig === false) {
-        $studentProtoLogConfig = 'logging.yaml';
+    $userProtoImage = getenv('RAP_STUDENT_PROTO_IMAGE');
+    $userProtoLogConfig = getenv('RAP_STUDENT_PROTO_LOG_CONFIG');
+    if ($userProtoLogConfig === false) {
+        $userProtoLogConfig = 'logging.yaml';
     }
 
     if (count($scriptContentPairs) != 1) {
@@ -311,7 +349,7 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
 
     //paths
     $relDir       = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir      = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir      = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     //zip
     $projectFolder = "{$workDir}/project";
@@ -348,19 +386,19 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
     $deployment = getenv('RAP_DEPLOYMENT');
     if ($deployment == 'Kubernetes') {
         /** Deployed on Kubernetes Cluster
-         * Save student-manifest-template.yaml at a logical location
-         * - Copy student-manifest-template.yaml as student-manifest-{{student}}.yaml to /data/
-         * - replace {{student}} and {{namespace}}
+         * Save user-manifest-template.yaml at a logical location
+         * - Copy user-manifest-template.yaml as user-manifest-{{user}}.yaml to /data/
+         * - replace {{user}} and {{namespace}}
          * - replace {{adl-base64}} with base64 compiled adl file
          * - save
-         * - run kubectl apply -f "student-manifest-{{student}}.yaml"
+         * - run kubectl apply -f "user-manifest-{{user}}.yaml"
          */
 
         $namespace = getenv('RAP_KUBERNETES_NAMESPACE');
         $suffix = substr($namespace, 3);
 
         $getImageCommand = new Command(
-            "kubectl get deployment/student-prototype{$suffix} -n {$namespace}",
+            "kubectl get deployment/user-prototype{$suffix} -n {$namespace}",
             [
                 "-o=jsonpath='{\$.spec.template.spec.containers[0].image}'"
             ],
@@ -382,15 +420,15 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
         $tlsSecret = "{$userName}-tls{$suffix}";
 
         // Location to save files
-        $manifestFile = $ee->getApp()->getSettings()->get('global.absolutePath') . '/bootstrap/files/student-manifest-template.yaml';
+        $manifestFile = $ee->getApp()->getSettings()->get('global.absolutePath') . '/bootstrap/files/user-manifest-template.yaml';
 
-        // Open student-manifest-template.yaml
+        // Open user-manifest-template.yaml
         $manifest = file_get_contents($manifestFile);
         if ($manifest === false) {
             throw new Exception("Student manifest template not found for '{$scriptVersionAtom}', workDir: {$workDir}, manifestFile: {$manifestFile}", 500);
         }
-        // replace {{student}}, {{namespace}} and {{scriptContent}}
-        $manifest = str_replace("{{student}}", $userName, $manifest);
+        // replace {{user}}, {{namespace}} and {{scriptContent}}
+        $manifest = str_replace("{{user}}", $userName, $manifest);
         $manifest = str_replace("{{namespace}}", $namespace, $manifest);
         $manifest = str_replace("{{containerImage}}", $containerImage, $manifest);
         $manifest = str_replace("{{dbName}}", $dbName, $manifest);
@@ -401,15 +439,15 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
         $manifest = str_replace("{{mainAdl}}", $mainAldForCommandLine, $manifest);
 
         // Save manifest file
-        $studentManifestFile = "{$workDir}/student-manifest-{$userName}.yaml";
-        file_put_contents($studentManifestFile, $manifest);
+        $userManifestFile = "{$workDir}/user-manifest-{$userName}.yaml";
+        file_put_contents($userManifestFile, $manifest);
 
         // Call Kubernetes API to add script
         $command = new Command(
             "kubectl apply",
             [
                 "-f",
-                "\"{$studentManifestFile}\""
+                "\"{$userManifestFile}\""
             ],
             $ee->getLogger()
         );
@@ -428,7 +466,7 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
         );
         $remove->execute();
 
-        // Run student prototype with Docker
+        // Run user prototype with Docker
         $command = new Command(
             "echo \"{$zipContentForCommandline} {$mainAldForCommandLine}\" | docker run",
             [
@@ -440,17 +478,17 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
                 "--network proxy", // the reverse proxy Traefik is in the proxy network
                 "--label traefik.enable=true", // label for Traefik to route trafic
                 "--label traefik.docker.network=proxy",  // solving RAP issue #92
-                "--label traefik.http.routers.{$userName}-insecure.rule=\"Host(\\`{$userName}.{$serverName}\\`)\"", // e.g. student123.rap.cs.ou.nl
-                "--label student-prototype", // label used by cleanup process to remove all (expired) student prototypes
+                "--label traefik.http.routers.{$userName}-insecure.rule=\"Host(\\`{$userName}.{$serverName}\\`)\"", // e.g. user123.rap.cs.ou.nl
+                "--label user-prototype", // label used by cleanup process to remove all (expired) user prototypes
                 "-e AMPERSAND_DBHOST=" . getenv('AMPERSAND_DBHOST'), // use same database host as the RAP4 application itself
-                "-e AMPERSAND_DBNAME=\"student_{$userName}\"",
-                "-e AMPERSAND_DBUSER=" . getenv('AMPERSAND_DBUSER'), // TODO change db user to a student prototype specific user with less privileges and limited to databases with prefix 'student_'
+                "-e AMPERSAND_DBNAME=\"user_{$userName}\"",
+                "-e AMPERSAND_DBUSER=" . getenv('AMPERSAND_DBUSER'), // TODO change db user to a user prototype specific user with less privileges and limited to databases with prefix 'user_'
                 "-e AMPERSAND_DBPASS=" . getenv('AMPERSAND_DBPASS'),
-                "-e AMPERSAND_PRODUCTION_MODE=\"false\"", // student must be able to reset his/her application
-                "-e AMPERSAND_DEBUG_MODE=\"true\"", // show student detailed log information, is needed otherwise user is e.g. not redirected to reinstall page
+                "-e AMPERSAND_PRODUCTION_MODE=\"false\"", // user must be able to reset his/her application
+                "-e AMPERSAND_DEBUG_MODE=\"true\"", // show user detailed log information, is needed otherwise user is e.g. not redirected to reinstall page
                 "-e AMPERSAND_SERVER_URL=\"https://{$userName}.{$serverName}\"",
-                "-e AMPERSAND_LOG_CONFIG={$studentProtoLogConfig}", // use high level logging
-                $studentProtoImage // image name to run
+                "-e AMPERSAND_LOG_CONFIG={$userProtoLogConfig}", // use high level logging
+                $userProtoImage // image name to run
             ],
             $ee->getLogger()
         );
@@ -665,7 +703,7 @@ ExecEngine::registerFunction('DaemonCheckTerm', function (string $path, Atom $sc
     $ee = $this; // because autocomplete does not work on $this
 
     $relDir  = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
     $scriptText = @file_get_contents("{$workDir}/script.adl") ?: '';
 
     $daemonUrl = getenv('RAP_DAEMON_URL') ?: 'http://ampersand-daemon:8080';
