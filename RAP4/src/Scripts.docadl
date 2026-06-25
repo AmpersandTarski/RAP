@@ -14,7 +14,6 @@ It registers accounts rather than persons to minimize the amount of personal dat
 
 PURPOSE RELATION assignment[Script*Assignment]
 {+In order to keep track of different scripts, the system can keep track of the assignment for which the script is an answer.
-Two scripts with the same assignment and submittor will be treated as subsequent versions of the same script.
 +}
 
 PURPOSE RELATION content[Script*ScriptContent] 
@@ -34,8 +33,8 @@ PURPOSE RULE "Submission Timestamping"
 The account logged in when creating a new script is considered to be the submittor.
 +}
 
-PURPOSE RELATION scriptOk[ScriptVersion*ScriptVersion]
-{+The property scriptOk states that there are no compiler errors in this version of the script.
+PURPOSE RELATION scriptOk[Script*Script]
+{+The property scriptOk states that there are no compiler errors in this script.
 (i.e. The compiler has resulted in error code 0)
 +}
 

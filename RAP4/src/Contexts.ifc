@@ -8,8 +8,8 @@ PURPOSE INTERFACE Atlas
 {+ The atlas helps the user to investigate his or her script.
 She can browse around in it. The Atlas displays only the contexts that are loaded in RAP4.
 +}
-INTERFACE Atlas FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;seqFirstItem;context[ScriptVersion*Context] cRud BOX<FORM hideLabels>
-   [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud   -- This works because VIEW Script: Script(TXT "Terug naar script")
+INTERFACE Atlas FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;context[Script*Context] cRud BOX<FORM hideLabels>
+   [ "Terug naar script" : context[Script*Context]~ cRud   -- This works because VIEW Script: Script(TXT "Terug naar script")
    , "" : I
       BOX<TABLE sortable>
            [ context       : I                              cRud
@@ -23,7 +23,7 @@ INTERFACE Atlas FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;seqFirs
    ]
 
 INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
-      [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
+      [ "Terug naar script" : context[Script*Context]~ cRud
       , "Gegevensmodel" : conceptualDiagram cRud <ShowConceptualDiagram>
       , ""     : I[Context] cRud
       BOX <TABS>
@@ -60,14 +60,14 @@ INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
 
 
 INTERFACE "ContextDetailed" FOR Advanced : I[Context] cRud BOX<FORM hideLabels>
-  [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
+  [ "Terug naar script" : context[Script*Context]~ cRud
   , "Gegevensmodel" : conceptualDiagram cRud <ShowConceptualDiagram>
   , ""     : I[Context] cRud
     BOX <TABS>
       [ "About" : I BOX
         [ "name"  : name[Context*ContextName]
         , "versionInfo" : versionInfo                      cRud
-        , "owner" : context~;version~;submittor;accPerson  cRud
+        , "owner" : context[Script*Context]~;submittor;accPerson  cRud
         , "rules" : context[Rule*Context]~                 cRud
         , "relations" : relsDefdIn[Relation*Context]~
         , "concepts" : context[Concept*Context]~

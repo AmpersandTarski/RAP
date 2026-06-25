@@ -9,6 +9,7 @@ CONCEPT Script "A script is a piece of UTF-8 encoded text that is meant to be co
    REPRESENT DateTime TYPE DATETIME
   RELATION content[Script*ScriptContent] [UNI]
    MEANING "The actual text of the script (as seen in the editor)."
+  RELATION source[Script*FileObject] [UNI] -- The source file (script.adl) on disk for the latest version of this script.
 --  uncommented in an attempt to diagnose issue RAP#30 (retain for future testing/diagnosis)
 --  ROLE ExecEngine MAINTAINS "SURscriptContent"
 --  RULE "SURscriptContent": I[ScriptContent] |- content~;content
@@ -31,19 +32,7 @@ CONCEPT ScriptContent ""
 REPRESENT ScriptContent TYPE HUGEALPHANUMERIC
 VIEW ScriptContent : ScriptContent DEFAULT HTML TEMPLATE "View-ACE.html" ENDVIEW
 
-CONCEPT ScriptVersion ""
-  RELATION source[ScriptVersion*FileObject] -- [UNI]?
-  RELATION version[Script*ScriptVersion] [INJ]
-  
-  RELATION content[ScriptVersion*ScriptContent] [UNI]
-
-  ROLE ExecEngine MAINTAINS "SURversion"
-  RULE "SURversion": I[ScriptVersion] |- version~;version
-  MEANING "Every ScriptVersion must have a Script in the relation version."
-  VIOLATION (TXT "{EX} DelAtom;ScriptVersion;", SRC I) -- i.e.: logout.
-
-
---[Submission of new version of a script]--
+--[Submission of a script]--
 
 ROLE ExecEngine MAINTAINS "Submission Timestamping"
 RULE "Submission Timestamping": (I[Script]/\content;content~) |- submitted;V
@@ -57,26 +46,6 @@ VIOLATION ( TXT "{EX} InsPair;submittor;Script;", SRC I, TXT ";Account;", TGT I
 --   ROLE ExecEngine MAINTAINS "All accounts must have the role User"
 --   RULE "All accounts must have the role User" : newScript~;"_SESSION";sessionAccount |- accAllowedRoles
 --   VIOLATION (TXT "{EX}InsPair;accAllowedRoles;Account;", SRC I, TXT ";Role;", TGT I)
-
-
---[Automatic maintaining of the sequence of versions]--
-
-ROLE ExecEngine MAINTAINS "Add version to empty sequence"
-RULE "Add version to empty sequence" :
-   (I[Script] - (itemInSeq~;itemInSeq)) ;version[Script*ScriptVersion] |- itemInSeq[Item*Sequence]~
-VIOLATION (TXT "{EX} InsPair;itemInSeq;Item;", TGT I[ScriptVersion], TXT ";Sequence;", SRC I[Script]          )
-
-ROLE ExecEngine MAINTAINS "Prepend version to non-empty sequence"
-RULE "Prepend version to non-empty sequence" :
-   (I[Script] /\ (seqFirstItem;seqFirstItem~)) ;version[Script*ScriptVersion] |- itemInSeq[Item*Sequence]~
-VIOLATION ( TXT "{EX} InsPair;itemInSeq;Item;", TGT I[ScriptVersion], TXT ";Sequence;", SRC I[Script]
-          , TXT "{EX} InsPair;nextItem;Item;",TGT I[ScriptVersion], TXT ";Item;", SRC seqFirstItem
-          )
-
--- ROLE ExecEngine MAINTAINS "Destroy context of non-latest scriptversion"
--- RULE "Destroy context of non-latest scriptversion" :
---    context[ScriptVersion*Context] |- -(nextItem;V)
--- VIOLATION (TXT "{EX}Cleanup;", SRC nextItem;context[ScriptVersion*Context], TXT ";Context")
 
 ENDPATTERN
 
