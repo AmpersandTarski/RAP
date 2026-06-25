@@ -42,6 +42,7 @@ INTERFACE Relation FOR User, Tutor : I[Relation] cRud BOX
   ]
 
 VIEW Rule : Rule(name)
+VIEW PropertyRule : PropertyRule(name)   -- PropertyRule ISA Rule; show the rule name, not the ugly id
 
 INTERFACE Rule FOR User, Tutor : I[Rule] cRud BOX
   [ "Regel:" : I[Rule] cRud

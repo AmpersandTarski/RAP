@@ -2,6 +2,10 @@ CONTEXT RAP IN ENGLISH
 
 VIEW Context : Context(name)
 VIEW Concept : Concept(name)
+-- Show readable names instead of runtime-generated atom ids for these metamodel
+-- concepts. Without a VIEW the prototype displays the internal key ("ugly id").
+VIEW Relation : Relation(name)   -- name[Relation*RelationName]
+VIEW Pattern : Pattern(name)     -- name[Pattern*PatternName]
 VIEW Script: Script(TXT "Terug naar script")
 
 PURPOSE INTERFACE Atlas
@@ -35,7 +39,7 @@ INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
                  ]
          , "Relaties"  : relsDefdIn[Relation*Context]~ cRud
             BOX <TABLE sortable hideOnNoRecords>
-                 [ "RELATION" : I cRud -- name[Relation*RelationName] cRud en daar moet dan nog een view bij.
+                 [ "RELATION" : I cRud -- shows the relation name via VIEW Relation : Relation(name)
                  , "MEANING"  : decMean[Relation*Meaning] cRud 
                  , "PURPOSE"  : purpose[Relation*Purpose] cRud 
                  ]

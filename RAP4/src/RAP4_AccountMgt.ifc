@@ -2,6 +2,8 @@ CONTEXT "RAP4 AccountMgt" IN ENGLISH
 -----------------------------------------------------------
 
 VIEW Accounts: Account DEFAULT { "uid": accUserid } ENDVIEW
+-- Show a person by its readable reference instead of the runtime-generated atom id.
+VIEW Person: Person(personRef)   -- personRef[Person*PersonRef], PersonRef is ALPHANUMERIC
 
 --[Account extensions]--
 
