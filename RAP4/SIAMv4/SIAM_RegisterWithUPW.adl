@@ -61,9 +61,16 @@ RELATION arfPersonRef[AccRegForm*PersonRef] [UNI] -- Name of the Person associat
 ROLE ExecEngine MAINTAINS "Copy existing arfPersonRef to associated accPersonRef"
 RULE "Copy existing arfPersonRef to associated accPersonRef": accRegForm;arfPersonRef |- accPersonRef
 VIOLATION (TXT "{EX} InsPair;accPersonRef;Account;", SRC I, TXT ";PersonRef;", TGT I)
-ROLE ExecEngine MAINTAINS "Delete accPersonRef when arfPersonRef does not exist"
-RULE "Delete accPersonRef when arfPersonRef does not exist": accRegForm;(I-arfPersonRef;arfPersonRef~) |- -(accPersonRef;V)
-VIOLATION (TXT "{EX} DelPair;accPersonRef;Account;", SRC I, TXT ";PersonRef;", SRC accPersonRef)
+-- A cleared registration form (no arfPersonRef) used to delete *every* accPersonRef
+-- of the account. But `accPersonRef` has a second, legitimate source: ENFORCE
+-- `accPersonRef >: accPerson;personRef` derives it from the account's Person (which
+-- may be set directly, e.g. in the account-management UI). The blunt delete fought
+-- that derivation -- delete, re-derive, delete -- an oscillation risk. So exempt
+-- person-backed refs: only delete an accPersonRef that neither the form nor the
+-- account's Person backs.
+ROLE ExecEngine MAINTAINS "Delete accPersonRef when neither the form nor the person backs it"
+RULE "Delete accPersonRef when neither the form nor the person backs it": accRegForm;(I-arfPersonRef;arfPersonRef~) |- -((accPersonRef - accPerson;personRef);V)
+VIOLATION (TXT "{EX} DelPair;accPersonRef;Account;", SRC I, TXT ";PersonRef;", SRC (accPersonRef - accPerson;personRef))
 
 --$OrgRef (optional; this requires INCLUDE "SIAM_OrgRefs.adl")
 -- Other stuff can be populated into accounts in a similar fashion
