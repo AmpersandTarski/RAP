@@ -148,12 +148,14 @@ VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;",
 
 PURPOSE RELATION sessionActiveRoles
 {+the active role in a session determines what the user can and cannot do.+}
--- Invariant 1: a SESSION has at most ONE active role.
 -- The VALUE of the active role is owned by the framework relation
 -- PrototypeContext.sessionActiveRoles; this SIAM relation is a one-way mirror of it
--- (see PrototypeContextBridge.adl). Invariant 3 (active must be allowed) lives in
--- the bridge; the login default is activated by ActivateDefaultRole (PHP).
-RELATION sessionActiveRoles[SESSION*Role] [UNI]
+-- (see PrototypeContextBridge.adl). Invariant 1 (a session has at most ONE active
+-- role) is therefore enforced on the owning framework relation -- it is declared
+-- [UNI] in the Ampersand repo (PrototypeContext.adl) -- so it is NOT repeated here.
+-- Invariant 3 (active must be allowed) lives in the bridge; the login default is
+-- activated by ActivateDefaultRole (PHP).
+RELATION sessionActiveRoles[SESSION*Role]
 MEANING "A SESSION has activated a (single) Role"
 
 ROLE ExecEngine MAINTAINS "Deactivate roles in a User session that are revoked from the User's Account"
