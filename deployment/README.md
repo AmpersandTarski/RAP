@@ -3,9 +3,41 @@
 # Deployment Setup
 The first time you deploy the APM-prototype, you need to set up your environment. This document describes how to do that.
 
-## Deploying to your local laptop.
-The deployment recipe is ???
-If everything works out, run the APM-prototype locally on localhost
+## Running locally with Docker Compose
+
+For local development, the repository's `docker-compose.yml` builds RAP on the
+**v2 prototype framework** (Ampersand compiler + `prototype-framework:local`) and
+serves it at <http://localhost:8088> — no Traefik, no TLS, no external networks.
+
+```shell
+docker compose up -d --build          # build + (re)start RAP and its database
+```
+
+The first time (the database is empty) install the schema and initial population:
+
+```shell
+curl 'http://localhost:8088/api/v1/admin/installer?defaultPop=true'
+```
+
+Then open <http://localhost:8088>. Re-run `docker compose up -d --build` to pick up
+source changes; re-run the installer when the **model** changed (it resets the DB).
+
+> The build uses the locally built base images `ampersandtarski/ampersand:local`
+> (the compiler) and `ampersandtarski/prototype-framework:local`. Rebuild those
+> first when you change the compiler or the framework (see their repositories).
+
+## Deploying to the OU server
+
+`docker-compose.deploy.yml` is the server stack (Traefik ingress + TLS, the demo
+apps, phpMyAdmin). Combine it with the production overrides:
+
+```shell
+docker compose -f docker-compose.deploy.yml -f docker-compose.prod.yml up -d --build
+```
+
+It expects the external `proxy` and `rap_db` networks and a populated `.env`
+(`SERVER_HOST_NAME`, the MySQL passwords). The Kubernetes deployment described
+below is unchanged.
 
 ## Create Harbor Robot account
 
