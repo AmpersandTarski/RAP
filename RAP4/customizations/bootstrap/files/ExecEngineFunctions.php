@@ -661,6 +661,41 @@ function setProp(string $propertyRelationSignature, Atom $atom, bool $bool)
     }
 }
 
+// Activate the single default role of a session's account on the FRAMEWORK relation
+// PrototypeContext.sessionActiveRoles. This runs in the framework layer (PHP), on
+// purpose: the built-in {EX} InsPair cannot write PrototypeContext.sessionActiveRoles,
+// but the Link API can (it is the same path the role switcher uses). The SIAM login
+// rule calls this so a freshly logged-in session gets exactly its accDefaultRole as
+// the active role -- never the leftover anonymous role (which would read as logout).
+ExecEngine::registerFunction('ActivateDefaultRole', function ($sessionId) {
+    /** @var \Ampersand\Rule\ExecEngine $ee */
+    $ee = $this;
+    $model = $ee->getApp()->getModel();
+    $activeRolesRel = 'PrototypeContext.sessionActiveRoles[SESSION*PrototypeContext.Role]';
+
+    $session = $model->getConceptByLabel('SESSION')->makeAtom($sessionId);
+
+    // session -> account -> single default role
+    $accLinks = $session->getLinks('sessionAccount[SESSION*Account]');
+    if (empty($accLinks)) {
+        return; // no account: nothing to activate (anonymous sessions are seeded elsewhere)
+    }
+    $defLinks = current($accLinks)->tgt()->getLinks('accDefaultRole[Account*Role]');
+    if (empty($defLinks)) {
+        return;
+    }
+    $defaultRoleId = current($defLinks)->tgt()->getId();
+    // The framework Role concept (PrototypeContext.Role) -- obtained the way the
+    // role switcher does; getConceptByLabel does not accept the qualified name.
+    $pcRole = $model->getRoleConcept()->makeAtom($defaultRoleId);
+
+    // Replace whatever is active with exactly the default role.
+    foreach ($session->getLinks($activeRolesRel) as $link) {
+        $link->delete();
+    }
+    $session->link($pcRole, $activeRolesRel)->add();
+});
+
 /**
  * Undocumented function
  *

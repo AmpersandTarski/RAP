@@ -143,30 +143,22 @@ RULE "Set allowed session roles in User sessions":
 VIOLATION (TXT "{EX} InsPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 ROLE ExecEngine MAINTAINS "Clear allowed session roles in User sessions"
 RULE "Clear allowed session roles in User sessions":
-   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole)
+   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole) \/ V;"Anonymous"
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
 PURPOSE RELATION sessionActiveRoles
-{+the set of active roles in a session determine what the user can and cannot do. 
-The account of the user specifies the default of roles that should be activated at the moment the user succesfully logs in.
-A role can only be activated in a session if the session-account specifies it as an allowed role.+}
+{+the active role in a session determines what the user can and cannot do.+}
 -- Invariant 1: a SESSION has at most ONE active role.
+-- The VALUE of the active role is owned by the framework relation
+-- PrototypeContext.sessionActiveRoles; this SIAM relation is a one-way mirror of it
+-- (see PrototypeContextBridge.adl). Invariant 3 (active must be allowed) lives in
+-- the bridge; the login default is activated by ActivateDefaultRole (PHP).
 RELATION sessionActiveRoles[SESSION*Role] [UNI]
 MEANING "A SESSION has activated a (single) Role"
 
--- Invariant 3: the active role must be one of the session's allowed roles.
-ROLE ExecEngine MAINTAINS "Deactivate session roles that are not allowed session roles"
-RULE "Deactivate session roles that are not allowed session roles": sessionActiveRoles |- sessionAllowedRoles
-VIOLATION (TXT "{EX} DelPair;sessionActiveRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
-
--- Invariant 5: activate the account's single default role in a user session that
--- has no active role yet. Insert-only (>:), so it never overrides a role the
--- user has deliberately switched to.
-ENFORCE sessionActiveRoles >: (I-sessionActiveRoles;sessionActiveRoles~);sessionAccount;accDefaultRole
-
 ROLE ExecEngine MAINTAINS "Deactivate roles in a User session that are revoked from the User's Account"
 RULE "Deactivate roles in a User session that are revoked from the User's Account":
-   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole)
+   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole) \/ V;"Anonymous"
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
 --[The User Role is the fall-back default for all Accounts]--
@@ -189,19 +181,15 @@ POPULATION systemRole CONTAINS [ ("Anonymous","Anonymous") ]   -- Role is used i
 POPULATION systemRole CONTAINS [ ("ExecEngine","ExecEngine") ] -- Default role for ExecEngine
 
 --[Anonymous sessions]--
+-- Anonymous is ALWAYS an allowed role -- in every session, authenticated or not.
+-- It is never removed just because a user logged in. Switching the active role to
+-- Anonymous therefore means: log out (enforced in PrototypeContextBridge.adl).
 
-ROLE ExecEngine MAINTAINS "Activate role 'Anonymous' in a session that has no authenticated user"
-RULE "Activate role 'Anonymous' in a session that has no authenticated user": 
-   sessionIsAnon |- sessionAllowedRoles;"Anonymous";sessionActiveRoles~
-VIOLATION ( TXT "{EX} InsPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;Anonymous"
-          , TXT "{EX} InsPair;sessionActiveRoles;SESSION;", SRC I, TXT ";Role;Anonymous"
-          )
+ROLE ExecEngine MAINTAINS "Anonymous is always an allowed role"
+RULE "Anonymous is always an allowed role": I[SESSION] |- sessionAllowedRoles;"Anonymous";sessionAllowedRoles~
+VIOLATION (TXT "{EX} InsPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;Anonymous")
 
-ROLE ExecEngine MAINTAINS "De-activate role 'Anonymous' in a session with an authenticated user"
-RULE "De-activate role 'Anonymous' in a session with an authenticated user": 
-   sessionAllowedRoles;"Anonymous" |- sessionIsAnon;V[SESSION*Role]
-VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;Anonymous") -- Other rules ensure that `sessionActiveRoles` is depopulated
-
+-- An anonymous session (no account) has ONLY Anonymous as an allowed role.
 ROLE ExecEngine MAINTAINS "Anonymous Session Roles"
 RULE "Anonymous Session Roles": sessionIsAnon;sessionAllowedRoles |- V;"Anonymous"
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I)

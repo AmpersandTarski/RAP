@@ -21,6 +21,13 @@ ROLE ExecEngine MAINTAINS "U/PW Login"
 RULE "U/PW Login": sessionIsAnon;sessionLoginReq;(loginUserid;accUserid~ /\ loginPassword;accPassword~);accIsActive |- sessionIsUser;sessionAccount
 MEANING "When a user is authenticated, the corresponding Account will become the sessionAccount (provided it is active)."
 VIOLATION ( TXT "{EX} InsPair;sessionAccount;SESSION;", SRC I, TXT ";Account;", TGT I
+          -- Activate the account's default role on the framework relation (PHP, via
+          -- a custom ExecEngine function -- the built-in {EX} InsPair cannot write
+          -- PrototypeContext.sessionActiveRoles). Done right after sessionAccount is
+          -- set (the function needs it) and BEFORE sessionLoginReq is cleared, so the
+          -- active role is already the default before the logout rule (guarded by
+          -- -sessionLoginReq) can ever observe a user session with active=Anonymous.
+          , TXT "{EX} ActivateDefaultRole;", SRC I
           , TXT "{EX} InsPair;sessionIsUser;SESSION;", SRC I, TXT ";SESSION;", SRC I
           , TXT "{EX} DelPair;sessionLoginReq;SESSION;", SRC I, TXT ";SESSION;", SRC I
           , TXT "{EX} DelPair;loginUserid;SESSION;", SRC I, TXT ";Userid;", SRC loginUserid

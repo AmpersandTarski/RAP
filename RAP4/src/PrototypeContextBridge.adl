@@ -26,11 +26,41 @@ RULE BridgeBuildRoleEquivalence LABEL "Bridge: build role equivalence" :
    I[Role] |- roleEquiv;roleEquiv~
 VIOLATION (TXT "{EX} InsPair;roleEquiv;Role;", SRC I, TXT ";PrototypeContext.Role;", SRC I)
 
--- Mirror SIAM's session roles into the framework relations. ENFORCE keeps each
--- framework relation EQUAL to the SIAM mirror (insert + delete maintained
--- automatically), so the navbar always reflects SIAM's roles. SIAM stays the
--- single source of truth; framework-side role toggling is therefore subordinate.
+-- Allowed roles are owned by SIAM (administrator-configured account); one-way mirror.
 ENFORCE PrototypeContext.sessionAllowedRoles := sessionAllowedRoles;roleEquiv
-ENFORCE PrototypeContext.sessionActiveRoles := sessionActiveRoles;roleEquiv
+
+-- The single ACTIVE role is OWNED by the framework relation
+-- PrototypeContext.sessionActiveRoles. It is written by the role switcher, by the
+-- login function (ActivateDefaultRole, on login) and by the anonymous seed below.
+-- SIAM's own sessionActiveRoles is a one-way downstream mirror of it, so SIAM
+-- interfaces can read the current role. One writer of the value => no revert race.
+ENFORCE sessionActiveRoles := PrototypeContext.sessionActiveRoles;roleEquiv~
+
+-- Seed an anonymous session (no account) with the Anonymous role when it has none,
+-- so the anonymous navbar (and the Login interface) is reachable.
+ENFORCE PrototypeContext.sessionActiveRoles >:
+   ( (I[SESSION] - sessionAccount;sessionAccount~)
+     /\ (I[SESSION] - PrototypeContext.sessionActiveRoles;PrototypeContext.sessionActiveRoles~) )
+   ; V[SESSION*Role];"Anonymous" ; roleEquiv
+
+-- (Invariant 3 -- active role must be allowed -- is enforced by the role picker,
+-- which only offers allowed roles, and by ActivateDefaultRole/the seed, which only
+-- ever set an allowed role. A model-level `:< sessionAllowedRoles` cannot be used:
+-- during login it briefly sees an empty allowed-set and would wipe the active role.)
+
+-- Choosing Anonymous as the active role in a logged-in session should mean: log
+-- out. This rule is DISABLED for now: it fires during the login transient, because
+-- ActivateDefaultRole writes PrototypeContext.sessionActiveRoles through the Link
+-- API, whose effect is not visible to ExecEngine rule queries within the same
+-- transaction (it only persists at commit) -- so the rule still reads the stale
+-- anonymous role and logs the user straight back out. The role picker excludes
+-- Anonymous (so a user cannot pick it; Logout is a separate menu action), which
+-- makes this a safety net rather than the primary mechanism. To re-enable, the
+-- Anonymous->logout detection should move to the framework layer (the switcher),
+-- symmetric with ActivateDefaultRole.
+-- ROLE ExecEngine MAINTAINS "Switching to Anonymous logs out"
+-- RULE "Switching to Anonymous logs out":
+--    ( (I[SESSION] - sessionLoginReq);sessionIsUser;PrototypeContext.sessionActiveRoles;roleEquiv~ ) /\ (V;"Anonymous") |- -V
+-- VIOLATION (TXT "{EX} InsPair;sessionLogoutReq;SESSION;", SRC I, TXT ";SESSION;", SRC I)
 
 ENDCONTEXT
