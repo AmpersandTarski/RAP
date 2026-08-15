@@ -1,24 +1,19 @@
-# RAP on prototype-framework v2.1.0 with Ampersand compiler v5.6.0 (D17).
+# RAP on prototype-framework v2.6.0 with Ampersand compiler v5.9.7 (D17).
 #
-# Phase 2 DRAFT (generic v2 Angular frontend first, D18). Grounded in the v2
-# example project Dockerfile (PrototypeFramework/test/projects/project-administration).
-# Build context: the RAP4/ directory. Promote to ./Dockerfile once a full image
-# build + `docker compose up` is verified.
+# Branch incremental-evaluation (Ampersand issue #1687, step 1): both base
+# images are the published releases, so this build establishes that RAP rides
+# the current compiler and framework without local patches.
+# Build context: the RAP4/ directory.
 #
 #   docker build -f RAP4/Dockerfile.v2 -t ampersandtarski/ampersand-rap:v2 RAP4
 
-# Compiler v5.6.0 as a build stage, to override the framework's bundled compiler.
+# Compiler v5.9.7 as a build stage, to override the framework's bundled compiler.
 # Both base images are amd64-only, so pin the platform (emulated on arm64).
-# Smoke-test: compiler built from the local Ampersand checkout (concise oscillation
-# warning + convergent PrototypeContext NavMenu). Revert to the published tag once released.
-FROM --platform=linux/amd64 ampersandtarski/ampersand:local AS compiler
+FROM --platform=linux/amd64 ampersandtarski/ampersand:v5.9.7 AS compiler
 
-# Smoke-test (Transactional-interface feature): build on the locally-built framework
-# image that carries the per-interface Transactional/Direct feature. Revert to the
-# published v2.1.x tag once the feature is released upstream.
-FROM --platform=linux/amd64 ampersandtarski/prototype-framework:local
+FROM --platform=linux/amd64 ampersandtarski/prototype-framework:v2.6.0
 
-# Bake compiler v5.6.0 over the framework's bundled one (D17).
+# Bake compiler v5.9.7 over the framework's bundled one (D17).
 COPY --from=compiler /bin/ampersand /usr/local/bin/ampersand
 RUN chmod +x /usr/local/bin/ampersand
 
