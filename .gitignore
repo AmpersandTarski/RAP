@@ -28,3 +28,6 @@ Testing/SpecFlow/SpecFlowRAP/SpecFlowCalculator.Specs/obj/
 Testing/SpecFlow/SpecFlowRAP/SpecFlowCalculator.Specs/Features/*.feature.cs
 
 gatling-3-7-2/
+# literature-search: local paper copies stay out of the public repo
+copies/
+copies_ou/
