@@ -3,7 +3,7 @@ Citations approved in `literature_search.csv` that still need a manual download 
 
 After downloading each PDF, drop it into the target directory shown below and re-run `verify_urls.py`; the entry will then automatically disappear from this list.
 
-*Generated 2026-09-07T17:40:20Z — 37 item(s) pending.*
+*Generated 2026-09-07T17:48:18Z — 37 item(s) pending.*
 
 ---
 

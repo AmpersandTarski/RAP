@@ -4,7 +4,6 @@
 
 - [plan-atlas-als-editor.md](plan-atlas-als-editor.md) — het uitvoeringsplan (september 2026): werkplaats, team, iteratielus, denklijnen, literatuuronderzoek. Begin hier.
 - [architecture-interactive-editor.md](architecture-interactive-editor.md) — de doel-architectuur en het beslissingenlog D1–D25 (juni 2026).
-- [solution-architecture/](solution-architecture/) — de door Ampersand gegenereerde solution-architectuur van FormalAmpersand, met het iteratierapport van de generator.
 - `../literature_search/` — het literatuuronderzoek bij het plan (spreadsheet, worklist, rapport).
 
 ## Deployment of RAP
