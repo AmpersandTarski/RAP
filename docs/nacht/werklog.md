@@ -118,3 +118,52 @@ korrel samen met de delta die het onderzoek naar incrementeel evalueren al gebru
 
 Beide staan als OK-33 en OK-34 in het register, met de afgewezen alternatieven en de reden.
 
+### 01:10 — De pins naar de gepubliceerde versies
+
+Stap 2 van denklijn 0. Het bouwbestand voor v2 wees naar twee images die in juni lokaal
+gebouwd waren. Zolang die erin staan, meet elke meting mede het verschil tussen
+gereedschappen, en kan niemand anders reproduceren wat hier draait.
+
+Beide staan nu op de gepubliceerde versies uit aanname A2. De commentaren erboven
+beschreven een proef met een lokaal gebouwd framework wegens de transactionele interface;
+die reden is vervallen sinds die feature in het framework zelf zit.
+
+### 01:30 — De gepinde image bouwt en is compleet
+
+De image op de gepubliceerde versies bouwt met exitcode 0. In de image zit compiler v5.9.7,
+de gegenereerde backend met haar generieke bestanden, en de gegenereerde Angular-frontend
+met onder meer de atlas-component. De pin verandert dus niets aan wat er uitkomt, behalve
+dat het nu reproduceerbaar is voor wie de lokale bouwsels niet heeft.
+
+Ook zelf beproefd dat de commit-grendel kan weigeren: met een image op de tag `local` in de
+compose-opstelling weigert hij met exitcode 1 en een uitleg. Dat is de eis dat elke nieuwe
+toets ook echt kan falen.
+
+### 01:55 — De nulmeting van de heenweg
+
+`Testing/meet-heenweg.py` vraagt de taaldienst om van elk script uit het corpus van de
+compiler de populatie te maken. Dat is de eerste helft van metriek 1; de weg terug sluit
+pas zodra beide richtingen hetzelfde formaat spreken.
+
+| Wat | Aantal |
+| --- | --- |
+| Scripts die moeten slagen | 203 |
+| Daarvan enkelvoudig, dus binnen bereik | 200 |
+| Geslaagd | 197 |
+| Gefaald | 3 |
+| Overgeslagen wegens INCLUDE | 3 |
+| Duur van de hele meting | 9 minuten |
+
+Dat is een dekking van 98,5 procent, en dat is het ijkpunt waartegen elke volgende meting
+afgezet kan worden.
+
+**De drie die falen, falen niet op iets van RAP.** Zij schenden een invariant van
+FormalAmpersand zelf, op de populatie die de meatgrinder ervan maakt. Bij `EnforceTest1`
+krijgt niet elke `PairView` een `showADL`, waarmee de totaliteitseis breekt. Bij de twee
+scripts rond issue 1183 krijgt een begripsdefinitie meer dan één betekenis, waarmee de
+univalentie breekt. Dat is werk voor de compiler en het verdient daar een issue.
+
+Deze uitkomst raakt denklijn 5 rechtstreeks. Het plan zegt daar dat de invarianten van
+FormalAmpersand niet zomaar aan kunnen omdat ze op gegronde data afvuren. Hier vuren ze af
+op data die de compiler zelf produceert, en dat is hetzelfde verschijnsel een laag eerder.
+
