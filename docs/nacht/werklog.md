@@ -167,3 +167,26 @@ Deze uitkomst raakt denklijn 5 rechtstreeks. Het plan zegt daar dat de invariant
 FormalAmpersand niet zomaar aan kunnen omdat ze op gegronde data afvuren. Hier vuren ze af
 op data die de compiler zelf produceert, en dat is hetzelfde verschijnsel een laag eerder.
 
+### 02:15 — De merge met `main` geprobeerd en bewust afgebroken
+
+De registerwachter wees erop dat de registers en de code op dezelfde branch verschillende
+dingen zeggen. Het register beschrijft `ScriptVersion` als verleden, terwijl de v2-lijn het
+nog overal draagt. De oorzaak is dat de vier commits van `main` nog niet in de v2-lijn zitten.
+
+Ik heb de merge geprobeerd. Zeven conflicten, en niet de mechanische soort:
+
+| Bestand | Waarom het botst |
+| --- | --- |
+| `RAP4/src/Scripts.adl` | `main` haalde de versiegeschiedenis eruit, de v2-lijn leunt erop |
+| `RAP4/src/Scripts.ifc`, `RAP4.ifc`, `Contexts.ifc` | dezelfde reden, in de interfaces |
+| `ExecEngineFunctions.php` | acht­entwintig plaatsen die `ScriptVersion` noemen |
+| `deployment/kubernetes/base/rap/kustomization.yaml` | de daemon-regels tegenover de hernoeming |
+| `deployment/kubernetes/base/rap/rap-deployment.yaml` | de daemon-variabele tegenover de configmap |
+
+De eerste vijf zijn geen merge maar een verbouwing: het model van de v2-lijn moet van
+scriptversies af, en daar hangt de gebeurtenislog van OK-34 aan. Dat is denklijn-werk en geen
+conflictoplossing, en het raakt een pad dat vandaag werkt.
+
+**Afgebroken, en teruggezet.** Dit is werk om wakend te doen, met de journeys erachter. De
+omvang staat hierboven, zodat de beslissing morgen op cijfers rust.
+
