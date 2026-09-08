@@ -24,20 +24,26 @@ Ik heb niets naar `main` gepusht en niets uitgerold. Alles staat op branches.
 
 ## Wat ik heb uitgezocht, en wat eruit kwam
 
-**De taaldienst bouwt op de gepinde compiler.** Dit was de enige echte onbekende die
+### De taaldienst bouwt op de gepinde compiler
+
+Dit was de enige echte onbekende die
 overbleef. De oude branch liep honderdzesenzestig commits achter maar had zelf maar twee
 commits, dus overzetten was beter dan rebasen. Eén conflict, over een lijst databestanden,
 opgelost in het voordeel van de hoofdlijn. Daarna zelf gedraaid en alle endpoints bevraagd:
 gezondheid, controle van een script, hertaling van een populatie naar tekst, en het
 typecheckern van een losse term. Alle vier antwoordden zoals verwacht.
 
-**De heenweg werkt nu als dienst.** Voor OK-30 miste er een endpoint dat een script aanneemt
+### De heenweg werkt nu als dienst
+
+Voor OK-30 miste er een endpoint dat een script aanneemt
 en de populatie teruggeeft. Dat heb ik toegevoegd, met hergebruik van dezelfde functies die
 het commando gebruikt, zodat er geen tweede plek is waar de omzetting gedefinieerd staat. De
 guardrail bij een verhuizing is gelijkheid, en die is gehaald: het antwoord van de dienst is
 teken voor teken gelijk aan wat het commando in een bestand schrijft.
 
-**Twee grenzen die ik erbij noteer.** Het endpoint neemt één script aan, dus een script met
+### Twee grenzen die ik erbij noteer
+
+Het endpoint neemt één script aan, dus een script met
 `INCLUDE` werkt niet. Voor scripts van gebruikers is dat goed, want die typen één bestand.
 Voor RAP's eigen model, dat uit meerdere bestanden bestaat, is het te weinig. En een script
 van zevenhonderd regels kost ongeveer zeven seconden; dat is prima voor een knop en te traag
@@ -45,40 +51,72 @@ voor iets dat bij elke opslag draait.
 
 ## Wat ik heb gebouwd
 
-**Het harnas.** `Testing/run-all.sh` draait de trappen in oplopende zwaarte en stopt bij de
-eerste rode. Twee dingen moest het zelf oplossen. Een verse worktree draagt de gitignorede
-secretbestanden niet, dus leent het harnas de voorbeelden en ruimt ze op. En de modeltoets
-draait het bouwcommando en niet `ampersand check`, omdat dat laatste PrototypeContext niet
-laadt en dan een fout meldt op een model dat prima bouwt.
+Het harnas draait de trappen in oplopende zwaarte en stopt bij de eerste rode. Twee dingen
+moest het zelf oplossen. Een verse worktree draagt de gitignorede secretbestanden niet, dus
+leent het harnas de voorbeelden en ruimt ze daarna op. En de modeltoets draait het
+bouwcommando en niet `ampersand check`, omdat dat laatste PrototypeContext niet laadt en dan
+een fout meldt op een model dat prima bouwt.
 
-**De commit-grendel.** `.githooks/pre-commit` draait de twee goedkoopste toetsen op wat de
-commit raakt, en weigert een lokaal gebouwde image buiten een spike-branch.
+De commit-grendel draait de twee goedkoopste toetsen op wat de commit raakt, en weigert een
+lokaal gebouwde image buiten een spike-branch. Zelf beproefd dat hij ook echt weigert.
 
-**Het gat in de pijplijn gedicht.** De bestaande toetsen hingen aan een pull request, de
-uitrol aan een push naar `main`. De journeys draaien nu als herbruikbare workflow, en de
-uitrol naar staging wacht erop.
+Het gat in de pijplijn is gedicht. De bestaande toetsen hingen aan een pull request en de
+uitrol aan een push naar `main`, dus wie rechtstreeks pushte rolde uit zonder dat er iets had
+gedraaid. De journeys draaien nu als herbruikbare workflow, en de uitrol naar staging wacht
+erop.
 
-**De registers.** RAP heeft nu projectinstructies, een changelog en een ontwerpkeuzenregister
-met de negen keuzes van dit plan in de vaste mal.
-
-**De pins.** Het bouwbestand voor v2 wees naar images die in juni lokaal gebouwd waren; het
-wijst nu naar de gepubliceerde versies uit aanname A2.
+Verder heeft RAP nu projectinstructies, een changelog en een ontwerpkeuzenregister met de
+negen keuzes van dit plan in de vaste mal. En het bouwbestand voor v2 wees naar images die in
+juni lokaal gebouwd waren; het wijst nu naar de gepubliceerde versies uit aanname A2, met een
+geslaagde bouw erachter.
 
 ## De twee besluiten die ik voor je genomen heb
 
 Je zei zelf te kiezen, dus dat heb ik gedaan. Beide staan met hun overwegingen en de
 afgewezen alternatieven in het register.
 
-**De opmaak.** Geen van de zes richtingen uit het plan, maar een zevende. RAP bewaart naast
+Voor de opmaak is het geen van de zes richtingen uit het plan geworden, maar een zevende. RAP bewaart naast
 de tekst van de gebruiker ook de tekst zoals de dienst haar de vorige keer voortbracht, en
 voegt bij een wijziging drie versies samen met die bewaarde generatie als grondslag. Wijzigt
 er niets aan de populatie, dan komt de tekst van de gebruiker er teken voor teken
 onveranderd uit. Dat haalt de maat die het vraagstuk vroeg, zonder een regel compilercode.
 
-**De wijzigingslog.** De gebeurtenissen leven in RAP's eigen database, met de bewerking op de
+Voor de wijzigingslog leven de gebeurtenissen in RAP's eigen database, met de bewerking op de
 populatie als korrel. Zo komt er geen onderdeel bij, kunnen de invarianten over de log
 spreken, en valt de korrel samen met de delta die het onderzoek naar incrementeel evalueren
 al gebruikt.
+
+## De nulmeting
+
+De taaldienst zet 197 van de 200 enkelvoudige scripts uit het corpus van de compiler om in
+populatie, oftewel 98,5 procent. Drie scripts dragen een `INCLUDE` en vallen buiten bereik. De
+hele meting duurde negen minuten en staat als regel in `docs/metingen.yml`, zodat een volgende
+meting ertegen af te zetten is.
+
+De drie die falen, falen niet op iets van RAP. Zij schenden een invariant van FormalAmpersand
+zelf, op de populatie die de meatgrinder ervan maakt: bij het ene script krijgt niet elke
+`PairView` een `showADL`, bij de twee andere krijgt een begripsdefinitie meer dan één betekenis.
+Dat is werk voor de compiler en het verdient daar een issue.
+
+Die uitkomst raakt denklijn 5 rechtstreeks. Het plan zegt daar dat de invarianten van
+FormalAmpersand niet zomaar aan kunnen omdat ze op gegronde data afvuren. Hier vuren ze af op
+data die de compiler zelf produceert. Hetzelfde verschijnsel dus, een laag eerder dan verwacht.
+
+## Wat de wachters vonden, en wat ik ermee deed
+
+De registerwachter zag dat de registers en de code op dezelfde branch verschillende dingen
+zeggen. Het register beschrijft scriptversies als verleden tijd, terwijl de v2-lijn ze nog
+overal draagt, omdat de vier commits van `main` daar nog niet in zitten.
+
+Ik heb die merge geprobeerd en afgebroken. Zeven conflicten, waarvan vijf geen conflictoplossing
+zijn maar een verbouwing: het model van de v2-lijn moet van scriptversies af, en daar hangt de
+gebeurtenislog van OK-34 aan. Alleen al in de PHP staan achtentwintig plaatsen die ze noemen.
+Dat is denklijn-werk op een pad dat vandaag werkt, dus dat doe ik niet slapend. Dit is de
+eerste beslissing die ik je voorleg.
+
+Twee kleinere bevindingen heb ik wel verwerkt: twee ontwerpkeuzes droegen een titel die een
+handeling uitspreekt in plaats van een toestand, en het register miste een plaats voor wat nog
+niet beslist is.
 
 ## Wat ik bewust niet heb gedaan
 
