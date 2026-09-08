@@ -26,7 +26,7 @@ INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
       [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
       , "Gegevensmodel" : conceptualDiagram cRud
       , " "     : I[Context] cRud
-      BOX <TABS>
+      BOX <TABS hideSubOnNoRecords>
          [ "Concepten" : context[Pattern*Context]~;concepts[Pattern*Concept] \/ context[Concept*Context]~ cRud
             BOX <TABLE sortable hideOnNoRecords>
                  [ "Concepts:"   : I cRud LINKTO INTERFACE "Concept"
@@ -40,7 +40,7 @@ INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
                  , "PURPOSE"  : purpose[Relation*Purpose] cRud 
                  ]
          , "Regels"    : I
-            BOX <TABS>
+            BOX <TABS hideSubOnNoRecords>
                  [ "regels met RULE"         : udefrules~     cRud BOX <TABLE sortable hideOnNoRecords>
                       [ "Regel:" : I[Rule] cRud LINKTO INTERFACE "Rule"
                       , "Formele expressie:" : formalTerm     cRud
@@ -57,7 +57,6 @@ INTERFACE Context FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
          , "Patterns"   : context [Pattern * Context]~ INTERFACE "Patterns"
          ]
   ]
-
 
 INTERFACE "ContextDetailed" FOR Advanced : I[Context] cRud BOX<FORM hideLabels>
   [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
