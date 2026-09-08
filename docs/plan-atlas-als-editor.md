@@ -20,11 +20,12 @@ Dat is de maat voor elk increment in dit plan: brengt het een architect dichter 
 
 De stand is feitelijk vastgesteld op 7 september 2026 in de drie repositories. Wat hieronder "bewezen" heet, is bewezen in een eerdere sessie en hier niet opnieuw gedraaid.
 
+Drie woorden komen hieronder steeds terug. Een *denklijn* is één samenhangende gedachte op één git-branch (globaal CLAUDE.md §7). De *taaldienst* is de Ampersand-compiler als langlopende dienst, die RAP over HTTP bevraagt en die tekst en populatie in elkaar omzet; naast haar staat de *voortbrengingsdienst*, die van een populatie een prototype en andere artefacten maakt (OK-31). De *twin* is het gecompileerde model dat de taaldienst per script in geheugen houdt als afspiegeling van de populatie in RAP.
+
 ### De heenweg werkt
 
-Drie woorden komen hieronder steeds terug. Een *denklijn* is één samenhangende gedachte op één git-branch (globaal CLAUDE.md §7). De *daemon* is de Ampersand-compiler als langlopende dienst (`ampersand serve`), die RAP over HTTP bevraagt. De *twin* is het gecompileerde model (de FSpec) dat de daemon per script in geheugen houdt als afspiegeling van de populatie in RAP (D24).
-
-De plaat hieronder toont waar dit plan naartoe werkt, niet wat er vandaag draait. Eén specificatie leeft in twee vormen naast elkaar, allebei in RAP: het script als tekst en de populatie van FormalAmpersand. Het vertalen tussen die vormen doet de compiler, en die komt als twee diensten naast RAP te staan. De taaldienst parseert, typecheckt en hertaalt, en houdt het getypeerde model in geheugen als twin van de populatie. De voortbrengingsdienst bakt het prototype-image en genereert de overige artefacten. Doorgetrokken pijlen vormen de hoofdstroom van tekst naar Atlas; gestippelde pijlen zijn de terugkoppeling en de voortbrenging.
+De plaat hieronder toont waar dit plan naartoe werkt, niet wat er vandaag draait. Eén specificatie leeft in twee vormen naast elkaar, allebei binnen RAP: het script als tekst en de populatie van FormalAmpersand. Het vertalen tussen die vormen doet de compiler, en die komt als twee afzonderlijke diensten buiten RAP te staan.
+De taaldienst parseert, typecheckt en hertaalt, en houdt het getypeerde model in geheugen als twin van de populatie. De voortbrengingsdienst bakt het prototype-image en genereert de overige artefacten. Doorgetrokken pijlen vormen de hoofdstroom van tekst naar Atlas; gestippelde pijlen zijn de terugkoppeling en de voortbrenging.
 
 ```mermaid
 flowchart TB
@@ -45,9 +46,9 @@ flowchart TB
 
   editor -->|"typen"| T2
   atlas -->|"bewerken en opslaan"| T1
-  T1 -->|"tonen"| atlas
   regels -.->|"schending, zonder dienst"| atlas
   diag -.->|"naast het element"| atlas
+  T1 -->|"tonen"| atlas
 
   T2 -->|"compileRequest:<br/>script aanbieden"| twin
   twin -->|"populatie terug,<br/>RAP laadt in"| T1
@@ -71,29 +72,72 @@ flowchart TB
   class atlas,editor,proto,arte ui
 ```
 
-De cilinders zijn de artefacten, de rechthoeken de diensten en de regels. Een knop in de Atlas zet een verzoek, een regel in RAP vuurt daarop, en die roept een dienst aan; de verzoeknamen op de pijlen staan zo in het model. De splitsing volgt uit wat de twee diensten van hun omgeving vragen. De taaldienst wordt bij elke opslag bevraagd, moet snel antwoorden en heeft niets buiten haar eigen geheugen nodig. De voortbrengingsdienst draait zelden, duurt lang en heeft toegang tot Docker of Kubernetes nodig. Ze scheiden houdt die toegang weg bij de dienst waar de editor op staat te wachten.
+De gebruiker triggert diensten met knoppen in de user-interfaces van RAP.
+RAP bevraagt de taaldienst elke keer dat hij het script opslaat. De taaldienst antwoordt in real-time en heeft niets buiten haar eigen geheugen nodig. De voortbrengingsdienst draait op verzoek en kan toegang nodig hebben tot externe resources (Docker, Kubernetes, Pandoc, etc.).
 
-Wat de twee uitwisselen is de getypeerde populatie. De meatgrinder legt van elke term de signatuur vast en bindt elke relatie in een term aan haar declaratie, dus de voortbrengingsdienst hoeft niet opnieuw te typechecken. Wat de plaat weglaat: het inloggen, de database onder de populatie, en de uitrol met Kubernetes op de server.
+Rap en de twee diensten wisselen de getypeerde populatie uit; de zgn. A-structuur.
+De meatgrinder is een component in de taaldienst, die een A-structuur afbeeldt op de database, precies conform het FormalAmpersand schema.
+Zo herstelt de meatgrinder de twin-relatie tussen script en de database na een edit-actie in het script.
+De meatgrinder "vermaalt" niet verder dan tot termen.
+In RAP is een term dus een atoom, die ondeelbaar als string in de database terechtkomt.
+Alleen de taaldienst manipuleert met termen.
 
-Op branch `feature/interactive-editor` draait RAP op prototype-framework v2 met de generieke Angular-frontend. Inloggen via SIAMv4 werkt (D21). De journey *nieuw script → compileren → Atlas toont de relatie* werkt (D22) en staat als Puppeteer-regressietest in `Testing/Puppeteer/journeys/`. De daemon bestaat op Ampersand-branch `feature/ampersand-serve` met `/health`, `/check`, `/translate`, `/fspec` en `/import`; de round-trip RAP → daemon is door de containers heen bewezen (D-tabel, §6 van het architectuurdocument).
+Op branch `feature/interactive-editor` werkt de weg van tekst naar Atlas. Een gebruiker logt in, typt een script, drukt op compileren en ziet de relatie die hij schreef terug in de Atlas. Zo'n gang van begin tot eind heet hieronder een *journey*. Deze eerste ligt vast als geautomatiseerde test, zodat latere wijzigingen haar niet ongemerkt breken.
+
+De taaldienst bestaat al in ruwe vorm, op een eigen Ampersand-branch. Zij beantwoordt vijf vragen: leef je nog, klopt dit script, wat betekent deze term, geef me de gecompileerde vorm, en maak van deze populatie weer tekst. Die laatste is de terugweg. Dat zij door de containers heen werkt, is eerder aangetoond.
+
+### Er zijn twee RAP's, en dat verschil bepaalt wat er kan
+
+Wie RAP zegt, kan twee toepassingen bedoelen.
+
+De RAP die draait, bouwt op prototype-framework v1.18.1. Dat is de oudere toepassing met haar eigen scripteditor, geschreven in AngularJS. De uitrolstraat bouwt haar zodra er iets naar `main` gaat. De RAP waar dit plan aan werkt, bouwt op framework v2 met de generieke Angular-frontend uit een tweede bouwbestand, en draait voorlopig alleen op de eigen machine. Inloggen werkt daar, en de eerste journey ook.
+
+Daaruit volgt dat een wijziging niet vanzelf op beide plekken thuishoort. Het verbergen van lege tabbladen is er een voorbeeld van: de eigenschap die dat regelt, leeft in de templates van v2 en betekent niets in v1.
+
+### De versies van de gereedschappen lopen uiteen
+
+Het bouwbestand voor v2 wijst naar images die in juni lokaal zijn gebouwd, met compiler v5.6.0 en framework v2.1.0. Een tweede werkbank wijst naar de gepubliceerde v5.9.7 en v2.6.0. De hoofdlijn van de compiler staat op v5.9.7 en die van het framework op v2.8.0. De branch met de taaldienst is gebaseerd op v5.6.0 en loopt honderdvijfenvijftig commits achter; of zij op v5.9.7 bouwt, is niet vastgesteld.
+
+Dat betekent werk vooraf. Zolang die versies uiteenlopen, zegt een meting weinig, want zij meet dan mede het verschil tussen de gereedschappen. Denklijn 0 pint ze daarom op één paar en stelt vast of de taaldienst op die versie bouwt.
 
 ### De terugweg ligt in stukken klaar
 
-Simons exportinterface `Atlas population` staat alleen op de stale RAP-branch `origin/simon/atlas-population-export` (29 commits vóór op `main`, 88 achter, merge-base februari 2024). De compiler-import `AtlasImport.hs` staat op Ampersand-main en leest precies Simons formaat: een geneste context met de termen als tekst, die een parse-structuur oplevert. A3 kiest een andere vorm, dus daarvan blijft de afbeelding tussen FormalAmpersand en de A-structuur bruikbaar en de JSON-vorm niet. De daemon heeft `/import` (populatie-dump → `.adl`), bewezen met `/check ok=true`. De RAP-glue `DaemonAtlasImport` is gecommit. Wat ontbreekt, is de exportbron op de huidige RAP-code en de knop die de keten sluit.
+Alle onderdelen van de weg terug bestaan, maar geen twee ervan liggen naast elkaar.
 
-### D25 is klaar en gemerged
+Simons exportinterface, die de populatie van een script als JSON aanbiedt, staat alleen op een oude branch die sinds februari 2024 uit de pas loopt. De importkant staat wel op de hoofdlijn van de compiler en leest precies het formaat dat die interface levert: een geneste context met de termen als tekst, die een parse-structuur oplevert. Aanname A3 kiest een andere vorm, dus van die import blijft de afbeelding tussen FormalAmpersand en de A-structuur bruikbaar en de JSON-vorm niet. De taaldienst kan van een populatie weer een script maken, en dat het resultaat compileert is aangetoond. De aanroep vanuit RAP is geschreven en vastgelegd.
 
-Het architectuurdocument noemt de transactionele interface "in uitvoering". Dat is achterhaald: de compiler kent sinds v5.9.0 het keyword `TRANSACTIONAL INTERFACE` (issue Ampersand#1658, vlag `isTransactional` in `interfaces.json`); het framework voerde de transactiemodus met save/cancel-buffering in met v2.4.0, maakte haar in v2.4.3 modelgestuurd en verfijnde de balk in v2.4.5 t/m v2.4.8. Opt-in, modelgestuurd. Het vervolgwerk op prototype#445 (alleen evalueren wat de laatste edit raakt, met een werklijst in de balk; OK-10/OK-11) staat op de worktree `PrototypeFramework-worklist` en is niet in main. Voor dit plan betekent het: de eerste denklijn is Simons terugweg, niet het framework.
+Wat ontbreekt, is de exportkant op de RAP-code van vandaag en de knop die de keten sluit. Daarmee is denklijn 1 belegd.
 
-### Twee toolchains naast elkaar
+### De transactionele interface is af
 
-`RAP/RAP4/Dockerfile.v2` wijst naar lokale images `ampersand:local` en `prototype-framework:local` uit juni (compiler v5.6.0, framework v2.1.0). De worktree `RAP-incremental-evaluation` wijst naar de gepubliceerde `ampersand:v5.9.7` en `prototype-framework:v2.6.0` (commit 8b252d4, 15 augustus, stap 1 van Ampersand#1687). Ampersand-main staat op v5.9.7; PrototypeFramework-main op v2.8.0. De daemon-branch `feature/ampersand-serve` is gebaseerd op v5.6.0 en staat 155 commits achter main; of hij op v5.9.7 bouwt, is niet vastgesteld.
+Het architectuurdocument noemt deze nog als lopend werk. Dat klopt niet meer.
 
-### Het incremental-evaluation-onderzoek raakt dit werk
+Een interface kan sinds compilerversie v5.9.0 als transactioneel worden aangemerkt. Het framework voerde die modus in met v2.4.0 en verfijnde haar tot v2.4.8: wijzigingen worden verzameld en pas bij opslaan doorgevoerd, en de knop wordt pas actief als er geen regel meer geschonden wordt. Het vervolgwerk, dat alleen nog herrekent wat de laatste wijziging raakt, ligt op een eigen werkbank en is niet in de hoofdlijn opgenomen.
 
-Ampersand#1687 (gesloten) en #1690/#1692 onderzochten met RAP als proefvoertuig of Z-set-deltas de kosten van regels en interfaces laten meeschalen met de wijziging in plaats van met de database. De onderzoeksnotities (`~/git/Ampersand/docs/proofs/incremental-evaluation.md`, Isabelle-bewijzen in `proofs/incremental/`) noemen de transactionele interface als terugkerende kostenplaats en geven een interventieladder voor de latentie ervan. Een Atlas die per opgeslagen wijziging invarianten evalueert, komt in diezelfde kostenplaats terecht.
+Voor dit plan is de gevolgtrekking eenvoudig. Het framework hoeft niet eerst iets te leren; de eerste denklijn is de terugweg.
 
-### Wat in de weg ligt, ongevraagd
+### Wat het onderzoek naar incrementeel evalueren hier betekent
+
+Een eerder onderzoek gebruikte RAP als proefvoertuig voor de vraag of de kosten van het bewaken van regels kunnen meeschalen met de wijziging in plaats van met de omvang van de database. De notities en de bijbehorende bewijzen liggen in de Ampersand-repository. Zij wijzen de transactionele interface aan als de plek waar die kosten terugkeren, en geven een ladder van ingrepen om de wachttijd te drukken.
+
+Dat raakt dit plan rechtstreeks. Een Atlas die bij elke opgeslagen wijziging haar invarianten nagaat, komt op diezelfde plek uit. De ladder ligt er dus al voor het moment dat de metingen laten zien dat hij nodig is.
+
+### Waar het ligt
+
+De alinea's hierboven noemen de dingen bij hun rol. Wie ze wil openen, vindt ze hier.
+
+| Wat | Waar |
+| --- | --- |
+| De eerste journey als geautomatiseerde test | `Testing/Puppeteer/journeys/` in deze repository |
+| De taaldienst | Ampersand-branch `feature/ampersand-serve`, met `/health`, `/check`, `/translate`, `/fspec` en `/import` |
+| Simons exportinterface | RAP-branch `origin/simon/atlas-population-export`, merge-base februari 2024, 29 commits vóór en 88 achter |
+| De importkant van de compiler | `src/Ampersand/Input/AtlasImport.hs` op de hoofdlijn |
+| De aanroep vanuit RAP | `DaemonAtlasImport` in `RAP4/customizations/bootstrap/files/ExecEngineFunctions.php` |
+| De twee bouwbestanden | `RAP4/Dockerfile` voor v1, `RAP4/Dockerfile.v2` voor v2 |
+| Het onderzoek naar incrementeel evalueren | Ampersand-issues #1687, #1690 en #1692, met notities en bewijzen onder `docs/proofs/` |
+| De beslissingen D1 tot en met D25 | [architecture-interactive-editor.md](architecture-interactive-editor.md) |
+
+### Wat in de weg ligt
 
 - **De versiegeschiedenis van scripts is verwijderd.** Commit `db27bd6` op `main` (25 juni 2026) haalt `ScriptVersion` uit `Scripts.adl` en `RAP4.adl` en hernoemt `CompileToNewVersion` naar `CompileScript`; `main` staat daarmee twee commits vóór op deze branch. Dat was opruimwerk: ongebruikte code eruit en minder beslag op de database. De wens die eronder ligt, een log waarop ongedaan maken kan steunen, staat als vraagstuk in §12.
 - In de RAP-working-tree staan ruim vijftig gewijzigde en enkele ongetrackte bestanden, gedateerd 22 juni 2026: een hernoeming student → user (RAP4USER, k8s-manifests, SpecFlow, Gatling-fixtures) en een opschoning van de Kubernetes-overlays. Ze horen niet bij deze klus en staan al elf weken los; vóór de eerste commit van denklijn 0 gaan ze op een eigen branch of worden ze verworpen (vraag V1). Ook `docs/solution-architecture/` (het generatorrapport van 15 juni) en `docs/Gmail - Vraag thesis.pdf` staan ongetrackt.
@@ -107,13 +151,13 @@ Ampersand#1687 (gesloten) en #1690/#1692 onderzochten met RAP als proefvoertuig 
 
 Het werk kan onder de eerste vijf aannames beginnen; de vragen erna blokkeren de denklijn waar ze bij staan. Stef bevestigde A1, A2, A4 en A5 op 8 september 2026 en scherpte A3 aan.
 
-| #   | Aanname                                                                                                                                                                                                                                                                                         | Als het anders is                                                                                                                                                      |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1  | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` wordt pas na akkoord gepusht, omdat `main` een uitrol kan raken (geen verklaring in een project-CLAUDE.md, dus de veilige aanname). | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject").                                                                             |
-| A2  | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie.                                                                                            | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins.                                                                   |
-| A3  | Het **canonieke JSON-formaat** tussen RAP en de diensten is de A-structuur, in beide richtingen dezelfde. Het volgt de A-structuur zoals Haskell haar kent en daarmee het deel van FormalAmpersand dat haar weerspiegelt; de verschillen tussen die twee liggen aan de kant van de diensten glad (OK-32).                                                                | Laat een deel van FormalAmpersand zich niet op de A-structuur afbeelden, dan gaat dat deel niet over de lijn en staat het als work-item bij denklijn 1. |
-| A4  | De **context** van een specificatie is één `Script` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                                        |
-| A5  | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                   | —                                                                                                                                                                      |
+| #   | Aanname                                                                                                                                                                                                                                                                                                   | Als het anders is                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` wordt pas na akkoord gepusht, omdat `main` een uitrol kan raken (geen verklaring in een project-CLAUDE.md, dus de veilige aanname).           | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject").                                                              |
+| A2  | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie.                                                                                                      | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins.                                                    |
+| A3  | Het **canonieke JSON-formaat** tussen RAP en de diensten is de A-structuur, in beide richtingen dezelfde. Het volgt de A-structuur zoals Haskell haar kent en daarmee het deel van FormalAmpersand dat haar weerspiegelt; de verschillen tussen die twee liggen aan de kant van de diensten glad (OK-32). | Laat een deel van FormalAmpersand zich niet op de A-structuur afbeelden, dan gaat dat deel niet over de lijn en staat het als work-item bij denklijn 1. |
+| A4  | De **context** van een specificatie is één `Script` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                                 | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                         |
+| A5  | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                             | —                                                                                                                                                       |
 
 Alle vier de vragen zijn op 8 september 2026 beantwoord.
 
@@ -420,14 +464,14 @@ De oorzaak is aan te wijzen. De populatie draagt de betekenis van de specificati
 
 Zes richtingen, met hun prijs:
 
-| # | Richting | Prijs |
-| --- | --- | --- |
-| 1 | De hele tekst opnieuw genereren, zoals OK-27 nu zegt | Geen werk, en het vraagstuk in volle omvang |
-| 2 | Bidirectioneel hertalen: de vorige tekst gaat mee als complement, alleen het gewijzigde wordt opnieuw gezet | Werk aan de hertaler in de compiler; de literatuur noemt dit reflective printing (L1) |
-| 3 | Per element een bereik in de bron bijhouden en de tekst plaatselijk vervangen | Begin- en eindpositie per element, dus parserwerk, en een tabel naast elke opgeslagen scriptinhoud |
-| 4 | De opmaak in de populatie opnemen | Opmaak wordt deel van de specificatie, waarmee twee scripts met dezelfde betekenis gaan verschillen |
-| 5 | Niet terugschrijven maar voorstellen: de Atlas toont de nieuwe tekst naast de oude en de gebruiker aanvaardt | Geen compilerwerk, maar het breekt de belofte dat de tekst meewijzigt |
-| 6 | Eén schrijver tegelijk: zolang de Atlas onopgeslagen wijzigingen heeft, is de editor alleen-lezen | Neemt de samenloop weg en de verspringende opmaak niet |
+| #   | Richting                                                                                                     | Prijs                                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| 1   | De hele tekst opnieuw genereren, zoals OK-27 nu zegt                                                         | Geen werk, en het vraagstuk in volle omvang                                                         |
+| 2   | Bidirectioneel hertalen: de vorige tekst gaat mee als complement, alleen het gewijzigde wordt opnieuw gezet  | Werk aan de hertaler in de compiler; de literatuur noemt dit reflective printing (L1)               |
+| 3   | Per element een bereik in de bron bijhouden en de tekst plaatselijk vervangen                                | Begin- en eindpositie per element, dus parserwerk, en een tabel naast elke opgeslagen scriptinhoud  |
+| 4   | De opmaak in de populatie opnemen                                                                            | Opmaak wordt deel van de specificatie, waarmee twee scripts met dezelfde betekenis gaan verschillen |
+| 5   | Niet terugschrijven maar voorstellen: de Atlas toont de nieuwe tekst naast de oude en de gebruiker aanvaardt | Geen compilerwerk, maar het breekt de belofte dat de tekst meewijzigt                               |
+| 6   | Eén schrijver tegelijk: zolang de Atlas onopgeslagen wijzigingen heeft, is de editor alleen-lezen            | Neemt de samenloop weg en de verspringende opmaak niet                                              |
 
 Richting 2 en 3 zijn twee vormen van hetzelfde idee: het antwoord van de literatuur en de pragmatische uitvoering ervan. Richting 6 is goedkoop en kan meelopen zolang de rest nog niet af is. De keuze valt in denklijn 1, want daar wordt de tekst herschreven, en zij levert een ontwerpkeuze op die OK-27 vervangt of aanvult.
 
@@ -439,13 +483,13 @@ De oude aanpak wijst de weg niet. Elke compile maakte een `ScriptVersion` met ee
 
 De vraag is waarin die log leeft.
 
-| # | Richting | Prijs |
-| --- | --- | --- |
-| 1 | In de database van RAP zelf, als populatie | Invarianten kunnen de log lezen en er komt geen onderdeel bij; RAP regelt zelf ordening, opschonen en bewaartermijn |
-| 2 | Een lichtgewicht broker naast RAP, Kafka of een lichtere variant | Aangroeiend loggen, opschonen en bewaren zijn opgelost; het kost een container, en de log staat buiten het model, dus geen invariant ziet hem |
-| 3 | Git als gebeurtenisopslag: elke opgeslagen wijziging is een commit | Ordening, inhoudsadressering, verschillen en terugdraaien komen gratis mee; een Atlas-wijziging moet eerst tekst worden, wat het opmaakvraagstuk binnenhaalt |
-| 4 | De bewerkingen op de populatie loggen in plaats van de tekst: welke paren erbij kwamen en welke verdwenen | Dit is de korrel waarop een gebruiker ongedaan maakt, en dezelfde delta die het incremental-evaluation-onderzoek gebruikt; één mechanisme voor twee doelen |
-| 5 | Momentopnamen met de verschillen ertussen | Het beslag blijft begrensd en elk punt blijft herleidbaar, tegen de prijs van twee vormen naast elkaar |
+| #   | Richting                                                                                                  | Prijs                                                                                                                                                        |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | In de database van RAP zelf, als populatie                                                                | Invarianten kunnen de log lezen en er komt geen onderdeel bij; RAP regelt zelf ordening, opschonen en bewaartermijn                                          |
+| 2   | Een lichtgewicht broker naast RAP, Kafka of een lichtere variant                                          | Aangroeiend loggen, opschonen en bewaren zijn opgelost; het kost een container, en de log staat buiten het model, dus geen invariant ziet hem                |
+| 3   | Git als gebeurtenisopslag: elke opgeslagen wijziging is een commit                                        | Ordening, inhoudsadressering, verschillen en terugdraaien komen gratis mee; een Atlas-wijziging moet eerst tekst worden, wat het opmaakvraagstuk binnenhaalt |
+| 4   | De bewerkingen op de populatie loggen in plaats van de tekst: welke paren erbij kwamen en welke verdwenen | Dit is de korrel waarop een gebruiker ongedaan maakt, en dezelfde delta die het incremental-evaluation-onderzoek gebruikt; één mechanisme voor twee doelen   |
+| 5   | Momentopnamen met de verschillen ertussen                                                                 | Het beslag blijft begrensd en elk punt blijft herleidbaar, tegen de prijs van twee vormen naast elkaar                                                       |
 
 Wat de keuze bepaalt: of een invariant de log kan lezen, op welke korrel ongedaan maken werkt voor de gebruiker, waarmee de opslag groeit, hoeveel bewegende delen erbij komen, en of één log beide bewerkroutes voedt.
 
