@@ -147,7 +147,7 @@ De alinea's hierboven noemen de dingen bij hun rol. Wie ze wil openen, vindt ze 
 - Simons branch laat zich niet mergen. Stef koos op 8 september 2026 voor opnieuw opbouwen, met overname van wat nuttig en onderhoudbaar is, in lijn met de eigen werkwijze. Het handoff-document adviseert hetzelfde.
 - De docs-leeswijzer (`docs/README.md`) noemt alleen de deployment-documenten; de architectuur- en plandocumenten staan er niet in.
 - De open RAP-issues #389–#391 (juni 2026) gaan over de daemon-configuratie in Kubernetes en blijven relevant voor de uitrol.
-- **De Atlas-interfaces zijn kijkvensters.** Alle boxitems in `Contexts.ifc` staan op `cRud`, met één uitzondering: `ContextDetailed` laat verschillende items zonder annotatie, en de compiler geeft die dan alle rechten (`--crud-defaults` staat op `CRUD`). Die interface hoort bij de rol `Advanced`, die nergens in het model wordt toegekend, dus vandaag komt niemand er. Bij het openstellen in denklijn 5 telt de waarneming wel: wat je vergeet te annoteren, staat open.
+- **De Atlas-interfaces zijn kijkvensters, en de standaard staat goed.** RAP bouwt met `--crud-defaults cRud`, dus een boxitem zonder annotatie mag alleen gelezen worden. In de gegenereerde interfaces staan precies twee schrijfbare items, allebei in `ContextDetailed` en allebei expliciet geannoteerd. Die interface hoort bij de rol `Advanced`, die nergens in het model wordt toegekend, dus vandaag komt niemand er. Voor denklijn 5 betekent het dat openstellen een bewuste handeling blijft.
 
 ## 3. Aannames en vragen aan Stef
 
@@ -227,13 +227,28 @@ Het harnas is de guard van elke lus en de merge-gate van elke denklijn. Eén run
 
 | Trap | Wat                                                                                                          | Duur     | Wanneer                                 |
 | ---- | ------------------------------------------------------------------------------------------------------------ | -------- | --------------------------------------- |
-| T1   | `ampersand check RAP4.adl` in de gepinde compiler                                                            | seconden | elke wijziging in `.adl`/`.ifc`         |
+| T0   | `kustomize build` op elke overlay                                                                            | seconden | elke wijziging onder `deployment/`      |
+| T1   | `ampersand proto --no-frontend RAP4.adl --crud-defaults cRud` in de gepinde compiler                          | seconden | elke wijziging in `.adl`/`.ifc`         |
 | T2   | compiler-testsuite van de aangeraakte corpora (`testing/Travis`)                                             | minuten  | elke compilerwijziging                  |
 | T3   | `docker compose build` van rap4 en daemon                                                                    | minuten  | Dockerfile/customizations               |
 | T4   | Puppeteer-journeys tegen de lokale stack (login, script→Atlas, en straks atlas-edit→prototype)               | minuten  | vóór elke commit op een denklijn-branch |
 | T5   | metriek 1 en 2 over de corpora, met de uitslag als regel in `docs/metingen.yml` (append-only, `merge=union`) | minuten  | elke lus-iteratie; vóór elke merge      |
 
+T1 gebruikt niet `ampersand check`. Dat commando laadt PrototypeContext niet, en RAP's brug naar de framework-rollen verwijst daarnaar, dus `check` meldt een ontbrekende relatie op een model dat prima bouwt. Het bouwcommando is de toets, met dezelfde vlaggen als de Dockerfile.
+
 Elke nieuwe toets faalt eerst één keer expres, met een foute verwachting, als bewijs dat hij falen kan. De Correctheidswachter controleert dat (§6).
+
+#### Waar de guardrails staan, en waar het gat zit
+
+Het harnas werkt alleen als iets het afdwingt. Vandaag gebeurt dat op drie plekken, en er zit één opening tussen.
+
+De eerste plek is de commit. Een hook in `.githooks/` draait T0 en T1 op wat de commit raakt, dus in seconden en zonder containers. Dat is de goedkoopste grendel die er is, en hij bewaakt de twee dingen die het vaakst breken: een model dat niet meer bouwt en een uitrol die naar een bestand wijst dat niet bestaat.
+
+De tweede plek is de pull request. Daar draaien de bestaande toetsen van SpecFlow, Gatling en RobotFramework.
+
+De derde plek is de uitrol. Een push naar `main` bouwt de image, en omdat de bouw het model compileert komt een kapot model niet door. Daarna volgt een goedkeuringsstap en pas dan staging en productie.
+
+De opening zit tussen de tweede en de derde. De toetsen hangen aan een pull request, de uitrol aan een push naar `main`. Wie rechtstreeks naar `main` pusht, rolt dus uit zonder dat één van die toetsen heeft gedraaid. Daar komt bij dat de journeys van Puppeteer in geen enkele workflow voorkomen: zij draaien alleen op de eigen machine. Onder de regel dat elke merge naar `main` een werkende RAP oplevert, is dat de plek waar die regel niet wordt afgedwongen. Denklijn 0 dicht haar door de journeys op push naar `main` te laten draaien vóór de uitroltaak, en door de compose-stack in die workflow te starten.
 
 ## 6. Het team: wie doet wat
 
@@ -314,7 +329,8 @@ Scripts die vóór of in denklijn 0 ontstaan, in `Testing/` tenzij anders vermel
 | `meet-roundtrip.sh <corpus>`            | metriek 1: compile → export → daemon `/import` → compile → vergelijk FSpec-JSON per element; rapporteert per script het eerste verschil                    | een mens die twee `.adl`-bestanden naast elkaar legt |
 | `meet-shouldfail.sh`                    | metriek 2: laadt elk shouldFail-script in een verse RAP, leest de schendingen via de API, vergelijkt met de compilerfout; toetst precisie op shouldSucceed | idem                                                 |
 | `wachters.sh <scope>`                   | start de vier wachters met rolbrief, scope en bekende bevindingen; wacht; voegt de wachterlog-regel toe                                                    | de coördinator die vier prompts typt                 |
-| `pre-commit` (git-hook in `.githooks/`) | T1 bij `.adl`/`.ifc`-wijziging; weigert een commit met `:local`-image op een branch die niet `spike/*` heet                                                | de Deploywachter achteraf                            |
+| `pre-commit` (git-hook in `.githooks/`) | T0 bij een wijziging onder `deployment/`, T1 bij `.adl`/`.ifc`; weigert een commit met `:local`-image op een branch die niet `spike/*` heet                | de Deploywachter achteraf                            |
+| `.github/workflows/journeys.yml`        | start de compose-stack en draait de Puppeteer-journeys op push naar `main`, vóór de uitroltaak; de uitrol wacht daarop                                     | de belofte dat `main` blijft werken                  |
 | `docs/ontwerp/genereer.sh`              | leest `schemaDoc.xlsx` → `Ontwerpkeuzes.md`, en controleert de terugleesroute                                                                              | dubbele boekhouding                                  |
 
 Wat we niet automatiseren: het besluit een denklijn te mergen, de keuze van de volgende denklijn, en het antwoord op een blokkerende vraag. Dat blijft bij Stef en de hoofdsessie.
@@ -441,7 +457,7 @@ De eerste stap is niet het makkelijkste element maar het element dat het meeste 
 
 Vier increments dus voor het bewerkbare oppervlak, plus een vijfde die wacht op de import. Niet tien, en niet één.
 
-*Schrijfrechten:* annoteer elk boxitem dat opengaat, want de compiler geeft zonder annotatie alle rechten. Compileren met `--crud-defaults cRud` maakt kijken de standaard en zet die val om; de compiler noemt die schakelaar zelf tijdelijk, dus zij is een controle bovenop de annotaties en niet in plaats daarvan.
+*Schrijfrechten:* de standaard staat al goed, want RAP bouwt met `--crud-defaults cRud`. Wie iets openstelt, doet dat dus met een annotatie en niet per ongeluk. Houd die vlag in het bouwcommando, want zonder haar geeft de compiler elk niet-geannoteerd item alle rechten. De compiler noemt de schakelaar zelf tijdelijk, dus wanneer zij verdwijnt moet elk item dat dicht hoort te blijven zijn eigen annotatie dragen.
 
 *De onvoltooide toestand:* RAP's kopie van FormalAmpersand laat multipliciteiten los die het origineel wel stelt, `[UNI]` waar FormalAmpersand `[UNI,TOT]` heeft (D23), omdat de echte invarianten op gegronde data afvuren. Wie ze aanzet om terugkoppeling te krijgen, laat een architect die halverwege een relatie is struikelen over totaliteit. De literatuur wijst de uitweg: bij Hazelnut (Omar 2017, L2) is elke tussenstand een geldige populatie en zijn ontbrekende delen benoemde gaten. De vraag voor deze denklijn is dus hoe de onvoltooide specificatie in het model staat, niet of de invarianten aangaan. Increment 5d loopt daar als eerste tegenaan.
 
