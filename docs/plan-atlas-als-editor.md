@@ -86,13 +86,13 @@ Op branch `feature/interactive-editor` werkt de weg van tekst naar Atlas. Een ge
 
 De taaldienst bestaat al in ruwe vorm, op een eigen Ampersand-branch. Zij beantwoordt vijf vragen: leef je nog, klopt dit script, wat betekent deze term, geef me de gecompileerde vorm, en maak van deze populatie weer tekst. Die laatste is de terugweg. Dat zij door de containers heen werkt, is eerder aangetoond.
 
-### Er zijn twee RAP's, en dat verschil bepaalt wat er kan
+### RAP gaat naar framework v2, en oude versies blijven niet bestaan
 
-Wie RAP zegt, kan twee toepassingen bedoelen.
+RAP is één toepassing. Wat op `main` staat en draait, ís RAP. Er wordt geen oudere versie onderhouden, ook niet correctief. Dit document beschrijft dus geen tweede RAP naast de bestaande, maar de RAP waar we naartoe werken; elke merge naar `main` levert opnieuw de enige versie op.
 
-De RAP die draait, bouwt op prototype-framework v1.18.1. Dat is de oudere toepassing met haar eigen scripteditor, geschreven in AngularJS. De uitrolstraat bouwt haar zodra er iets naar `main` gaat. De RAP waar dit plan aan werkt, bouwt op framework v2 met de generieke Angular-frontend uit een tweede bouwbestand, en draait voorlopig alleen op de eigen machine. Inloggen werkt daar, en de eerste journey ook.
+Vandaag bouwt die toepassing op prototype-framework v1.18.1, met een eigen scripteditor in AngularJS. Het werk in dit plan bouwt op framework v2 met de generieke Angular-frontend, uit een tweede bouwbestand dat voorlopig alleen op de eigen machine draait. Dat tweede bestand is een tussenstation: zodra v2 naar `main` gaat, neemt het de plaats in van het huidige.
 
-Daaruit volgt dat een wijziging niet vanzelf op beide plekken thuishoort. Het verbergen van lege tabbladen is er een voorbeeld van: de eigenschap die dat regelt, leeft in de templates van v2 en betekent niets in v1.
+Aan die overgang hangt een prijs die het plan moet inplannen. De eigen AngularJS-schermen dragen niet over naar v2, dus vanaf het moment dat v2 op `main` landt, heeft RAP geen scripteditor meer tot Monaco die plaats inneemt (beslissingen D18 en D19). Tot die merge wacht een wijziging die alleen op v2 betekenis heeft op de branch. Het verbergen van lege tabbladen is er zo een: de eigenschap die dat regelt, leeft in de templates van v2.
 
 ### De versies van de gereedschappen lopen uiteen
 
