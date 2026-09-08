@@ -115,12 +115,12 @@ Het werk kan onder de eerste vijf aannames beginnen; de vragen erna blokkeren de
 | A4  | De **context** van een specificatie is één `Script` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                                        |
 | A5  | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                   | —                                                                                                                                                                      |
 
-Vragen die een denklijn blokkeren:
+Alle vier de vragen zijn op 8 september 2026 beantwoord.
 
-- V1, blokkeert de eerste commit van denklijn 0: wat gebeurt er met de ongecommitte wijzigingen van 22 juni? Ze dragen drie draden. De grootste is de hernoeming van student naar user, die RAP van cursusgereedschap naar algemeen gereedschap brengt, in dezelfde richting als §1. De tweede vervangt de vaste `administration-configmap.yaml` door een generator die `rap.env` leest, zodat Kubernetes en Docker Compose dezelfde niet-geheime instellingen delen. De derde zet `hideSubOnNoRecords` op twee tabbladen in het model. Twee waarnemingen horen bij de keuze. `kustomize build deployment/kubernetes/base/rap` faalt vandaag, omdat de kustomization `user-prototype-deployment.yaml` noemt terwijl het bestand nog `student-prototype-deployment.yaml` heet: de inhoud draagt de nieuwe naam, de bestandsnamen niet. En de hernoeming is half geland op deze branch, want het gecommitte `docker-compose.deploy.yml` verwacht `rap4-user-prototype` waar de Kubernetes-manifesten `rap4-student-prototype` zeggen. Mijn voorstel is drie commits op één branch, te beginnen met de bestandsnamen en de kustomization, zodat de bouw weer sluit.
-- V2 blokkeert denklijn 1. Herstellen we `atlas-import` als eigen compilercommando, of roept RAP `ampersand export in.json --output uit.adl` aan? Het handoff-document adviseert het commando; de daemon-route `/import` maakt het commando overbodig zolang RAP via de daemon werkt. Mijn voorstel is de daemon-route, zonder eigen commando.
-- V3, raakt de loop: draait Stef de autoresearch-plugin zelf in een terminal-CLI, of speelt Claude de lus na vanuit de VSCode-extensie? De plugin is daar niet aanroepbaar (globaal CLAUDE.md §9). Het plan werkt in beide gevallen; alleen de hooks van de plugin (o.a. `dangerous-cmd-block`) ontbreken bij naspelen.
-- V4, blokkeert denklijn 5: welke FormalAmpersand-elementen mag een architect in de eerste editor-versie bewerken? Voorstel: concepten met definitie, relaties met signatuur en MEANING, regels met formele term en MEANING, purposes. Patterns, interfaces, ENFORCE en idents volgen later; `AtlasImport.hs` importeert ENFORCE en interfaces vandaag niet.
+- **V1 is uitgevoerd.** De wijzigingen van 22 juni staan als twee commits op `main`: de hernoeming van student naar user in de uitrol en de tests, en één bron voor de vaste, niet-geheime instellingen. Het verbergen van lege tabbladen staat op deze branch, omdat `hideSubOnNoRecords` een eigenschap is van prototype-framework v2 en `main` RAP nog op v1.18.1 bouwt. Wat niet meeging, staat hieronder bij de kwetsbaarheden.
+- **V2 valt uiteen in een beslissing en een vraag.** De vertaling loopt via de diensten (A3, OK-30), dus een eigen `atlas-import`-commando komt er niet. Wat de commando's van de compiler worden zodra hij losse termen en losse interfaces vertaalt, staat als vraagstuk in §12.
+- **V3: de autoresearch-plugin draait niet.** De hoofdsessie speelt de lus met de hand na, met dezelfde discipline: één mechanische metriek, een guard die groen blijft, en commit vóór verify. De hooks van de plugin ontbreken daarbij, dus de bewaking van gevaarlijke commando's ligt bij de hoofdsessie zelf.
+- **V4: de eerste editor-versie laat vier dingen bewerken.** Concepten met hun definitie, relaties met signatuur en MEANING, regels met formele term en MEANING, en purposes. Patterns, interfaces, ENFORCE en idents volgen later, en `AtlasImport.hs` dekt de laatste twee vandaag nog niet.
 
 ## 4. Het doel meetbaar
 
@@ -405,6 +405,7 @@ Het onderzoek is gedaan op 7 september 2026: 54 publicaties met betrouwbaarheid 
 - **De daemon-branch bouwt niet op v5.9.7.** Dan kost denklijn 0 een rebase-dag; het work-item staat klaar. Zolang de daemon niet bouwt, is er geen terugweg, dus dit is de eerste stap.
 - **Simons formaat en het huidige RAP-metamodel lopen uiteen** (relatienamen sinds 2024 hernoemd). Metriek 1 maakt dat per element zichtbaar; de lus repareert het per element.
 - **De Atlas evalueert per opgeslagen wijziging alle invarianten**, en RAP's metamodel-populatie is groot. Het incremental-evaluation-onderzoek geeft de interventieladder; de metingen in `metingen.yml` laten zien wanneer die nodig is, met `transactions.editScopedDryRun` van prototype#445 als eerste trede.
+- **Van 22 juni bleef werk liggen dat een eigen besluit vraagt.** De omgevingsvariabelen `RAP_STUDENT_PROTO_IMAGE` en `RAP_STUDENT_PROTO_LOG_CONFIG` dragen de oude naam nog, samen met de PHP die ze leest, de placeholders in het manifest-sjabloon en de interface `StudentScripts`. Hernoemen raakt die plekken in één keer, dus het is een eigen klus. Verder staan er nog een verwijderde SIAM-regel, een ingekorte README van RAP4USER, een verwijderd analysedocument en wat opmaakruis van een formatter in de werkmap.
 - **De lus optimaliseert de metriek, niet het doel.** Daarom staat de gebruikersproef in denklijn 3 en 5 en toetst §1 elk increment aan de leerdrempel-hypothese.
 
 ### Open vraagstuk: twee schrijvers op één tekst, en de opmaak zit niet in de populatie
@@ -449,6 +450,14 @@ De vraag is waarin die log leeft.
 Wat de keuze bepaalt: of een invariant de log kan lezen, op welke korrel ongedaan maken werkt voor de gebruiker, waarmee de opslag groeit, hoeveel bewegende delen erbij komen, en of één log beide bewerkroutes voedt.
 
 Dit vraagstuk hangt aan het vorige. Een lens die opmaak bewaart, heeft de vorige tekst nodig als complement, en die vorige tekst komt straks uit deze log. Beide horen daarom beslist te zijn vóór denklijn 1 de terugweg bouwt. Het onderzoek krijgt een eigen issue met het stramien van vijf comments (globaal CLAUDE.md §5).
+
+### Open vraagstuk: welke commando's krijgt een compiler die delen vertaalt?
+
+De compiler kent tot nu toe één maat. Geef hem een script en hij levert een prototype, een document of een populatie. Zodra hij losse termen, losse interfaces en losse patterns vertaalt, past die maat niet meer. Een losse term betekent alleen iets binnen een context, een los pattern levert geen prototype op, en wie één interface hertaalt hoeft het hele script niet opnieuw te laten keuren.
+
+Vier assen bepalen het antwoord. De eerste is de eenheid van vertaling: script, context, pattern, interface of term. De tweede is de herkomst van de context bij een deel: uit de twin die de taaldienst vasthoudt, of meegestuurd in de vraag. De derde is wat een deelvertaling oplevert: alleen een oordeel, een stuk van de A-structuur, of een artefact. De vierde is de vorm zelf. Met OK-30 en OK-31 zijn de diensten de plek waar vertaald wordt, dus de vraag is of de commandoregel de eerste vorm blijft met de dienst eromheen, of dat de dienst de vorm is en de commandoregel een dunne schil eroverheen.
+
+Dit vraagstuk hoort bij denklijn 6 en raakt denklijn 2, want de terugkoppeling per opgeslagen wijziging is de eerste deelvertaling die echt gebruikt wordt. Het krijgt een eigen issue met het stramien van vijf comments.
 
 ## 13. Wat nu
 
