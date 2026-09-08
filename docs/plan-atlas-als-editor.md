@@ -12,9 +12,9 @@ Het werk hieronder is gepland onder de aannames van §3. Waar een aanname het pl
 
 ### De vraag achter de vraag
 
-De Atlas-als-editor komt uit de afstudeeropdracht van Simon van Roozendaal (Universiteit Twente, 2024). Zijn hypothese: formele specificatietalen worden in de architectuurpraktijk nauwelijks gebruikt omdat de *leerdrempel* te hoog is. Als een architect concepten, relaties en regels via een gebruikersinterface bewerkt in plaats van ADL-tekst te typen, dan kan hij een functionele specificatie maken zonder de taal te beheersen. Dat verbreedt de doelgroep van Ampersand van "wie ADL schrijft" naar "elke enterprise-architect".
+Aan de Atlas-als-editor heeft Simon van Roozendaal eerder werk verricht (Universiteit Twente, 2024), zij dat hij hierover niet heeft gerapporteerd. De aanname achter dat onderzoek was: Formele specificatietalen worden in de architectuurpraktijk nauwelijks gebruikt omdat de *leerdrempel* te hoog is. Om die leerdrempel te verlagen, proberen we om een architect concepten, relaties en regels direct te laten bewerken via een gebruikersinterface, in plaats van ADL-tekst te typen. Je kunt dan een functionele specificatie maken zonder de taal te beheersen. Dat verbreedt de doelgroep van Ampersand van "wie ADL schrijft" naar "elke enterprise-architect".
 
-Dat is de maat voor elk increment in dit plan: brengt het een architect dichter bij een specificatie zonder ADL-kennis? Een increment dat alleen de bouwer helpt (een snellere build, een netter register) is nodig, maar telt niet als voortgang op het doel. Het publicatievoorstel dat Stef Simon in juni 2024 stuurde, en het artikel dat het architectuurdocument als fase 7 noemt, maken die maat ook extern toetsbaar.
+Dat is de maat voor elk increment in dit plan: brengt het een architect dichter bij een specificatie zonder kennis van de ADL syntax?
 
 ## 2. Wat er ligt
 
@@ -23,6 +23,57 @@ De stand is feitelijk vastgesteld op 7 september 2026 in de drie repositories. W
 ### De heenweg werkt
 
 Drie woorden komen hieronder steeds terug. Een *denklijn* is één samenhangende gedachte op één git-branch (globaal CLAUDE.md §7). De *daemon* is de Ampersand-compiler als langlopende dienst (`ampersand serve`), die RAP over HTTP bevraagt. De *twin* is het gecompileerde model (de FSpec) dat de daemon per script in geheugen houdt als afspiegeling van de populatie in RAP (D24).
+
+De plaat hieronder toont waar dit plan naartoe werkt, niet wat er vandaag draait. Eén specificatie leeft in twee vormen naast elkaar, allebei in RAP: het script als tekst en de populatie van FormalAmpersand. Het vertalen tussen die vormen doet de compiler, en die komt als twee diensten naast RAP te staan. De taaldienst parseert, typecheckt en hertaalt, en houdt het getypeerde model in geheugen als twin van de populatie. De voortbrengingsdienst bakt het prototype-image en genereert de overige artefacten. Doorgetrokken pijlen vormen de hoofdstroom van tekst naar Atlas; gestippelde pijlen zijn de terugkoppeling en de voortbrenging.
+
+```mermaid
+flowchart TB
+  editor(["Script-editor"])
+  atlas(["Atlas"])
+  subgraph taal["Taaldienst — parseren, typechecken, hertalen"]
+    twin[("Twin<br/>getypeerd model in geheugen")]
+  end
+  subgraph rap["RAP"]
+    T2[("Ampersand script")]
+    T1[("Populatie van<br/>FormalAmpersand")]
+    regels["RAP-invarianten<br/>RULE's in RAP4.adl"]
+    diag[("Meldingen<br/>fout · ernst · element")]
+  end
+  maker["Voortbrengingsdienst<br/>stateloos: krijgt een getypeerde populatie"]
+  proto(["Prototype, live"])
+  arte(["Documentatie · diagrammen · …"])
+
+  editor -->|"typen"| T2
+  atlas -->|"bewerken en opslaan"| T1
+  T1 -->|"tonen"| atlas
+  regels -.->|"schending, zonder dienst"| atlas
+  diag -.->|"naast het element"| atlas
+
+  T2 -->|"compileRequest:<br/>script aanbieden"| twin
+  twin -->|"populatie terug,<br/>RAP laadt in"| T1
+  T1 -.->|"na opslaan aanbieden"| twin
+  twin -.->|"script herschreven"| T2
+  twin -.->|"oordeel van de compiler"| diag
+
+  T1 -.->|"protoRequest:<br/>getypeerde populatie"| maker
+  maker -.-> proto
+  maker -.-> arte
+
+  classDef ctxRap fill:#eef4ff,stroke:#3b6bd6
+  classDef ctxTaal fill:#eefaf0,stroke:#3a9a55
+  classDef gen fill:#f6eeff,stroke:#7b4fc9
+  classDef artefact fill:#ffffff,stroke:#333,stroke-width:1.5px
+  classDef ui fill:#fff7e6,stroke:#c98a1a
+  class rap ctxRap
+  class taal ctxTaal
+  class maker gen
+  class T1,T2,twin,diag artefact
+  class atlas,editor,proto,arte ui
+```
+
+De cilinders zijn de artefacten, de rechthoeken de diensten en de regels. Een knop in de Atlas zet een verzoek, een regel in RAP vuurt daarop, en die roept een dienst aan; de verzoeknamen op de pijlen staan zo in het model. De splitsing volgt uit wat de twee diensten van hun omgeving vragen. De taaldienst wordt bij elke opslag bevraagd, moet snel antwoorden en heeft niets buiten haar eigen geheugen nodig. De voortbrengingsdienst draait zelden, duurt lang en heeft toegang tot Docker of Kubernetes nodig. Ze scheiden houdt die toegang weg bij de dienst waar de editor op staat te wachten.
+
+Wat de twee uitwisselen is de getypeerde populatie. De meatgrinder legt van elke term de signatuur vast en bindt elke relatie in een term aan haar declaratie, dus de voortbrengingsdienst hoeft niet opnieuw te typechecken. Wat de plaat weglaat: het inloggen, de database onder de populatie, en de uitrol met Kubernetes op de server.
 
 Op branch `feature/interactive-editor` draait RAP op prototype-framework v2 met de generieke Angular-frontend. Inloggen via SIAMv4 werkt (D21). De journey *nieuw script → compileren → Atlas toont de relatie* werkt (D22) en staat als Puppeteer-regressietest in `Testing/Puppeteer/journeys/`. De daemon bestaat op Ampersand-branch `feature/ampersand-serve` met `/health`, `/check`, `/translate`, `/fspec` en `/import`; de round-trip RAP → daemon is door de containers heen bewezen (D-tabel, §6 van het architectuurdocument).
 
@@ -55,13 +106,13 @@ Ampersand#1687 (gesloten) en #1690/#1692 onderzochten met RAP als proefvoertuig 
 
 Het werk kan onder de eerste vijf aannames beginnen; de vragen erna blokkeren de denklijn waar ze bij staan.
 
-| # | Aanname | Als het anders is |
-| --- | --- | --- |
-| A1 | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` wordt pas na akkoord gepusht, omdat `main` een uitrol kan raken (geen verklaring in een project-CLAUDE.md, dus de veilige aanname). | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject"). |
-| A2 | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie. | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins. |
-| A3 | Het **canonieke JSON-formaat** voor de terugweg is Simons gestructureerde `Atlas population`-formaat, omdat `AtlasImport.hs` en daemon-`/import` dat al lezen. Het platte meatgrinder-formaat `{atoms,links}` blijft de heenweg. | Kiest Stef voor één formaat in beide richtingen, dan vervalt de export-interface en groeit de import met een tweede lezer. Dat verplaatst denklijn 1 naar de compiler. |
-| A4 | De **context** van een specificatie is één `ScriptVersion` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9). | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk. |
-| A5 | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is. | — |
+| #   | Aanname                                                                                                                                                                                                                                                                                         | Als het anders is                                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` wordt pas na akkoord gepusht, omdat `main` een uitrol kan raken (geen verklaring in een project-CLAUDE.md, dus de veilige aanname). | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject").                                                                             |
+| A2  | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie.                                                                                            | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins.                                                                   |
+| A3  | Het **canonieke JSON-formaat** voor de terugweg is Simons gestructureerde `Atlas population`-formaat, omdat `AtlasImport.hs` en daemon-`/import` dat al lezen. Het platte meatgrinder-formaat `{atoms,links}` blijft de heenweg.                                                                | Kiest Stef voor één formaat in beide richtingen, dan vervalt de export-interface en groeit de import met een tweede lezer. Dat verplaatst denklijn 1 naar de compiler. |
+| A4  | De **context** van een specificatie is één `ScriptVersion` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                                        |
+| A5  | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                   | —                                                                                                                                                                      |
 
 Vragen die een denklijn blokkeren:
 
@@ -97,11 +148,11 @@ Beide metrieken hebben een **guard**: een toets die altijd groen moet blijven, z
 
 ### Drie repositories, één toolchain
 
-| Repository | Rol in dit werk | Branch-afspraak |
-| --- | --- | --- |
-| `~/git/RAP` | RAP-model (`RAP4/src`), ExecEngine-PHP, Puppeteer-harnas, compose-stack, dit plan | branch per denklijn vanaf `feature/interactive-editor`; die branch merget naar `main` als de acceptatie-journey groen is |
-| `~/git/Ampersand` | daemon (`serve`), `AtlasImport.hs`, testcorpora | `feature/ampersand-serve` rebasen op main; daarna één branch per compilerwijziging, PR naar main volgens de regels van die repo |
-| `~/git/PrototypeFramework` | leverancier van v2.8.0; alleen als een Atlas-eis een framework-feature vraagt | eigen CLAUDE.md van die repo geldt |
+| Repository                 | Rol in dit werk                                                                   | Branch-afspraak                                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `~/git/RAP`                | RAP-model (`RAP4/src`), ExecEngine-PHP, Puppeteer-harnas, compose-stack, dit plan | branch per denklijn vanaf `feature/interactive-editor`; die branch merget naar `main` als de acceptatie-journey groen is        |
+| `~/git/Ampersand`          | daemon (`serve`), `AtlasImport.hs`, testcorpora                                   | `feature/ampersand-serve` rebasen op main; daarna één branch per compilerwijziging, PR naar main volgens de regels van die repo |
+| `~/git/PrototypeFramework` | leverancier van v2.8.0; alleen als een Atlas-eis een framework-feature vraagt     | eigen CLAUDE.md van die repo geldt                                                                                              |
 
 De toolchain wordt op één plek gepind: `RAP4/Dockerfile.v2` en `docker-compose.yml` noemen `ampersand:v5.9.7`, `prototype-framework:v2.8.0` en het daemon-image met zijn tag. Een verhoging van een pin is een eigen commit met de keten-test erbij.
 
@@ -128,13 +179,13 @@ Denklijn 0 maakt aan wat de artefactenblauwdruk (`~/.claude/team/Artefacten.md`)
 
 Het harnas is de guard van elke lus en de merge-gate van elke denklijn. Eén runner, `Testing/run-all.sh`, draait in oplopende zwaarte:
 
-| Trap | Wat | Duur | Wanneer |
-| --- | --- | --- | --- |
-| T1 | `ampersand check RAP4.adl` in de gepinde compiler | seconden | elke wijziging in `.adl`/`.ifc` |
-| T2 | compiler-testsuite van de aangeraakte corpora (`testing/Travis`) | minuten | elke compilerwijziging |
-| T3 | `docker compose build` van rap4 en daemon | minuten | Dockerfile/customizations |
-| T4 | Puppeteer-journeys tegen de lokale stack (login, script→Atlas, en straks atlas-edit→prototype) | minuten | vóór elke commit op een denklijn-branch |
-| T5 | metriek 1 en 2 over de corpora, met de uitslag als regel in `docs/metingen.yml` (append-only, `merge=union`) | minuten | elke lus-iteratie; vóór elke merge |
+| Trap | Wat                                                                                                          | Duur     | Wanneer                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------ | -------- | --------------------------------------- |
+| T1   | `ampersand check RAP4.adl` in de gepinde compiler                                                            | seconden | elke wijziging in `.adl`/`.ifc`         |
+| T2   | compiler-testsuite van de aangeraakte corpora (`testing/Travis`)                                             | minuten  | elke compilerwijziging                  |
+| T3   | `docker compose build` van rap4 en daemon                                                                    | minuten  | Dockerfile/customizations               |
+| T4   | Puppeteer-journeys tegen de lokale stack (login, script→Atlas, en straks atlas-edit→prototype)               | minuten  | vóór elke commit op een denklijn-branch |
+| T5   | metriek 1 en 2 over de corpora, met de uitslag als regel in `docs/metingen.yml` (append-only, `merge=union`) | minuten  | elke lus-iteratie; vóór elke merge      |
 
 Elke nieuwe toets faalt eerst één keer expres, met een foute verwachting, als bewijs dat hij falen kan. De Correctheidswachter controleert dat (§6).
 
@@ -146,12 +197,12 @@ De hoofdsessie bouwt en coördineert. Zij is eigenaar van `main` en van elke den
 
 Vier wachters draaien vóór elke merge naar `main` en bij elke nieuwe context, parallel, in de voorgrond, hoogstens vier tegelijk. Per run krijgt elke wachter mee: het project (RAP), de scope (alleen wat sinds de merge-base veranderde), het pad voor zijn bevindingenbestand (`docs/wachters/<datum>-<wachter>.md`), wat hij mag draaien (T1–T5), en de bevindingen die al bekend zijn. Hun uitkomst komt letterlijk in het merge-bericht. Elke run krijgt één regel in `~/.claude/team/Wachterlog.yml`.
 
-| Wachter | Wat hij voor deze klus bewaakt |
-| --- | --- |
+| Wachter             | Wat hij voor deze klus bewaakt                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Correctheidswachter | draait T1–T5 zelf; meet elke claim uit een commit-bericht na ("round-trip 92 %" moet in `metingen.yml` staan); laat elke nieuwe journey en elke nieuwe invariant één keer falen |
-| Registerwachter | legt `Ontwerpkeuzes.md`, `Requirements.xlsx` en `schemaDoc.xlsx` naast `RAP4.adl` en de journeys; elk gat wordt een work-item |
-| Documentwachter | leeswijzer, changelog, dit plan en het architectuurdocument; klantwoorden (Atlas, script, prototype, context) consequent; `stijlcheck.sh` |
-| Deploywachter | pins in Dockerfile, compose en k8s gelijk; de grendel; geen `:local`-images op een branch die naar `main` gaat; issues #389–#391 |
+| Registerwachter     | legt `Ontwerpkeuzes.md`, `Requirements.xlsx` en `schemaDoc.xlsx` naast `RAP4.adl` en de journeys; elk gat wordt een work-item                                                   |
+| Documentwachter     | leeswijzer, changelog, dit plan en het architectuurdocument; klantwoorden (Atlas, script, prototype, context) consequent; `stijlcheck.sh`                                       |
+| Deploywachter       | pins in Dockerfile, compose en k8s gelijk; de grendel; geen `:local`-images op een branch die naar `main` gaat; issues #389–#391                                                |
 
 RAP heeft geen Bewijzer nodig zolang RAP geen bewijsbestanden draagt. De Isabelle-bewijzen van het incremental-evaluation-onderzoek staan in de Ampersand-repo; daar geldt die rol.
 
@@ -211,14 +262,14 @@ De lus heeft drie verboden. Nooit pushen of uitrollen; nooit een corpus of een v
 
 Scripts die vóór of in denklijn 0 ontstaan, in `Testing/` tenzij anders vermeld:
 
-| Script | Doet | Vervangt handwerk van |
-| --- | --- | --- |
-| `run-all.sh [--tot T4] [--metric …]` | T1–T5 in volgorde, stopt bij de eerste rode trap, schrijft `metingen.yml`-regel; grendel op de compose-stack | de losse commando's uit `commit-plan.md` |
-| `meet-roundtrip.sh <corpus>` | metriek 1: compile → export → daemon `/import` → compile → vergelijk FSpec-JSON per element; rapporteert per script het eerste verschil | een mens die twee `.adl`-bestanden naast elkaar legt |
-| `meet-shouldfail.sh` | metriek 2: laadt elk shouldFail-script in een verse RAP, leest de schendingen via de API, vergelijkt met de compilerfout; toetst precisie op shouldSucceed | idem |
-| `wachters.sh <scope>` | start de vier wachters met rolbrief, scope en bekende bevindingen; wacht; voegt de wachterlog-regel toe | de coördinator die vier prompts typt |
-| `pre-commit` (git-hook in `.githooks/`) | T1 bij `.adl`/`.ifc`-wijziging; weigert een commit met `:local`-image op een branch die niet `spike/*` heet | de Deploywachter achteraf |
-| `docs/ontwerp/genereer.sh` | leest `schemaDoc.xlsx` → `Ontwerpkeuzes.md`, en controleert de terugleesroute | dubbele boekhouding |
+| Script                                  | Doet                                                                                                                                                       | Vervangt handwerk van                                |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `run-all.sh [--tot T4] [--metric …]`    | T1–T5 in volgorde, stopt bij de eerste rode trap, schrijft `metingen.yml`-regel; grendel op de compose-stack                                               | de losse commando's uit `commit-plan.md`             |
+| `meet-roundtrip.sh <corpus>`            | metriek 1: compile → export → daemon `/import` → compile → vergelijk FSpec-JSON per element; rapporteert per script het eerste verschil                    | een mens die twee `.adl`-bestanden naast elkaar legt |
+| `meet-shouldfail.sh`                    | metriek 2: laadt elk shouldFail-script in een verse RAP, leest de schendingen via de API, vergelijkt met de compilerfout; toetst precisie op shouldSucceed | idem                                                 |
+| `wachters.sh <scope>`                   | start de vier wachters met rolbrief, scope en bekende bevindingen; wacht; voegt de wachterlog-regel toe                                                    | de coördinator die vier prompts typt                 |
+| `pre-commit` (git-hook in `.githooks/`) | T1 bij `.adl`/`.ifc`-wijziging; weigert een commit met `:local`-image op een branch die niet `spike/*` heet                                                | de Deploywachter achteraf                            |
+| `docs/ontwerp/genereer.sh`              | leest `schemaDoc.xlsx` → `Ontwerpkeuzes.md`, en controleert de terugleesroute                                                                              | dubbele boekhouding                                  |
 
 Wat we niet automatiseren: het besluit een denklijn te mergen, de keuze van de volgende denklijn, en het antwoord op een blokkerende vraag. Dat blijft bij Stef en de hoofdsessie.
 
@@ -232,7 +283,7 @@ FormalAmpersand staat meerdere contexten per populatie toe; de compiler compilee
 
 ### OK-27 · Autoriteit ligt bij de populatie zodra een Atlas-edit is opgeslagen; de tekst is dan een gegenereerde view
 
-D24 zegt dat de autoriteit "op den duur kantelt". Dit plan maakt dat concreet per bewerkingsmoment: wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile; wie in de Atlas opslaat, maakt de populatie gezaghebbend en laat de daemon de tekst herschrijven. Beide schrijven naar dezelfde `ScriptVersion`; een wijziging in de ene vorm ontstaat als nieuwe versie. Alternatief was gelijktijdige tweerichtingssynchronisatie op tekstniveau (een lens die opmaak bewaart); dat is het onderwerp van literatuurvraag L1 en komt pas aan de orde als de eerste architecten klagen over verloren opmaak en commentaar.
+D24 zegt dat de autoriteit "op den duur kantelt". Dit plan maakt dat concreet per bewerkingsmoment: wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile; wie in de Atlas opslaat, maakt de populatie gezaghebbend en laat de daemon de tekst herschrijven. Beide schrijven naar dezelfde `ScriptVersion`; een wijziging in de ene vorm ontstaat als nieuwe versie. Deze keuze zegt wie er wint, niet hoe de herschreven tekst eruitziet. Dat tweede staat open als het opmaakvraagstuk van §12, en de uitkomst daarvan kan OK-27 vervangen.
 
 ### OK-28 · Compilerfouten komen als populatie de Atlas binnen, niet als tekst in een logvenster
 
@@ -267,6 +318,8 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 *Metriek:* metriek 1 over het corpus. *Guard:* T4. *Binnenlus:* ja — het bewerkbare oppervlak is `Atlas.ifc`, `AtlasImport.hs` (de 16 TODO's: ENFORCE, interfaces, taal en opmaak van MEANING/PURPOSE, `fatal` → `Guarded`) en de daemon.
 
 *Klaar als:* metriek 1 ≥ 95 % op het corpus zonder dat de gebruiker iets hoeft te doen behalve op "Herschrijf script" te drukken, en de resterende gevallen elk een issue hebben met het eerste verschil.
+
+*Te beslissen in deze denklijn:* het opmaakvraagstuk van §12, want hier wordt de tekst herschreven. De onveranderde rondgang hoort dan bij de klaar-voorwaarde.
 
 ### Denklijn 2 — Directe uitslag: Atlas-edit → compiler → terugkoppeling
 
@@ -308,12 +361,12 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 Stef vraagt literatuuronderzoek alleen waar wetenschappers de keuze aantoonbaar al hebben doordacht. Vier keuzes in dit plan voldoen daaraan. Het onderzoek loopt via de skill `literature-search` in `RAP/literature_search/`; de bevindingen komen als *Investigative Report* naast dit plan en als OK-overweging in het register.
 
-| # | Keuze in dit plan | Vraag aan de literatuur | Wat het beslist |
-| --- | --- | --- | --- |
-| L1 | OK-27: autoriteit per bewerkingsmoment, tekst als gegenereerde view | Hoe houden bidirectionele transformaties (lenzen, triple graph grammars, modelsynchronisatie in MDE) een tekstvorm en een gestructureerde vorm consistent, en welke eigenschappen (well-behavedness, opmaakbehoud) zijn haalbaar? | of OK-27 volstaat, of dat opmaakbehoud vanaf het begin een lens vraagt |
-| L2 | Denklijn 5: de Atlas als structurele editor | Wat is empirisch bekend over projectionele/structurele editors tegenover teksteditors (MPS-studies, hybride ontwerpen), en welke drempels ervaren gebruikers? | de eerste editor-vorm en de testmal van de gebruikersproef |
-| L3 | Denklijn 2 en 6: typecheck per fragment als service | Hoe doen incrementele en co-contextuele typecheckers en language servers fragmentcontrole met een bewaarde context? | de vorm van de daemon-twin (D5/D9) en de haalbaarheid van denklijn 6 |
-| L4 | Denklijn 4: compilerchecks als invarianten op het metamodel | Welke welgevormdheidseisen zijn als metamodelconstraint (OCL op metamodellen, graafconstraints) uitdrukbaar, en waar houdt dat op ten opzichte van een typesysteem? | de verwachte bovengrens van metriek 2 vóór de lus draait |
+| #   | Keuze in dit plan                                                   | Vraag aan de literatuur                                                                                                                                                                                                           | Wat het beslist                                                        |
+| --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| L1  | OK-27: autoriteit per bewerkingsmoment, tekst als gegenereerde view | Hoe houden bidirectionele transformaties (lenzen, triple graph grammars, modelsynchronisatie in MDE) een tekstvorm en een gestructureerde vorm consistent, en welke eigenschappen (well-behavedness, opmaakbehoud) zijn haalbaar? | of OK-27 volstaat, of dat opmaakbehoud vanaf het begin een lens vraagt |
+| L2  | Denklijn 5: de Atlas als structurele editor                         | Wat is empirisch bekend over projectionele/structurele editors tegenover teksteditors (MPS-studies, hybride ontwerpen), en welke drempels ervaren gebruikers?                                                                     | de eerste editor-vorm en de testmal van de gebruikersproef             |
+| L3  | Denklijn 2 en 6: typecheck per fragment als service                 | Hoe doen incrementele en co-contextuele typecheckers en language servers fragmentcontrole met een bewaarde context?                                                                                                               | de vorm van de daemon-twin (D5/D9) en de haalbaarheid van denklijn 6   |
+| L4  | Denklijn 4: compilerchecks als invarianten op het metamodel         | Welke welgevormdheidseisen zijn als metamodelconstraint (OCL op metamodellen, graafconstraints) uitdrukbaar, en waar houdt dat op ten opzichte van een typesysteem?                                                               | de verwachte bovengrens van metriek 2 vóór de lus draait               |
 
 Agent-gestuurde iteratielussen zijn jonger; die vraag (L5) is meegenomen omdat de zoektocht peer-reviewed empirisch werk opleverde.
 
@@ -327,13 +380,35 @@ Het onderzoek is gedaan op 7 september 2026: 54 publicaties met betrouwbaarheid 
 - **L4 geeft denklijn 4 zijn plafond vooraf.** Bestaan, uniciteit, sluiting en scope zijn als invariant uitdrukbaar (Paige 2007, Gogolla 2007); relatiealgebra heeft daarbij de transitieve sluiting die OCL mist (Mandel 1999). Het type van een samengestelde term en de vervulbaarheid van een regelset zijn dat niet (Cabot 2008). Het issue van denklijn 4 codeert elk shouldFail-script vooraf in deze klassen. Egyed (2006, 2011) laat zien dat live-controle per geraakte regel schaalt, onafhankelijk van modelgrootte.
 - **L5 ondersteunt §7 en scherpt haar aan.** Zonder extern signaal levert zelfcorrectie geen winst (Huang 2024, Olausson 2024); met testfeedback wel (Reflexion, Self-Debug). SWE-bench (2024) is het referentieontwerp: de *fail-to-pass*-tests zijn de metriek, de tests die al slaagden en groen moeten blijven zijn de guard. De lus is dichter bij een vaste pijplijn met validatiestap (Agentless 2024) dan bij een open agent, en de scripts van §8 zijn de begrensde interface die SWE-agent belangrijker vond dan de prompt.
 
-## 12. Kwetsbaarheden en wat ze wegneemt
+## 12. Kwetsbaarheden en open vraagstukken
 
 - **De daemon-branch bouwt niet op v5.9.7.** Dan kost denklijn 0 een rebase-dag; het work-item staat klaar. Zolang de daemon niet bouwt, is er geen terugweg, dus dit is de eerste stap.
 - **Simons formaat en het huidige RAP-metamodel lopen uiteen** (relatienamen sinds 2024 hernoemd). Metriek 1 maakt dat per element zichtbaar; de lus repareert het per element.
 - **De Atlas evalueert per opgeslagen wijziging alle invarianten**, en RAP's metamodel-populatie is groot. Het incremental-evaluation-onderzoek geeft de interventieladder; de metingen in `metingen.yml` laten zien wanneer die nodig is, met `transactions.editScopedDryRun` van prototype#445 als eerste trede.
-- **Twee bewerkers, één ScriptVersion.** Als iemand in de tekst typt terwijl de Atlas een nieuwe versie schrijft, wint de laatste. OK-27 maakt elke wijziging een nieuwe versie, zodat niets verloren gaat; een merge van twee versies is geen doel van dit plan.
 - **De lus optimaliseert de metriek, niet het doel.** Daarom staat de gebruikersproef in denklijn 3 en 5 en toetst §1 elk increment aan de leerdrempel-hypothese.
+
+### Open vraagstuk: twee schrijvers op één tekst, en de opmaak zit niet in de populatie
+
+Aan het Ampersand-script werken straks twee partijen tegelijk. De gebruiker typt in de editor, met muis en toetsenbord. De taaldienst herschrijft datzelfde script zodra er in de Atlas iets wordt opgeslagen. Dat zou geen bezwaar zijn als de herschreven tekst eruitzag zoals de gebruiker haar had achtergelaten. Dat kan zij niet: spaties, regelovergangen, de volgorde van de onderdelen en het commentaar zitten niet in de populatie. Wie in de Atlas één relatie toevoegt, krijgt een script terug waarin de opmaak overal verschoven is en het commentaar weg.
+
+Dit raakt meer gebruikers dan de samenloop van twee schrijvers. Twee mensen hinderen elkaar alleen wanneer zij werkelijk op hetzelfde moment schrijven. Verspringende opmaak treft iedereen, elke keer, ook wie de tekst alleen leest. De taaldienst hoort de opmaak van de gebruiker dus te respecteren.
+
+De oorzaak is aan te wijzen. De populatie draagt de betekenis van de specificatie en niets daarbuiten. Het parseren laat opmaak en commentaar vallen, en het hertalen verzint ze opnieuw. Positie-informatie bestaat voor een deel wel: de compiler houdt per element een `Origin` bij, en FormalAmpersand kent een relatie `origin` voor regels, purposes, interfaces en boxitems. Dat is een punt in een bestand en geen bereik, en voor concepten en relaties ontbreekt het.
+
+**De metrieken van §4 zien dit vraagstuk niet.** OK-29 vergelijkt gecompileerde specificaties en geen tekst, omdat witruimte en volgorde de betekenis niet raken. Een lus die op metriek 1 stuurt, kan de tekst dus onleesbaar maken zonder dat de meting daalt. Een maat die het wel ziet, is de onveranderde rondgang: een script dat de Atlas in en uit gaat zonder dat iemand iets wijzigt, komt er teken voor teken identiek uit. Die maat is mechanisch, en zij hoort bij dit vraagstuk te worden vastgesteld.
+
+Zes richtingen, met hun prijs:
+
+| # | Richting | Prijs |
+| --- | --- | --- |
+| 1 | De hele tekst opnieuw genereren, zoals OK-27 nu zegt | Geen werk, en het vraagstuk in volle omvang |
+| 2 | Bidirectioneel hertalen: de vorige tekst gaat mee als complement, alleen het gewijzigde wordt opnieuw gezet | Werk aan de hertaler in de compiler; de literatuur noemt dit reflective printing (L1) |
+| 3 | Per element een bereik in de bron bijhouden en de tekst plaatselijk vervangen | Begin- en eindpositie per element, dus parserwerk, en een tabel naast elke ScriptVersion |
+| 4 | De opmaak in de populatie opnemen | Opmaak wordt deel van de specificatie, waarmee twee scripts met dezelfde betekenis gaan verschillen |
+| 5 | Niet terugschrijven maar voorstellen: de Atlas toont de nieuwe tekst naast de oude en de gebruiker aanvaardt | Geen compilerwerk, maar het breekt de belofte dat de tekst meewijzigt |
+| 6 | Eén schrijver tegelijk: zolang de Atlas onopgeslagen wijzigingen heeft, is de editor alleen-lezen | Neemt de samenloop weg en de verspringende opmaak niet |
+
+Richting 2 en 3 zijn twee vormen van hetzelfde idee: het antwoord van de literatuur en de pragmatische uitvoering ervan. Richting 6 is goedkoop en kan meelopen zolang de rest nog niet af is. De keuze valt in denklijn 1, want daar wordt de tekst herschreven, en zij levert een ontwerpkeuze op die OK-27 vervangt of aanvult.
 
 ## 13. Wat nu
 
