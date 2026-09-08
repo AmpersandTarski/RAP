@@ -361,7 +361,7 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 1. V1 afhandelen: de 58 bestanden van 22 juni op een eigen branch.
 2. Pins naar v5.9.7 / v2.8.0 in `Dockerfile.v2` en compose (overnemen uit `RAP-incremental-evaluation`, daarna die worktree sluiten). T3 en T4 groen op de gepubliceerde images.
-3. `feature/ampersand-serve` rebasen op Ampersand-main v5.9.7; daemon-image bouwen; `/health` en `/check` container-getest. Als de rebase vastloopt, is dat het eerste work-item met een eigen issue.
+3. De branch met de taaldienst rebasen op de gepinde compilerversie, en de compiler splitsen in de twee diensten van OK-31. Dit is een verbouwing zonder nieuw gedrag, dus de guardrail is gelijkheid: dezelfde scripts uit het corpus leveren vóór en na de splitsing hetzelfde resultaat op. Daarbovenop draaien de eigen testsuite van de compiler en de journeys van RAP, en gaat het resultaat één keer door de uitrol heen. Loopt de rebase vast, dan is dat het eerste work-item met een eigen issue.
 4. Daemon in de lokale compose-stack; grendel in `run-all.sh`.
 5. De registers uit §5 aanmaken; D1–D25 als OK-1–OK-25; OK-26–OK-29 erbij.
 6. `run-all.sh` T1–T4; `meet-roundtrip.sh` en `meet-shouldfail.sh` met hun eerste meting op het huidige systeem. De verwachting is dat metriek 1 laag is (de export-interface bestaat nog niet op deze branch) en metriek 2 nul; dat is het ijkpunt.
@@ -409,15 +409,45 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 ### Denklijn 5 — De Atlas als editor voor architecten
 
-*Doel:* de Context-interfaces bewerkbaar (V4), als `TRANSACTIONAL INTERFACE` zodat een architect een samenhangende wijziging (relatie + MEANING + regel) in één keer opslaat en pas commit als de invarianten van denklijn 4 en de uitslag van denklijn 2 groen zijn. Simons validatie- en aanvulregels uit `Atlas.adl` (tijdelijke namen, ontbrekende TType) opnieuw beoordeeld en waar nodig overgenomen.
+*Doel:* de Context-interfaces bewerkbaar (V4), als `TRANSACTIONAL INTERFACE` zodat een architect een samenhangende wijziging in één keer opslaat en pas vastlegt als de invarianten van denklijn 4 en de uitslag van denklijn 2 groen zijn. Simons validatie- en aanvulregels uit `Atlas.adl` opnieuw beoordeeld en waar nodig overgenomen.
+
+#### Waarom niet één increment per element, en ook niet alles ineens
+
+De voor de hand liggende indeling is: maak de elementen van FormalAmpersand één voor één bewerkbaar, eerst het begrip, dan de relatie, dan de regel. Die indeling gaat uit van een aanname die niet klopt, namelijk dat die elementen ongeveer even zwaar zijn. Ze vallen in drie klassen die een orde van grootte schelen.
+
+De eerste klasse is proza. Een definitie, een MEANING, een purpose: de architect typt tekst in een veld, en er verandert niets aan de typering van iets anders. Zodra er één werkt, werken ze allemaal, want het is hetzelfde interfacepatroon en dezelfde weg terug naar de tekst.
+
+De tweede klasse zijn de declaraties met een signatuur. Een begrip met zijn representatie, een relatie met haar bron, doel en eigenschappen. Wie hier iets wijzigt, verandert waar andere elementen naar mogen verwijzen. Verzet het doel van een relatie, en elke term die haar bindt heeft een nieuwe signatuur nodig. Deze klasse vraagt de taaldienst in de lus, want RAP kan die afleiding niet zelf maken.
+
+De derde klasse zijn de termen, en daarmee de regels die ze dragen. Een term is een getypeerde boom, en die structureel bewerken is een ander probleem dan een veld invullen. Hier wordt het idee achter dit plan bewezen of onderuitgehaald, want een architect die geen regel kan uitdrukken, maakt geen specificatie.
+
+Daaruit volgt de maat voor de omvang van een increment. **Een increment is proportioneel zolang het werk erin groter is dan de ceremonie eromheen.** Die ceremonie is een branch, een worktree, een merge-gate met de wachters, een changelog-regel en de registers bijwerken. Kost een prozaveld bewerkbaar maken een uur, dan kosten tien van die increments meer aan omhaal dan aan werk.
+
+Alles ineens doen kost geen omhaal maar diagnose. Gaat een journey rood na een grote sprong, dan weet je niet welk deel het deed, terwijl aanwijzen waar het misging nu juist is wat een guardrail hoort te leveren.
+
+De uitweg is de meting los te knippen van de bouw. **Meet per element, bouw per klasse.** De round-trip-maat van denklijn 1 werkt al per elementsoort, dus je ziet per element wat sluit, ook als het werk per klasse is ingedeeld.
+
+#### De volgorde, en wat elk increment bewaakt
+
+De eerste stap is niet het makkelijkste element maar het element dat het meeste bewijst. Een relatie raakt in één keer alles: schrijfrechten op een boxitem, een wijziging met gevolgen voor de signatuur, en tekst die meeverandert. Een begrip met zijn definitie is eenvoudiger, maar het verlaat de prozaklasse nooit en bewijst dus minder.
+
+| # | Increment | Wat het bewijst | Guardrail |
+| --- | --- | --- | --- |
+| 5a | Eén relatie bewerkbaar, van begin tot eind | De hele keten sluit onder een bewerking: rechten, signatuur, tekst | Nieuwe journey die een relatie toevoegt, opslaat en teruglezen in de tekst; metriek 1 niet lager; geen schending op het geaccepteerde corpus |
+| 5b | De prozaklasse in één keer, op elk element dat haar draagt | Bewerken zonder gevolgen voor de typering werkt overal gelijk | Round-trip per elementsoort, inclusief taal en opmaak van MEANING en PURPOSE; de ratel op het aantal scripts dat sluit |
+| 5c | De declaratieklasse afmaken: representatie, eigenschappen, generalisaties | De taaldienst leidt na elke opgeslagen wijziging opnieuw af wat eruit volgt | Na elke opslag levert de taaldienst een geldige A-structuur, met een verse signatuur voor elke geraakte term |
+| 5d | Termen, en daarmee de regels | Een architect kan een regel uitdrukken zonder ADL te typen | Elke opgeslagen tussenstand is een geldige populatie met benoemde gaten; de term komt genormaliseerd gelijk terug |
+| 5e | Wat overblijft: interfaces, ENFORCE, idents | Het bewerkbare oppervlak dekt de taal | Pas nadat de import deze elementen kent; daarna dezelfde maten als hierboven |
+
+Vier increments dus voor het bewerkbare oppervlak, plus een vijfde die wacht op de import. Niet tien, en niet één.
 
 *Schrijfrechten:* annoteer elk boxitem dat opengaat, want de compiler geeft zonder annotatie alle rechten. Compileren met `--crud-defaults cRud` maakt kijken de standaard en zet die val om; de compiler noemt die schakelaar zelf tijdelijk, dus zij is een controle bovenop de annotaties en niet in plaats daarvan.
 
-*De onvoltooide toestand:* RAP's kopie van FormalAmpersand laat multipliciteiten los die het origineel wel stelt, `[UNI]` waar FormalAmpersand `[UNI,TOT]` heeft (D23), omdat de echte invarianten op gegronde data afvuren. Wie ze aanzet om terugkoppeling te krijgen, laat een architect die halverwege een relatie is struikelen over totaliteit. De literatuur wijst de uitweg: bij Hazelnut (Omar 2017, L2) is elke tussenstand een geldige populatie en zijn ontbrekende delen benoemde gaten. De vraag voor deze denklijn is dus hoe de onvoltooide specificatie in het model staat, niet of de invarianten aangaan.
+*De onvoltooide toestand:* RAP's kopie van FormalAmpersand laat multipliciteiten los die het origineel wel stelt, `[UNI]` waar FormalAmpersand `[UNI,TOT]` heeft (D23), omdat de echte invarianten op gegronde data afvuren. Wie ze aanzet om terugkoppeling te krijgen, laat een architect die halverwege een relatie is struikelen over totaliteit. De literatuur wijst de uitweg: bij Hazelnut (Omar 2017, L2) is elke tussenstand een geldige populatie en zijn ontbrekende delen benoemde gaten. De vraag voor deze denklijn is dus hoe de onvoltooide specificatie in het model staat, niet of de invarianten aangaan. Increment 5d loopt daar als eerste tegenaan.
 
 *Metriek:* geen lus; gebruikersproef met twee architecten zonder ADL-kennis, testmal per taak (A-22). *Guard:* T4, metriek 1 en 2 niet lager.
 
-*Klaar als:* een architect zonder ADL-kennis in de proef een specificatie met vijf concepten, vier relaties en twee regels maakt en het prototype opent, en zijn opmerkingen als issues staan.
+*Klaar als:* een architect zonder ADL-kennis in de proef een specificatie met vijf begrippen, vier relaties en twee regels maakt en het prototype opent, en zijn opmerkingen als issues staan.
 
 ### Denklijn 6 — Fragmenten vertalen en uitrollen
 
