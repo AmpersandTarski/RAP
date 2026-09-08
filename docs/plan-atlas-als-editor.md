@@ -92,7 +92,9 @@ RAP is één toepassing. Wat op `main` staat en draait, ís RAP. Er wordt geen o
 
 Vandaag bouwt die toepassing op prototype-framework v1.18.1, met een eigen scripteditor in AngularJS. Het werk in dit plan bouwt op framework v2 met de generieke Angular-frontend, uit een tweede bouwbestand dat voorlopig alleen op de eigen machine draait. Dat tweede bestand is een tussenstation: zodra v2 naar `main` gaat, neemt het de plaats in van het huidige.
 
-Aan die overgang hangt een prijs die het plan moet inplannen. De eigen AngularJS-schermen dragen niet over naar v2, dus vanaf het moment dat v2 op `main` landt, heeft RAP geen scripteditor meer tot Monaco die plaats inneemt (beslissingen D18 en D19). Tot die merge wacht een wijziging die alleen op v2 betekenis heeft op de branch. Het verbergen van lege tabbladen is er zo een: de eigenschap die dat regelt, leeft in de templates van v2.
+De overgang laat geen gat achter waar de gebruiker last van heeft. De eigen AngularJS-schermen dragen niet over naar v2, maar de scripteditor komt daarvoor in de plaats zonder dat RAP er iets voor hoeft te bouwen: `ScriptContent` is een univalente HUGEALPHANUMERIC, en het framework rendert die met Monaco, met regelnummers en een aanknopingspunt voor aanklikbare meldingen. Wat het architectuurdocument onder D19 nog als werk opvoert, levert het framework dus al. Tot de merge wacht alleen een wijziging die pas op v2 betekenis krijgt. Het verbergen van lege tabbladen is er zo een: de eigenschap die dat regelt, leeft in de templates van v2.
+
+Dat past bij de regel waaronder dit hele plan werkt. Elke merge naar `main` levert een RAP op die het doet, dus geen enkele stap laat de gebruiker met minder achter dan hij had. De denklijnen zijn de kleine stappen daarheen, en het werk is af zodra `main` het plan volledig draagt.
 
 ### De versies van de gereedschappen lopen uiteen
 
@@ -278,7 +280,7 @@ flowchart TB
     direction LR
     issue["GitHub-issue<br/>doel, metriek, guard,<br/>klaar-criterium"] --> branch["branch + worktree<br/>eerste commit draagt<br/>de merge-gate"]
     branch --> binnen
-    binnen --> gate["merge-gate:<br/>T1–T5 groen,<br/>vier wachters"]
+    binnen --> gate["merge-gate:<br/>RAP doet het,<br/>T1–T5 groen,<br/>vier wachters"]
     gate --> merge["merge --no-ff<br/>changelog-regel<br/>registers mee"]
   end
   subgraph binnen["Binnenlus — één rondgang per wijziging (minuten)"]
