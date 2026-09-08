@@ -126,11 +126,11 @@ schrijven naar hetzelfde script, en elke wijziging komt als gebeurtenis in de lo
 *Impact in productie:* een bewerking in de Atlas leidt tot een nieuwe tekst zonder dat de
 gebruiker daarvoor iets hoeft te doen.
 
-**De tekst wordt bijgewerkt met een driewegsamenvoeging, met de vorige generatie als grondslag.**
+**Het script draagt naast de tekst van de gebruiker de laatst voortgebrachte tekst, en die dient als grondslag bij een samenvoeging.**
 *OK-33 · geldig · 2026-09-08 · herkomst: vraagstuk 1 in het plan, literatuurvraag L1*
 
-Bij elk script bewaart RAP naast de tekst van de gebruiker ook de tekst zoals de taaldienst
-haar de vorige keer voortbracht. Wijzigt de populatie, dan voegt RAP drie versies samen: de
+Bij elk script staat naast de tekst van de gebruiker ook de tekst zoals de taaldienst haar de
+vorige keer voortbracht. Wijzigt de populatie, dan zijn er drie versies om samen te voegen: de
 bewaarde generatie als grondslag, de nieuwe generatie als de ene tak, en de tekst van de
 gebruiker als de andere. Wat in beide takken gelijk bleef, houdt de vorm die de gebruiker
 eraan gaf. Bij een botsing blijft de tekst van de gebruiker staan en verschijnt een melding.
@@ -155,11 +155,11 @@ voortgebrachte versie.
 *Impact in productie:* de samenvoeging draait in RAP en niet in de compiler, en een botsing
 levert een melding op in plaats van verlies.
 
-**De wijzigingen worden als gebeurtenissen in RAP's eigen database bewaard.**
+**In RAP's eigen database staat van elke opgeslagen bewerking een gebeurtenis.**
 *OK-34 · geldig · 2026-09-08 · herkomst: vraagstuk 2 in het plan, besluit van Stef over ScriptVersion*
 
-Elke opgeslagen bewerking laat een gebeurtenis achter in de populatie van RAP: welke paren
-erbij kwamen, welke verdwenen, in welk script, door wie en wanneer. Ongedaan maken is het
+Bij elke opgeslagen bewerking hoort een gebeurtenis in de populatie van RAP: welke paren erbij
+kwamen, welke verdwenen, in welk script, door wie en wanneer. Ongedaan maken is het
 omkeren van de laatste gebeurtenis.
 
 *Overwegingen:*
@@ -223,3 +223,14 @@ genormaliseerde termen.
 *Impact op de specificatie:* geen; dit is een keuze over meten.
 
 *Impact in productie:* geen; de maat draait in het harnas en niet in het draaiende systeem.
+
+## Nog te besluiten
+
+**Welke commando's krijgt een compiler die delen vertaalt?**
+*open · 2026-09-08 · herkomst: vraagstuk 3 in het plan, vraag V2 van Stef*
+
+De compiler kent één maat: geef hem een script en hij levert een prototype, een document of
+een populatie. Zodra hij losse termen, losse interfaces en losse patterns vertaalt, past die
+maat niet meer. Vier assen bepalen het antwoord: de eenheid van vertaling, de herkomst van de
+context bij een deel, wat een deelvertaling oplevert, en of de commandoregel de eerste vorm
+blijft of een schil om de dienst wordt. Het vraagstuk hoort bij denklijn 6 en raakt denklijn 2.
