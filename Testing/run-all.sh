@@ -53,9 +53,10 @@ t0() {
 }
 
 # --- T1: bouwt het model met de gepinde compiler? ---------------------------
-# Met opzet niet `ampersand check`: dat commando laadt PrototypeContext niet,
-# terwijl RAP's brug naar de framework-rollen daarnaar verwijst. Het bouwcommando
-# met dezelfde vlaggen als de Dockerfile is de toets die telt.
+# Niet `ampersand check` zonder recept: dat laadt PrototypeContext niet, terwijl
+# RAP's brug naar de framework-rollen daarnaar verwijst. Met --build-recipe
+# Prototype slaagt check wel. Hier draait het bouwcommando met dezelfde vlaggen
+# als de Dockerfile, omdat dat ook de generatie zelf beproeft.
 t1() {
   kop "T1  ampersand proto met de gepinde compiler"
   command -v docker >/dev/null || { echo "docker ontbreekt, T1 overgeslagen"; return 0; }

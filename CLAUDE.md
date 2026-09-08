@@ -31,11 +31,12 @@ terug te draaien is. Committen op een branch mag zonder te vragen.
 `RAP4/Dockerfile.v2` is een tussenstation. Zodra v2 naar `main` gaat, neemt het de plaats
 in van `RAP4/Dockerfile`.
 
-## Het model bouwen: niet met `check`
+## Het model bouwen
 
-Gebruik **niet** `ampersand check`. Dat commando laadt PrototypeContext niet, terwijl
-`src/PrototypeContextBridge.adl` naar `PrototypeContext.sessionActiveRoles` verwijst, dus
-`check` meldt een ontbrekende relatie op een model dat prima bouwt. De toets die telt, is
+`ampersand check` werkt alleen mét het recept. Zonder recept laadt het commando
+PrototypeContext niet, terwijl `src/PrototypeContextBridge.adl` daarnaar verwijst, en dan
+meldt het vijf ontbrekende relaties op een model dat prima bouwt. Met
+`check --build-recipe Prototype RAP4.adl` slaagt het wel. De toets die het harnas draait, is
 het bouwcommando met dezelfde vlaggen als de Dockerfile:
 
 ```
