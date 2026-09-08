@@ -2,9 +2,22 @@ resources:
   - database
   - phpmyadmin.yaml
   - elevated-rights-service-account.yaml
-  - administration-configmap.yaml
   - rap-service.yaml
   - rap-deployment.yaml
   - rap-ingress.yaml
   - user-prototype-deployment.yaml
   - user-prototype-cleanup.yaml
+# administration-configmap is generated so the invariant, non-secret config in
+# rap.env is shared verbatim with Docker Compose (single source of truth).
+# Per-environment toggles that are NOT invariant stay here as literals.
+configMapGenerator:
+  - name: administration-configmap
+    envs:
+      - rap.env
+    literals:
+      - DISABLE_DB_INSTALL=false
+      - AMPERSAND_PRODUCTION_MODE=false
+generatorOptions:
+  # Keep a stable name (no hash suffix) so envFrom references resolve, matching
+  # the existing secretGenerator convention in this repo.
+  disableNameSuffixHash: true
