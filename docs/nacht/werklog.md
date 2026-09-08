@@ -1,0 +1,120 @@
+# Werklogboek nacht van 8 op 9 september 2026
+
+Stef gaf de opdracht het plan zo goed mogelijk uit te voeren, zelf keuzes te maken,
+en 's ochtends alles te laten zien. Dit logboek houdt bij wat er gebeurde, in welke
+volgorde, en waarom. Elke regel is na te lopen in git.
+
+## Randvoorwaarden die ik mezelf oplegde
+
+- Nooit pushen naar `main`; die is deploy-gekoppeld (staging en productie).
+- Elke commit laat een werkende RAP achter.
+- Werk per denklijn op een eigen branch in een eigen worktree.
+- Geen bewering zonder eigen waarneming.
+
+## Volgorde
+
+1. De vier onbekenden uitzoeken die het plan blokkeren.
+2. De twee vraagstukken beslissen die denklijn 1 blokkeren, met de redenering vastgelegd.
+3. Denklijn 0 uitvoeren: guardrails, registers, pins, nulmeting.
+4. Zo ver komen als verantwoord is in denklijn 1.
+5. Wachters draaien en het geheel opleveren.
+
+## Verloop
+
+### 23:45 — De taaldienst bouwt en draait op de actuele hoofdlijn
+
+Dit was de grootste onbekende van denklijn 0. De branch `feature/ampersand-serve` liep
+166 commits achter, maar had zelf maar twee commits. Overzetten bleek daarom beter dan
+rebasen: een nieuwe branch `daemon-split` vanaf de hoofdlijn, met beide commits erop.
+
+Eén conflict, in `ampersand.cabal`, over een lijst databestanden die de hoofdlijn anders
+heeft opgezet. Opgelost door de opzet van de hoofdlijn te houden en alleen de module en
+de drie afhankelijkheden van de dienst over te nemen.
+
+De bouw slaagde. Daarna zelf gedraaid, op poort 8099:
+
+| Endpoint | Uitkomst |
+| --- | --- |
+| `/health` | `{"status":"ok"}` |
+| `/check` op een klein script | `{"diagnostics":[],"ok":true}` |
+| `/import` op een lege populatie | `{"adl":"CONTEXT Try ... ENDCONTEXT","ok":true}` |
+| `/translate` van de term `r;r~` in context | `{"diagnostics":[],"ok":true,"term":"r;r~"}` |
+
+Daarmee is stap 3 van denklijn 0 gehaald en is de aanname over de gepinde versie bevestigd.
+
+### 23:55 — De heenweg werkt als dienst
+
+Voor OK-30 miste er een endpoint: een script erin, de populatie eruit. Dat heb ik
+toegevoegd aan de taaldienst als `POST /population`. De implementatie zet per verzoek
+het wortelbestand op een tijdelijk script en het recept op Grind, en hergebruikt
+`createFspec` en `populationToJSON`. Er is dus geen tweede plek waar de omzetting
+gedefinieerd staat.
+
+De guardrail die bij een verhuizing hoort, is gelijkheid. Op hetzelfde script levert het
+endpoint een antwoord dat teken voor teken gelijk is aan wat het commando in een bestand
+schrijft. Gemeten met `diff`, en dat gaf geen enkel verschil.
+
+Twee waarnemingen die ik erbij noteer.
+
+Het endpoint neemt één script aan, en een script met `INCLUDE` werkt daarom niet. Voor
+de scripts van gebruikers is dat goed, want die typen één bestand in de editor. Voor
+RAP's eigen model, dat uit meerdere bestanden bestaat, is het te weinig. Wie later RAP
+zijn eigen model wil laten lezen, heeft een variant nodig die een map aanneemt.
+
+Een script van zevenhonderd regels levert een populatie van 1,3 MB op en kost ongeveer
+zeven seconden. Dat is geen probleem voor een knop, maar het is te traag voor iets dat
+bij elke opgeslagen wijziging draait. Daarmee komt het onderzoek naar incrementeel
+evalueren eerder in beeld dan het plan aannam.
+
+### 00:15 — Het harnas en de grendels staan, en één meting verraste
+
+`Testing/run-all.sh` draait de trappen in oplopende zwaarte, `.githooks/pre-commit`
+draait de goedkoopste twee op wat de commit raakt, en `.github/workflows/journeys.yml`
+laat de uitrol op de journeys wachten. Gemeten: T0 groen op alle 34 overlays, T1 groen.
+
+Twee dingen moest het harnas zelf oplossen. Een verse worktree draagt de gitignorede
+`.env.secrets` niet, dus T0 leent de voorbeeldbestanden en ruimt ze weer op. En T1 draait
+het bouwcommando en niet `ampersand check`, om de reden die al in het plan staat.
+
+De verrassing zit in waar dit werk staat. **Het model van `main` bouwt niet met de gepinde
+compiler.** `RELATION pf_ifcRoles` struikelt over het liggende streepje in de naam. Op de
+v2-lijn bestaat die naam niet meer, en daar is T1 groen. Een commit-grendel op `main` zou
+dus elke commit blokkeren. Daarom staat deze branch op de v2-lijn.
+
+Dat is geen bezwaar voor de richting van het plan, want de v2-lijn wordt `main`. Het is wel
+een feit dat in het plan hoorde: de weg naar de gepinde compiler loopt via de v2-merge en
+niet los daarvan.
+
+### 00:40 — De registers aangelegd
+
+RAP had geen projectinstructies, geen changelog en geen ontwerpkeuzenregister. Alle drie
+staan er nu, op branch `guardrails-v2`.
+
+De projectinstructies leggen vast wat alleen hier geldt en wat ik vannacht ben tegengekomen:
+dat `main` uitrolt en een push dus toestemming vraagt, waar de toolchain gepind staat, hoe je
+het model bouwt en waarom niet met `check`, dat de schrijfrechten standaard dicht staan, welke
+trappen het harnas heeft, en welke grendel op de stack zit.
+
+Het ontwerpkeuzenregister draagt de negen keuzes van dit plan in de vaste mal. De oudere
+beslissingen D1 tot en met D25 blijven voorlopig in het architectuurdocument, omdat overzetten
+vorm toevoegt en geen kennis. Bij het overzetten hoort wel een controle tegen de code, want
+die tabel bleek op twee punten achter te lopen.
+
+### 00:50 — Twee vraagstukken beslist
+
+Stef had gezegd zelf te kiezen, dus heb ik de twee vraagstukken beslist die denklijn 1
+blokkeerden.
+
+Voor de opmaak is het geen van de zes richtingen geworden die in het plan stonden, maar een
+zevende die de zichtbare eigenschap van de beste bereikt zonder compilerwerk. RAP bewaart naast
+de tekst van de gebruiker de tekst zoals de taaldienst haar de vorige keer voortbracht, en voegt
+bij een wijziging drie versies samen met die bewaarde generatie als grondslag. Wijzigt er niets
+aan de populatie, dan is de nieuwe generatie gelijk aan de grondslag en komt de tekst van de
+gebruiker er teken voor teken onveranderd uit. Dat is precies de maat die het vraagstuk vroeg.
+
+Voor de wijzigingslog is het RAP's eigen database geworden, met de bewerking op de populatie als
+korrel. Zo komt er geen onderdeel bij, kunnen de invarianten over de log spreken, en valt de
+korrel samen met de delta die het onderzoek naar incrementeel evalueren al gebruikt.
+
+Beide staan als OK-33 en OK-34 in het register, met de afgewezen alternatieven en de reden.
+

@@ -98,7 +98,7 @@ Dat past bij de regel waaronder dit hele plan werkt. Elke merge naar `main` leve
 
 ### De versies van de gereedschappen lopen uiteen
 
-Het bouwbestand voor v2 wijst naar images die in juni lokaal zijn gebouwd, met compiler v5.6.0 en framework v2.1.0. Een tweede werkbank wijst naar de gepubliceerde v5.9.7 en v2.6.0. De hoofdlijn van de compiler staat op v5.9.7 en die van het framework op v2.8.0. De branch met de taaldienst is gebaseerd op v5.6.0 en loopt honderdvijfenvijftig commits achter; of zij op v5.9.7 bouwt, is niet vastgesteld.
+Het bouwbestand voor v2 wijst naar images die in juni lokaal zijn gebouwd, met compiler v5.6.0 en framework v2.1.0. Een tweede werkbank wijst naar de gepubliceerde v5.9.7 en v2.6.0. De hoofdlijn van de compiler staat op v5.9.7 en die van het framework op v2.8.0. De branch met de taaldienst liep ver achter, maar had zelf maar twee commits. Die staan sinds 9 september op de actuele hoofdlijn, en de dienst bouwt en draait daar; §2 van het werklogboek beschrijft de proef.
 
 Dat betekent werk vooraf. Zolang die versies uiteenlopen, zegt een meting weinig, want zij meet dan mede het verschil tussen de gereedschappen. Denklijn 0 pint ze daarom op één paar en stelt vast of de taaldienst op die versie bouwt.
 
@@ -131,7 +131,7 @@ De alinea's hierboven noemen de dingen bij hun rol. Wie ze wil openen, vindt ze 
 | Wat | Waar |
 | --- | --- |
 | De eerste journey als geautomatiseerde test | `Testing/Puppeteer/journeys/` in deze repository |
-| De taaldienst | Ampersand-branch `feature/ampersand-serve`, met `/health`, `/check`, `/translate`, `/fspec` en `/import` |
+| De taaldienst | Ampersand-branch `daemon-split`, met `/health`, `/check`, `/translate`, `/fspec`, `/import` en `/population` |
 | Simons exportinterface | RAP-branch `origin/simon/atlas-population-export`, merge-base februari 2024, 29 commits vóór en 88 achter |
 | De importkant van de compiler | `src/Ampersand/Input/AtlasImport.hs` op de hoofdlijn |
 | De aanroep vanuit RAP | `DaemonAtlasImport` in `RAP4/customizations/bootstrap/files/ExecEngineFunctions.php` |
@@ -367,6 +367,26 @@ De taaldienst parseert, typecheckt en hertaalt, en houdt de twin per script in g
 
 Wat over de lijn gaat is altijd de A-structuur. FormalAmpersand weerspiegelt die, met kleine verschillen: het model kent bijvoorbeeld nog een concept `Epsilon` dat de compiler sinds januari 2026 niet meer heeft. Die verschillen worden aan de kant van de diensten opgelost, zodat de PHP-laag van RAP een lader blijft en niets van de A-structuur hoeft te weten. Alternatief was het gladstrijken aan de RAP-kant; dan verhuist kennis van de compilerstructuur naar PHP en loopt zij bij elke compilerwijziging achter.
 
+### OK-33 · De tekst wordt bijgewerkt met een driewegsamenvoeging, met de vorige generatie als grondslag
+
+Bij elk script bewaart RAP naast de tekst van de gebruiker ook de tekst zoals de taaldienst haar de vorige keer voortbracht. Wijzigt de populatie, dan brengt de taaldienst een nieuwe tekst voort en voegt RAP drie versies samen: de bewaarde generatie als grondslag, de nieuwe generatie als de ene tak, en de tekst van de gebruiker als de andere. Wat in beide takken gelijk bleef, houdt de vorm die de gebruiker eraan gaf, met zijn witruimte en zijn commentaar. Alleen de elementen die in de Atlas wijzigden, komen uit de nieuwe generatie. Botsen beide takken op hetzelfde element, dan blijft de tekst van de gebruiker staan en verschijnt de botsing als melding.
+
+Deze keuze haalt de round-trip-maat van §12 binnen zonder een regel compilercode: wijzigt er niets aan de populatie, dan is de nieuwe generatie gelijk aan de grondslag, en levert de samenvoeging de tekst van de gebruiker teken voor teken onveranderd terug.
+
+Afgewogen tegen de vijf richtingen die §12 opsomt. De hele tekst opnieuw voortbrengen laat het vraagstuk staan. Opmaak in de populatie opnemen maakt haar deel van de specificatie, waarmee twee scripts met dezelfde betekenis gaan verschillen. Voorstellen in plaats van terugschrijven breekt de belofte dat de tekst meewijzigt. Bereiken per element bijhouden vraagt begin- en eindposities en dus parserwerk, terwijl de compiler vandaag alleen een punt per element kent. Bidirectioneel hertalen is het antwoord van de literatuur en blijft de opvolger; deze keuze bereikt de zichtbare eigenschap ervan met een samenvoeging die elk besturingssysteem al kan. Blijkt uit de gebruikersproef dat de botsingen hinderen, dan is *reflective printing* (Zhu 2016, L1) de volgende stap, en de bewaarde generatie is dan al het complement dat een symmetrische lens vraagt.
+
+*Gevolg voor de specificatie:* het script draagt naast zijn inhoud een tweede tekst, de laatst voortgebrachte. *Gevolg in productie:* de samenvoeging draait in RAP en niet in de compiler, en een botsing levert een melding op in plaats van verlies.
+
+### OK-34 · De wijzigingen worden als gebeurtenissen in RAP's eigen database bewaard
+
+Elke opgeslagen bewerking laat een gebeurtenis achter in de populatie van RAP: welke paren erbij kwamen, welke verdwenen, in welk script, door wie en wanneer. De tekst zelf staat niet in de log; wie een oudere toestand wil zien, speelt de gebeurtenissen terug. Ongedaan maken is daarmee het omkeren van de laatste gebeurtenis.
+
+De log leeft in RAP's eigen database en niet in een aparte voorziening. Daardoor komt er geen onderdeel bij dat gestart, bewaakt en geveiligd moet worden, en kunnen de invarianten van RAP over de log spreken, wat bij een broker of bij git niet kan. De korrel is de bewerking op de populatie en niet het bestand, omdat een gebruiker in bewerkingen denkt en niet in versies, en omdat dezelfde delta al gebruikt wordt door het onderzoek naar incrementeel evalueren. Eén mechanisme dient zo twee doelen.
+
+Afgewogen tegen de alternatieven. Een lichtgewicht broker lost bewaren en opschonen op, maar zet de log buiten het model. Git levert ordening en terugdraaien gratis, maar maakt de tekst weer leidend en haalt daarmee het opmaakvraagstuk binnen. Momentopnamen met verschillen ertussen zijn wat we juist achter ons laten. Blijkt de database te klein te schieten, dan verhuist de opslag zonder dat de vorm van een gebeurtenis verandert.
+
+*Gevolg voor de specificatie:* een concept voor de gebeurtenis met relaties naar het script, de gebruiker en het tijdstip, plus de toegevoegde en verwijderde paren. *Gevolg in productie:* de opslag groeit met het aantal bewerkingen en niet met de omvang van het model, en het opschonen is een eigen besluit zodra de eerste metingen er zijn.
+
 ## 10. De denklijnen, in volgorde
 
 Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, met metriek, guard en klaar-criterium. De volgorde is gekozen zodat elke denklijn de vorige gebruikt en het doel uit §1 na denklijn 3 al zichtbaar is.
@@ -384,6 +404,8 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 7. Vier wachters draaien als nulmeting van de nieuwe context; hun bevindingen worden issues.
 
 *Klaar als:* T1–T4 groen op de gepubliceerde images, beide metrieken hebben een regel in `metingen.yml`, de registers bestaan, en `docs/README.md` wijst ernaar.
+
+*Stand op 9 september:* stap 3 is gehaald, de registers bestaan, en het harnas draait met T0 en T1 groen. Wat nog open staat, is de heenweg in RAP zelf laten lopen via de dienst, en de metingen voor beide metrieken.
 
 ### Denklijn 1 — De terugweg: Atlas-populatie → `.adl`
 
@@ -521,7 +543,7 @@ Zes richtingen, met hun prijs:
 | 5   | Niet terugschrijven maar voorstellen: de Atlas toont de nieuwe tekst naast de oude en de gebruiker aanvaardt | Geen compilerwerk, maar het breekt de belofte dat de tekst meewijzigt                               |
 | 6   | Eén schrijver tegelijk: zolang de Atlas onopgeslagen wijzigingen heeft, is de editor alleen-lezen            | Neemt de samenloop weg en de verspringende opmaak niet                                              |
 
-Richting 2 en 3 zijn twee vormen van hetzelfde idee: het antwoord van de literatuur en de pragmatische uitvoering ervan. Richting 6 is goedkoop en kan meelopen zolang de rest nog niet af is. De keuze valt in denklijn 1, want daar wordt de tekst herschreven, en zij levert een ontwerpkeuze op die OK-27 vervangt of aanvult.
+**Beslist op 8 september 2026, zie OK-33.** Geen van deze zes is het geworden. De gekozen weg bereikt de zichtbare eigenschap van richting 2 met een driewegsamenvoeging: de vorige generatie dient als grondslag, zodat onaangeroerde tekst haar vorm houdt zonder dat de compiler bidirectioneel hoeft te hertalen. Richting 2 blijft de opvolger als de gebruikersproef laat zien dat de botsingen hinderen.
 
 ### Open vraagstuk: waarin bewaren we de stroom van wijzigingen?
 
@@ -540,6 +562,8 @@ De vraag is waarin die log leeft.
 | 5   | Momentopnamen met de verschillen ertussen                                                                 | Het beslag blijft begrensd en elk punt blijft herleidbaar, tegen de prijs van twee vormen naast elkaar                                                       |
 
 Wat de keuze bepaalt: of een invariant de log kan lezen, op welke korrel ongedaan maken werkt voor de gebruiker, waarmee de opslag groeit, hoeveel bewegende delen erbij komen, en of één log beide bewerkroutes voedt.
+
+**Beslist op 8 september 2026, zie OK-34.** Het is richting 1 met de korrel van richting 4 geworden: de gebeurtenissen leven in RAP's eigen database en beschrijven bewerkingen op de populatie.
 
 Dit vraagstuk hangt aan het vorige. Een lens die opmaak bewaart, heeft de vorige tekst nodig als complement, en die vorige tekst komt straks uit deze log. Beide horen daarom beslist te zijn vóór denklijn 1 de terugweg bouwt. Het onderzoek krijgt een eigen issue met het stramien van vijf comments (globaal CLAUDE.md §5).
 
