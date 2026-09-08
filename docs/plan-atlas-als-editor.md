@@ -95,7 +95,7 @@ Ampersand#1687 (gesloten) en #1690/#1692 onderzochten met RAP als proefvoertuig 
 
 ### Wat in de weg ligt, ongevraagd
 
-- **`main` kent `ScriptVersion` niet meer.** Commit `db27bd6` op `main` (25 juni 2026, "drop script-version history, keep only the latest script") haalt de versiegeschiedenis uit `Scripts.adl` en `RAP4.adl` en hernoemt `CompileToNewVersion` naar `CompileScript`; `main` staat daarmee twee commits vóór op deze branch. Dit plan bouwt op `ScriptVersion` (A4, OK-26 t/m OK-29, de verversregel van de twin). Dat vraagt één besluit van Stef (vraag V5) vóór denklijn 1 begint.
+- **De versiegeschiedenis van scripts is verwijderd.** Commit `db27bd6` op `main` (25 juni 2026) haalt `ScriptVersion` uit `Scripts.adl` en `RAP4.adl` en hernoemt `CompileToNewVersion` naar `CompileScript`; `main` staat daarmee twee commits vóór op deze branch. Dat was opruimwerk: ongebruikte code eruit en minder beslag op de database. De wens die eronder ligt, een log waarop ongedaan maken kan steunen, staat als vraagstuk in §12.
 - In de RAP-working-tree staan ruim vijftig gewijzigde en enkele ongetrackte bestanden, gedateerd 22 juni 2026: een hernoeming student → user (RAP4USER, k8s-manifests, SpecFlow, Gatling-fixtures) en een opschoning van de Kubernetes-overlays. Ze horen niet bij deze klus en staan al elf weken los; vóór de eerste commit van denklijn 0 gaan ze op een eigen branch of worden ze verworpen (vraag V1). Ook `docs/solution-architecture/` (het generatorrapport van 15 juni) en `docs/Gmail - Vraag thesis.pdf` staan ongetrackt.
 - RAP heeft nog geen `CLAUDE.md`, `Ontwerpkeuzes.md`, `Requirements.xlsx` of changelog; die komen er in denklijn 0. De beslissingen D1–D25 staan als tabel in het architectuurdocument, buiten de vijfdelige mal van §10 van het globale CLAUDE.md.
 - Simons branch laat zich niet mergen; het handoff-document adviseert het idee opnieuw te landen, niet te rebasen. Dit plan volgt dat advies.
@@ -112,15 +112,14 @@ Het werk kan onder de eerste vijf aannames beginnen; de vragen erna blokkeren de
 | A1  | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` wordt pas na akkoord gepusht, omdat `main` een uitrol kan raken (geen verklaring in een project-CLAUDE.md, dus de veilige aanname). | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject").                                                                             |
 | A2  | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie.                                                                                            | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins.                                                                   |
 | A3  | Het **canonieke JSON-formaat** voor de terugweg is Simons gestructureerde `Atlas population`-formaat, omdat `AtlasImport.hs` en daemon-`/import` dat al lezen. Het platte meatgrinder-formaat `{atoms,links}` blijft de heenweg.                                                                | Kiest Stef voor één formaat in beide richtingen, dan vervalt de export-interface en groeit de import met een tweede lezer. Dat verplaatst denklijn 1 naar de compiler. |
-| A4  | De **context** van een specificatie is één `ScriptVersion` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                                        |
+| A4  | De **context** van een specificatie is één `Script` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                                        |
 | A5  | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                   | —                                                                                                                                                                      |
 
 Vragen die een denklijn blokkeren:
 
 - V1, blokkeert de eerste commit van denklijn 0: mogen de 58 ongecommitte bestanden van 22 juni op een eigen branch `rename-student-user` en daar wachten, of wil Stef ze zelf beoordelen?
 - V2 blokkeert denklijn 1. Herstellen we `atlas-import` als eigen compilercommando, of roept RAP `ampersand export in.json --output uit.adl` aan? Het handoff-document adviseert het commando; de daemon-route `/import` maakt het commando overbodig zolang RAP via de daemon werkt. Mijn voorstel is de daemon-route, zonder eigen commando.
-- V3, raakt de loop: draait Stef de autoresearch-plugin zelf in een terminal-CLI, of speelt Claude de lus na vanuit de VSCode-extensie? De plugin is daar niet aanroepbaar (globaal CLAUDE.md §9). Het plan werkt in beide gevallen; alleen de hooks van de plugin (o.a. `dangerous-cmd-block`) ontbreken bij nasplelen.
-- V5, blokkeert denklijn 1: keert de versiegeschiedenis van scripts terug (dan draait de merge naar `main` commit `db27bd6` terug), of verhuist dit plan naar één `Script` zonder versies? In het tweede geval verliest OK-27 zijn "elke wijziging is een nieuwe versie" en wordt de verversregel van de twin een inhoudshash van `Script`. Mijn voorstel is de versiegeschiedenis terug te brengen: de terugweg schrijft dan nooit over wat een gebruiker typte.
+- V3, raakt de loop: draait Stef de autoresearch-plugin zelf in een terminal-CLI, of speelt Claude de lus na vanuit de VSCode-extensie? De plugin is daar niet aanroepbaar (globaal CLAUDE.md §9). Het plan werkt in beide gevallen; alleen de hooks van de plugin (o.a. `dangerous-cmd-block`) ontbreken bij naspelen.
 - V4, blokkeert denklijn 5: welke FormalAmpersand-elementen mag een architect in de eerste editor-versie bewerken? Voorstel: concepten met definitie, relaties met signatuur en MEANING, regels met formele term en MEANING, purposes. Patterns, interfaces, ENFORCE en idents volgen later; `AtlasImport.hs` importeert ENFORCE en interfaces vandaag niet.
 
 ## 4. Het doel meetbaar
@@ -225,7 +224,7 @@ Een belofte zonder zichtbaar spoor telt niet. De afronding van elke denklijn noe
 
 Stef vraagt of het een idee is om het werk in een lus te doen "zodat je in de juiste richting kunt doormarcheren". Het antwoord is ja, met een onderscheid.
 
-Een **lus in de zin van Karpathy's autoresearch** is een cyclus *wijzig → verifieer → houd of verwerp*, tegen één mechanische metriek, met een guard die altijd groen blijft. Zo'n lus werkt waar een machine het oordeel kan uitrekenen. Hij werkt niet waar het oordeel een ontwerpbeslissing is: welk JSON-formaat canon wordt, of de context per ScriptVersion gaat, of welke velden een architect mag bewerken. Die beslissingen neemt de hoofdsessie met Stef, één keer, en legt ze vast.
+Een **lus in de zin van Karpathy's autoresearch** is een cyclus *wijzig → verifieer → houd of verwerp*, tegen één mechanische metriek, met een guard die altijd groen blijft. Zo'n lus werkt waar een machine het oordeel kan uitrekenen. Hij werkt niet waar het oordeel een ontwerpbeslissing is: welk JSON-formaat canon wordt, waarin de log van wijzigingen leeft, of welke velden een architect mag bewerken. Die beslissingen neemt de hoofdsessie met Stef, één keer, en legt ze vast.
 
 Daarom twee lussen in elkaar:
 
@@ -278,17 +277,17 @@ Wat we niet automatiseren: het besluit een denklijn te mergen, de keuze van de v
 
 Deze keuzes gaan in denklijn 0 het register in, in de vijfdelige mal. Hier staan ze kaal, met de kern van de overweging.
 
-### OK-26 · Één FSpec-twin per ScriptVersion; de RAP-context ís de compilercontext
+### OK-26 · Één FSpec-twin per script; de RAP-context ís de compilercontext
 
 FormalAmpersand staat meerdere contexten per populatie toe; de compiler compileert er één. Zolang dat zo is, bewerkt een architect in de Atlas één context, die van het geopende script, en houdt de daemon daar één twin voor bij (D11). Alternatief was contexten in RAP vrij te laten en de compiler per fragment aan te roepen; dat vraagt compilerwerk dat nu geen doel dient. Zodra Ampersand modulair compileert (losse patterns), vervalt deze beperking en gaat zij via een nieuwe OK.
 
 ### OK-27 · Autoriteit ligt bij de populatie zodra een Atlas-edit is opgeslagen; de tekst is dan een gegenereerde view
 
-D24 zegt dat de autoriteit "op den duur kantelt". Dit plan maakt dat concreet per bewerkingsmoment: wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile; wie in de Atlas opslaat, maakt de populatie gezaghebbend en laat de daemon de tekst herschrijven. Beide schrijven naar dezelfde `ScriptVersion`; een wijziging in de ene vorm ontstaat als nieuwe versie. Deze keuze zegt wie er wint, niet hoe de herschreven tekst eruitziet. Dat tweede staat open als het opmaakvraagstuk van §12, en de uitkomst daarvan kan OK-27 vervangen.
+D24 zegt dat de autoriteit "op den duur kantelt". Dit plan maakt dat concreet per bewerkingsmoment: wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile; wie in de Atlas opslaat, maakt de populatie gezaghebbend en laat de daemon de tekst herschrijven. Beide schrijven naar hetzelfde `Script`, en elke wijziging komt als gebeurtenis in de log van §12, zodat de terugweg nooit overschrijft wat een gebruiker typte. Deze keuze zegt wie er wint, niet hoe de herschreven tekst eruitziet. Dat tweede staat open als het opmaakvraagstuk van §12, en de uitkomst daarvan kan OK-27 vervangen.
 
 ### OK-28 · Compilerfouten komen als populatie de Atlas binnen, niet als tekst in een logvenster
 
-De daemon geeft diagnostics als gestructureerde `Load`-berichten (bestand, regel, kolom, ernst, tekst). RAP slaat ze op als atomen van een concept `Diagnostic`, gekoppeld aan de `ScriptVersion` en waar mogelijk aan het FormalAmpersand-element waar de fout over gaat. Zo verschijnt een typefout náást de relatie waar hij bij hoort, precies zoals een invariant-schending dat doet. Dit maakt denklijn 4 (checks als invarianten) een geleidelijke vervanging: elke check die een invariant wordt, verdwijnt uit het `Diagnostic`-pad zonder dat de gebruiker het ziet.
+De daemon geeft diagnostics als gestructureerde `Load`-berichten (bestand, regel, kolom, ernst, tekst). RAP slaat ze op als atomen van een concept `Diagnostic`, gekoppeld aan het `Script` en waar mogelijk aan het FormalAmpersand-element waar de fout over gaat. Zo verschijnt een typefout náást de relatie waar hij bij hoort, precies zoals een invariant-schending dat doet. Dit maakt denklijn 4 (checks als invarianten) een geleidelijke vervanging: elke check die een invariant wordt, verdwijnt uit het `Diagnostic`-pad zonder dat de gebruiker het ziet.
 
 ### OK-29 · Metriek 1 vergelijkt FSpecs, geen tekst
 
@@ -314,7 +313,7 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 ### Denklijn 1 — De terugweg: Atlas-populatie → `.adl`
 
-*Doel:* de tekst wijzigt mee met de populatie. Simons component A opnieuw landen op de huidige `Contexts.ifc`/`RAP4.adl` als export-interface `Atlas population` in de API; de ExecEngine-functie `DaemonAtlasImport` roept daemon-`/import` aan en schrijft het resultaat als nieuwe `ScriptVersion`.
+*Doel:* de tekst wijzigt mee met de populatie. Simons component A opnieuw landen op de huidige `Contexts.ifc`/`RAP4.adl` als export-interface `Atlas population` in de API; de ExecEngine-functie `DaemonAtlasImport` roept daemon-`/import` aan, schrijft het resultaat als nieuwe scriptinhoud en legt de wijziging als gebeurtenis vast.
 
 *Metriek:* metriek 1 over het corpus. *Guard:* T4. *Binnenlus:* ja — het bewerkbare oppervlak is `Atlas.ifc`, `AtlasImport.hs` (de 16 TODO's: ENFORCE, interfaces, taal en opmaak van MEANING/PURPOSE, `fatal` → `Guarded`) en de daemon.
 
@@ -381,9 +380,9 @@ Agent-gestuurde iteratielussen zijn jonger; die vraag (L5) is meegenomen omdat d
 
 Het onderzoek is gedaan op 7 september 2026: 54 publicaties met betrouwbaarheid boven 5, in `literature_search/literature_search.csv`, met het rapport `literature_search/Investigative Report: Atlas als editor.md`. Van 17 staat een open-access-kopie lokaal; 37 wachten op de OU-bibliotheek (`worklist.md`). Wat het voor het plan verandert:
 
-- **L1 bevestigt OK-27 als eerste stap en benoemt de prijs.** De round-trip-maat is de *PutGet*-wet van lenzen (Foster 2007). De gekozen vorm is een toestand-benadering: zij verliest commentaar en opmaak in de tekst en kan hernoemen niet van verwijderen-en-aanmaken onderscheiden (Diskin 2011, Hofmann 2011). Als de gebruikersproef dat als hinder meldt, is *reflective printing* (Zhu 2016, De Jonge 2012) de kleinste ingreep, omdat de vorige `ScriptVersion` al het complement is dat een symmetrische lens vraagt. OK-27 krijgt deze overweging en opvolger in het register.
+- **L1 bevestigt OK-27 als eerste stap en benoemt de prijs.** De round-trip-maat is de *PutGet*-wet van lenzen (Foster 2007). De gekozen vorm is een toestand-benadering: zij verliest commentaar en opmaak in de tekst en kan hernoemen niet van verwijderen-en-aanmaken onderscheiden (Diskin 2011, Hofmann 2011). Als de gebruikersproef dat als hinder meldt, is *reflective printing* (Zhu 2016, De Jonge 2012) de kleinste ingreep, omdat de vorige tekst het complement is dat een symmetrische lens vraagt, en waar die vandaan komt beslist het vraagstuk over de wijzigingslog. OK-27 krijgt deze overweging en opvolger in het register.
 - **L2 stelt de verwachting van de gebruikersproef bij.** Berger e.a. (2016) maten dat projectioneel bewerken na korte training langzamer is dan tekst en dat het verschil met ervaring krimpt. Een architect die langzamer is dan een ADL-schrijver maar de taak afkrijgt, bevestigt de hypothese. De proef krijgt de zes leerdrempels van Ko (2004) als codeerschema en de workbench-benchmarks van Erdweg (2015) als taakbron. De Atlas-interfaces volgen het Hazelnut-principe (Omar 2017): elke opgeslagen tussenstand is een geldige populatie, ontbrekende delen zijn expliciete gaten.
-- **L3 beantwoordt de open verversvraag (architectuurdocument §7, punt 2).** De twin is een *verifying trace* in de zin van Mokhov (2018): ververs op inhoudshash van de ScriptVersion, niet op versienummer. Voor denklijn 6 is co-contextueel typechecken (Erdweg 2015) de aangewezen richting; de Datalog-route (Pacak 2020) is het alternatief dat een tweede formulering van het typesysteem vraagt.
+- **L3 beantwoordt de open verversvraag (architectuurdocument §7, punt 2).** De twin is een *verifying trace* in de zin van Mokhov (2018): ververs op inhoudshash van het script, niet op een versienummer; dat antwoord heeft geen versiebegrip nodig. Voor denklijn 6 is co-contextueel typechecken (Erdweg 2015) de aangewezen richting; de Datalog-route (Pacak 2020) is het alternatief dat een tweede formulering van het typesysteem vraagt.
 - **L4 geeft denklijn 4 zijn plafond vooraf.** Bestaan, uniciteit, sluiting en scope zijn als invariant uitdrukbaar (Paige 2007, Gogolla 2007); relatiealgebra heeft daarbij de transitieve sluiting die OCL mist (Mandel 1999). Het type van een samengestelde term en de vervulbaarheid van een regelset zijn dat niet (Cabot 2008). Het issue van denklijn 4 codeert elk shouldFail-script vooraf in deze klassen. Egyed (2006, 2011) laat zien dat live-controle per geraakte regel schaalt, onafhankelijk van modelgrootte.
 - **L5 ondersteunt §7 en scherpt haar aan.** Zonder extern signaal levert zelfcorrectie geen winst (Huang 2024, Olausson 2024); met testfeedback wel (Reflexion, Self-Debug). SWE-bench (2024) is het referentieontwerp: de *fail-to-pass*-tests zijn de metriek, de tests die al slaagden en groen moeten blijven zijn de guard. De lus is dichter bij een vaste pijplijn met validatiestap (Agentless 2024) dan bij een open agent, en de scripts van §8 zijn de begrensde interface die SWE-agent belangrijker vond dan de prompt.
 
@@ -410,12 +409,32 @@ Zes richtingen, met hun prijs:
 | --- | --- | --- |
 | 1 | De hele tekst opnieuw genereren, zoals OK-27 nu zegt | Geen werk, en het vraagstuk in volle omvang |
 | 2 | Bidirectioneel hertalen: de vorige tekst gaat mee als complement, alleen het gewijzigde wordt opnieuw gezet | Werk aan de hertaler in de compiler; de literatuur noemt dit reflective printing (L1) |
-| 3 | Per element een bereik in de bron bijhouden en de tekst plaatselijk vervangen | Begin- en eindpositie per element, dus parserwerk, en een tabel naast elke ScriptVersion |
+| 3 | Per element een bereik in de bron bijhouden en de tekst plaatselijk vervangen | Begin- en eindpositie per element, dus parserwerk, en een tabel naast elke opgeslagen scriptinhoud |
 | 4 | De opmaak in de populatie opnemen | Opmaak wordt deel van de specificatie, waarmee twee scripts met dezelfde betekenis gaan verschillen |
 | 5 | Niet terugschrijven maar voorstellen: de Atlas toont de nieuwe tekst naast de oude en de gebruiker aanvaardt | Geen compilerwerk, maar het breekt de belofte dat de tekst meewijzigt |
 | 6 | Eén schrijver tegelijk: zolang de Atlas onopgeslagen wijzigingen heeft, is de editor alleen-lezen | Neemt de samenloop weg en de verspringende opmaak niet |
 
 Richting 2 en 3 zijn twee vormen van hetzelfde idee: het antwoord van de literatuur en de pragmatische uitvoering ervan. Richting 6 is goedkoop en kan meelopen zolang de rest nog niet af is. De keuze valt in denklijn 1, want daar wordt de tekst herschreven, en zij levert een ontwerpkeuze op die OK-27 vervangt of aanvult.
+
+### Open vraagstuk: waarin bewaren we de stroom van wijzigingen?
+
+RAP verwerkt een stroom van wijzigingen op alle scripts die het opslaat, gevoed door twee bewerkroutes: wie tekst typt en wie in de Atlas opslaat. Op termijn hoort daar ongedaan maken bij. Dat kan alleen als de wijzigingen zelf bewaard blijven, en dus is de vorm waarin dat gebeurt een ontwerpvraag.
+
+De oude aanpak wijst de weg niet. Elke compile maakte een `ScriptVersion` met een volledige kopie van de scriptinhoud, dus een momentopname per wijziging. Het beslag op de database groeide daarmee mee met het aantal bewerkingen, en de code eromheen werd niet gebruikt. Commit `db27bd6` haalde die versiegeschiedenis daarom weg. Wat ervoor in de plaats komt is een gebeurtenislog in de trant van Kafka: een geordende, aangroeiende reeks wijzigingen in plaats van een reeks volledige kopieën.
+
+De vraag is waarin die log leeft.
+
+| # | Richting | Prijs |
+| --- | --- | --- |
+| 1 | In de database van RAP zelf, als populatie | Invarianten kunnen de log lezen en er komt geen onderdeel bij; RAP regelt zelf ordening, opschonen en bewaartermijn |
+| 2 | Een lichtgewicht broker naast RAP, Kafka of een lichtere variant | Aangroeiend loggen, opschonen en bewaren zijn opgelost; het kost een container, en de log staat buiten het model, dus geen invariant ziet hem |
+| 3 | Git als gebeurtenisopslag: elke opgeslagen wijziging is een commit | Ordening, inhoudsadressering, verschillen en terugdraaien komen gratis mee; een Atlas-wijziging moet eerst tekst worden, wat het opmaakvraagstuk binnenhaalt |
+| 4 | De bewerkingen op de populatie loggen in plaats van de tekst: welke paren erbij kwamen en welke verdwenen | Dit is de korrel waarop een gebruiker ongedaan maakt, en dezelfde delta die het incremental-evaluation-onderzoek gebruikt; één mechanisme voor twee doelen |
+| 5 | Momentopnamen met de verschillen ertussen | Het beslag blijft begrensd en elk punt blijft herleidbaar, tegen de prijs van twee vormen naast elkaar |
+
+Wat de keuze bepaalt: of een invariant de log kan lezen, op welke korrel ongedaan maken werkt voor de gebruiker, waarmee de opslag groeit, hoeveel bewegende delen erbij komen, en of één log beide bewerkroutes voedt.
+
+Dit vraagstuk hangt aan het vorige. Een lens die opmaak bewaart, heeft de vorige tekst nodig als complement, en die vorige tekst komt straks uit deze log. Beide horen daarom beslist te zijn vóór denklijn 1 de terugweg bouwt. Het onderzoek krijgt een eigen issue met het stramien van vijf comments (globaal CLAUDE.md §5).
 
 ## 13. Wat nu
 
