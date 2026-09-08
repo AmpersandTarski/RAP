@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-prototype
+spec:
+  selector:
+    matchLabels:
+      app: user-prototype
+  template:
+    spec:
+      containers:
+        - image: ampersandtarski/rap4-user-prototype:2025-03-03
+          name: rap4-user-prototype

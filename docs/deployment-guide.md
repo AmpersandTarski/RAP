@@ -23,7 +23,7 @@ To do this follow the instructions provided [here](https://learn.microsoft.com/e
 
 ## Building Images
 
-RAP makes use of two images: [ampersand-rap](https://hub.docker.com/repository/docker/ampersandtarski/ampersand-rap/general) and [rap4-student-prototype](https://hub.docker.com/repository/docker/ampersandtarski/rap4-student-prototype/general). These images are built from the RAP4 and the RAP4USER folders respectively.
+RAP makes use of two images: [ampersand-rap](https://hub.docker.com/repository/docker/ampersandtarski/ampersand-rap/general) and [rap4-user-prototype](https://hub.docker.com/repository/docker/ampersandtarski/rap4-user-prototype/general). These images are built from the RAP4 and the RAP4USER folders respectively.
 
 The process for building images will be explained here.
 
@@ -34,7 +34,7 @@ The process for building images will be explained here.
    # For the ampersand-rap image
    cd ./RAP4
 
-   # For the rap4-student-prototype image
+   # For the rap4-user-prototype image
    cd ./RAP4USER
    ```
 
@@ -44,8 +44,8 @@ The process for building images will be explained here.
    # To build ampersand-rap
    docker build -t ampersandtarski/ampersand-rap:2025-03-03 .
 
-   # To build rap4-student-prototype
-   docker build -t ampersandtarski/rap4-student-prototype:2025-03-03 .
+   # To build rap4-user-prototype
+   docker build -t ampersandtarski/rap4-user-prototype:2025-03-03 .
    ```
 
    This will build the image and assign the 2025-03-03 tag to it. An image with this tag will be stored by Docker for later use.
@@ -141,8 +141,8 @@ docker stop phpmyadmin
 - Try the Atlas. Browse through the elements of your script.
 - Generate a Prototype. Upon success you will see a link "Open Prototype".
   If you get a permission error for `/var/run/docker.sock` something went wrong with step 8. Turn to "troubleshooting" for possible solutions.
-- Open the prototype. The URL `<yourname>.<hostname>` (e.g. `student123.rap.cs.ou.nl`) should appear in a new tab in your browser.
-  If you get a "404 page not found", look in the student prototype container log in Docker. If it starts with "$'\r': command not found", then convert the line-endings of RAP4USER/run-student-prototype.sh to Unix style with a tool (f.e. NotePad++ on Windows) and rebuild the image (see above)
+- Open the prototype. The URL `<yourname>.<hostname>` (e.g. `user123.rap.cs.ou.nl`) should appear in a new tab in your browser.
+  If you get a "404 page not found", look in the user prototype container log in Docker. If it starts with "$'\r': command not found", then convert the line-endings of RAP4USER/run-user-prototype.sh to Unix style with a tool (f.e. NotePad++ on Windows) and rebuild the image (see above)
 - Install the database by pushing the red button.
 - Verify that your prototype works.
 - Verify that `enroll.<hostname>` (e.g. enroll.rap.cs.ou.nl) works
@@ -197,7 +197,7 @@ serverVersion:
 
 ### Deploying to a local cluster
 
-For local deployment an ampersand-rap and a rap4-student-prototype image need to be built following the instructions above.
+For local deployment an ampersand-rap and a rap4-user-prototype image need to be built following the instructions above.
 
 1. Navigate to the deployment/kubernetes folder.
 
@@ -256,8 +256,8 @@ For local deployment an ampersand-rap and a rap4-student-prototype image need to
       phpmyadmin-dev-6b559f4965-6vhf8                1/1     Running            0             66s
       rap-db-dev-0                                   1/1     Running            0             65s
       rap-dev-67cbdf4d5-w45m8                        1/1     Running            0             66s
-      student-prototype-cleanup-dev-28236180-tmbqh   0/1     Completed          0             26s
-      student-prototype-dev-cdd59fbb8-s9vmk          0/1     CrashLoopBackOff   3 (18s ago)   66s
+      user-prototype-cleanup-dev-28236180-tmbqh   0/1     Completed          0             26s
+      user-prototype-dev-cdd59fbb8-s9vmk          0/1     CrashLoopBackOff   3 (18s ago)   66s
       ```
 
       Use `ctrl + c` to stop watching.
@@ -292,7 +292,7 @@ For local deployment an ampersand-rap and a rap4-student-prototype image need to
 - Try to generate a conceptual analysis. At the bottom of the screen you should find the result, which is a Word-file. Open it in Word and check that it contains text.
 - Try the Atlas. Browse through the elements of your script.
 - Generate a Prototype. Upon success you will see a link "Open Prototype".
-- Open the prototype. The URL `<yourname>.<hostname>` (e.g. `student123.rap.cs.ou.nl`) should appear in a new tab in your browser. When testing locally use the port-forward technique described above to connect to the newly created service. In such a case replace `svc/rap-dev` with `svc/<yourname>`.
+- Open the prototype. The URL `<yourname>.<hostname>` (e.g. `user123.rap.cs.ou.nl`) should appear in a new tab in your browser. When testing locally use the port-forward technique described above to connect to the newly created service. In such a case replace `svc/rap-dev` with `svc/<yourname>`.
 - Install the database by pushing the red button.
 - Verify that your prototype works.
 - Verify that `enroll.<hostname>` (e.g. enroll.rap.cs.ou.nl) works. When testing locally use the port-forward technique described above to connect to the newly created service. In such a case replace `svc/rap-dev` with `svc/enroll-dev`.
@@ -404,8 +404,8 @@ kubectl config use-context <<NAME>>
       phpmyadmin-staging-6b559f4965-6vhf8                1/1     Running            0             66s
       rap-db-staging-0                                   1/1     Running            0             65s
       rap-staging-67cbdf4d5-w45m8                        1/1     Running            0             66s
-      student-prototype-cleanup-staging-28236180-tmbqh   0/1     Completed          0             26s
-      student-prototype-staging-cdd59fbb8-s9vmk          0/1     CrashLoopBackOff   3 (18s ago)   66s
+      user-prototype-cleanup-staging-28236180-tmbqh   0/1     Completed          0             26s
+      user-prototype-staging-cdd59fbb8-s9vmk          0/1     CrashLoopBackOff   3 (18s ago)   66s
       ```
 
       Use `ctrl + c` to stop watching.
@@ -440,7 +440,7 @@ kubectl config use-context <<NAME>>
 - Try to generate a conceptual analysis. At the bottom of the screen you should find the result, which is a Word-file. Open it in Word and check that it contains text.
 - Try the Atlas. Browse through the elements of your script.
 - Generate a Prototype. Upon success you will see a link "Open Prototype".
-- Open the prototype. The URL `<yourname>.<hostname>` (e.g. `student123.rap.cs.ou.nl`) should appear in a new tab in your browser. When testing locally use the port-forward technique described above to connect to the newly created service. In such a case replace `svc/rap-dev` with `svc/<yourname>`.
+- Open the prototype. The URL `<yourname>.<hostname>` (e.g. `user123.rap.cs.ou.nl`) should appear in a new tab in your browser. When testing locally use the port-forward technique described above to connect to the newly created service. In such a case replace `svc/rap-dev` with `svc/<yourname>`.
 - Install the database by pushing the red button.
 - Verify that your prototype works.
 - Verify that `enroll.<hostname>` (e.g. enroll.rap.cs.ou.nl) works. When testing locally use the port-forward technique described above to connect to the newly created service. In such a case replace `svc/rap-dev` with `svc/enroll-dev`.

@@ -1,5 +1,5 @@
 # How to deploy RAP on Docker
-RAP4 is a tool that is being used by the Open University of the Netherlands (OUNL) in the course [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design## "click for more information."). It lets students analyse Ampersand models, generate functional designs and make prototypes of information systems. It is the primary tool for students in relation to Ampersand. [Click here](https://rap.cs.ou.nl## "go to the tool") to try it out...
+RAP4 is a tool that is being used by the Open University of the Netherlands (OUNL) in the course [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design## "click for more information."). It lets users analyse Ampersand models, generate functional designs and make prototypes of information systems. It is the primary tool for users in relation to Ampersand. [Click here](https://rap.cs.ou.nl## "go to the tool") to try it out...
 
 You can deploy RAP4 yourself by following [the following instructions](## "Last verified by Fran Slot, 13 March 2023").
 
@@ -98,7 +98,7 @@ Follow these steps to get up and running:
  - Try the Atlas. Browse through the elements of your script.
  - Generate a Prototype. Upon success you will see a link "Open Prototype".
    If you get a permission error for `/var/run/docker.sock` something went wrong with step 8. Turn to "troubleshooting" for possible solutions.
- - Open the prototype. The URL `<yourname>.<hostname>` (e.g. `student123.rap.cs.ou.nl`) should appear in a new tab in your browser.
+ - Open the prototype. The URL `<yourname>.<hostname>` (e.g. `user123.rap.cs.ou.nl`) should appear in a new tab in your browser.
  - Install the database by pushing the red button.
  - Verify that your prototype works.
  - Verify that `enroll.<hostname>` (e.g. enroll.rap.cs.ou.nl) works

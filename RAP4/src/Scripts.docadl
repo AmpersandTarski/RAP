@@ -1,7 +1,7 @@
 CONTEXT RAP4 IN ENGLISH
 
 PURPOSE PATTERN "Registration of Ampersand source files"
-{+As a student, I need to submit files for Ampersand to compile, so that I can get a conceptual analysis and all other goodies that Ampersand has in store for me.
+{+As a user, I need to submit files for Ampersand to compile, so that I can get a conceptual analysis and all other goodies that Ampersand has in store for me.
 In order to submit an Ampersand script in RAP4, the user uploads text in the web-application.
 This pattern defines what administration RAP4 will do in order before compiling the script/
 +}
@@ -25,7 +25,7 @@ When files are already present when the database is initialized, the correspondi
 +}
 
 PURPOSE INTERFACE StudentScripts
-{+This interface gives a tutor an overview of the scripts submitted by students.
+{+This interface gives a tutor an overview of the scripts submitted by users.
 +}
 
 PURPOSE RULE "Submission Timestamping"

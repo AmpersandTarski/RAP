@@ -2,21 +2,21 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   labels:
-    app: student-prototype
-  name: student-prototype
+    app: user-prototype
+  name: user-prototype
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: student-prototype
+      app: user-prototype
   template:
     metadata:
       labels:
-        app: student-prototype
+        app: user-prototype
     spec:
       containers:
-        - image: ampersandtarski/rap4-student-prototype:2025-03-03
-          name: rap4-student-prototype
+        - image: ampersandtarski/rap4-user-prototype:2025-03-03
+          name: rap4-user-prototype
           env:
             - name: RAP_DEPLOYMENT
               value: Kubernetes

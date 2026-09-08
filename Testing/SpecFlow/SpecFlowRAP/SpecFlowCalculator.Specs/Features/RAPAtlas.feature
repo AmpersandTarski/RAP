@@ -11,7 +11,7 @@ Scenario: Check in Atlas the concept Course
 	Then the result should be 200
 
 Scenario: Check in Atlas the concept Student
-	When i check the 'Concept' 'student'
+	When i check the 'Concept' 'user'
 	Then the result should be 200
 
 Scenario: Check in Atlas the concept Module

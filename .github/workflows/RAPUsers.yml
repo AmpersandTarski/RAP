@@ -14,9 +14,9 @@ jobs:
     with:
       environmentName: staging
       context: RAP4USER
-      deploymentName: student-prototype
-      containerName: rap4-student-prototype
-      imageName: rap4-student-prototype
+      deploymentName: user-prototype
+      containerName: rap4-user-prototype
+      imageName: rap4-user-prototype
     secrets: inherit
 
   Production:
@@ -26,7 +26,7 @@ jobs:
     with:
       environmentName: production
       context: RAP4USER
-      deploymentName: student-prototype
-      containerName: rap4-student-prototype
-      imageName: rap4-student-prototype
+      deploymentName: user-prototype
+      containerName: rap4-user-prototype
+      imageName: rap4-user-prototype
     secrets: inherit

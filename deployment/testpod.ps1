@@ -1,14 +1,14 @@
 # everything is deployed in the namespace "rap", which you have to include in ALL kubectl commands:
 kubectl get pods -o wide --namespace rap
 
-#copy testpod.yaml(studentprototype) file to internal-kubectl(elevated) pod
+#copy testpod.yaml(userprototype) file to internal-kubectl(elevated) pod
 # zet hier je "pad" neer
 kubectl cp ./deployment/resources/testpod.yaml internal-kubectl:testpod.yaml -c internal-kubectl -n rap
 
 #Enter internal-kubectl commandline
 kubectl exec -it internal-kubectl --namespace rap -- /bin/sh
 
-#Run student prototype
+#Run user prototype
 kubectl apply -f ./testpod.yaml --namespace rap
 
 #Base64 encode the script text. Used "`" instead of " ' " in the script in order to encode the whole block of text. USe the output of script in kubernetes yaml file as argument
@@ -88,5 +88,5 @@ ENDCONTEXT' | base64
 
 # get external ip address from ingress controller
 $EXTERNALIP = (kubectl get service ingress-nginx-controller --namespace rap -o jsonpath="{.status.loadBalancer.ingress[0].ip}")
-# open student123
-Start-Process "http://$EXTERNALIP/student123/index.php"
+# open user123
+Start-Process "http://$EXTERNALIP/user123/index.php"

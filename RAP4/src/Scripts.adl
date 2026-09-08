@@ -17,7 +17,7 @@ CONCEPT Script "A script is a piece of UTF-8 encoded text that is meant to be co
 --  VIOLATION (TXT "{EX} DelAtom;ScriptContent;", SRC I) -- remove orphan content.
 
 
-CONCEPT Assignment "An assignment is the name of a piece of work that a student should carry out in order to succeed for a course."
+CONCEPT Assignment "An assignment is the name of a piece of work that a user should carry out in order to succeed for a course."
   REPRESENT Assignment TYPE ALPHANUMERIC
 
 CONCEPT FileObject ""
