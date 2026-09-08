@@ -118,6 +118,35 @@ Twee kleinere bevindingen heb ik wel verwerkt: twee ontwerpkeuzes droegen een ti
 handeling uitspreekt in plaats van een toestand, en het register miste een plaats voor wat nog
 niet beslist is.
 
+De correctheidswachter was de nuttigste van de vier, want hij weerlegde mijn kernclaim. Het
+endpoint leverde niet teken voor teken hetzelfde als het commando. De oorzaak is dat de
+compiler het pad van het bronbestand in de populatie vastlegt en er gegenereerde namen uit
+afleidt. Op het triviale voorbeeld waarmee ik het beproefde, komt geen pad in het antwoord
+voor, dus daar hield de gelijkheid stand; op een echt script niet.
+
+Daaruit rolde een tweede fout, die ernstiger is. Omdat elk verzoek een willekeurige naam kreeg,
+verschilde het endpoint zelfs van zichzelf: twee gelijke verzoeken gaven twee verschillende
+populaties. Dan sluit geen enkele round-trip-maat, en werkt de twin op inhoudshash niet die het
+literatuuronderzoek voorschrijft. Bij het herstellen daarvan liep ik tegen een derde: de dienst
+schreef het script in haar eigen werkmap en ruimde het daarna op, en verwijderde zo een bestand
+van de aanroeper. Beproefd, en het bronbestand was inderdaad weg.
+
+Alle drie zijn hersteld. De dienst schrijft nu in een eigen map onder de systeem-tijdelijke map,
+met een naam die uit de inhoud volgt, en zij neemt een optionele naam voor het script aan. Twee
+gelijke verzoeken leveren nu teken voor teken hetzelfde op, en het bestand van de aanroeper
+blijft staan.
+
+**Wat daaruit volgt en wat je moet weten: de populatie hangt af van het pad van het bronbestand.**
+Verplaats je de aanroep van het commando naar de dienst, dan veranderen de gegenereerde namen in
+de Atlas. Dat is een migratievraag bij OK-30 en geen detail.
+
+De wachters wezen ook uit dat het 33 overlays zijn en geen 34, en dat `ampersand check` wél
+slaagt met het recept erbij. Beide zelf nagedraaid en in de instructies rechtgezet.
+
+Van de deploywachter en de documentwachter heb ik de rapporten gelezen op hoofdlijn. Hun
+bevindingen over de herbruikbare workflow, de pins, de grendel en de verwijzingen in het proza
+moeten een voor een tegen de code gelegd worden. Dat is werk voor vanochtend, samen.
+
 ## Wat ik bewust niet heb gedaan
 
 Ik heb de aanroep in RAP niet omgezet van het commando naar de dienst. Dat verandert een pad

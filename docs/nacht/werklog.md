@@ -190,3 +190,28 @@ conflictoplossing, en het raakt een pad dat vandaag werkt.
 **Afgebroken, en teruggezet.** Dit is werk om wakend te doen, met de journeys erachter. De
 omvang staat hierboven, zodat de beslissing morgen op cijfers rust.
 
+### 03:30 — De wachters, en drie fouten in mijn eigen werk
+
+Alle vier rapporteerden. De correctheidswachter was de nuttigste, want hij weerlegde mijn
+kernclaim door haar op een echt script te herhalen in plaats van op het triviale voorbeeld.
+
+Het endpoint leverde niet teken voor teken hetzelfde als het commando. De compiler legt het
+pad van het bronbestand vast in de populatie en leidt er gegenereerde namen uit af, dus twee
+verschillende paden geven twee verschillende populaties. Op een script zonder oorsprongsatomen
+viel dat niet op.
+
+Daaronder lag een tweede fout: het endpoint verschilde van zichzelf, want elk verzoek kreeg
+een willekeurige bestandsnaam. En bij het herstellen dook een derde op, de ernstigste: de
+dienst schreef in haar eigen werkmap en ruimde daar op, en verwijderde zo een bestand van de
+aanroeper. Beproefd, en het bronbestand was inderdaad weg.
+
+Alle drie hersteld en opnieuw gemeten. De dienst schrijft nu in een eigen map onder de
+systeem-tijdelijke map, met een naam die uit de inhoud volgt.
+
+Twee kleinere correcties: het zijn 33 overlays en geen 34, en `ampersand check` slaagt wél met
+`--build-recipe Prototype`. Beide zelf nagedraaid.
+
+De registerwachter zag dat register en code op dezelfde branch verschillende dingen zeggen,
+wat leidde tot de mergepoging hierboven. Van de deploywachter en de documentwachter liggen de
+rapporten klaar om samen door te nemen.
+
