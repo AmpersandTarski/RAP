@@ -101,6 +101,7 @@ Ampersand#1687 (gesloten) en #1690/#1692 onderzochten met RAP als proefvoertuig 
 - Simons branch laat zich niet mergen; het handoff-document adviseert het idee opnieuw te landen, niet te rebasen. Dit plan volgt dat advies.
 - De docs-leeswijzer (`docs/README.md`) noemt alleen de deployment-documenten; de architectuur- en plandocumenten staan er niet in.
 - De open RAP-issues #389–#391 (juni 2026) gaan over de daemon-configuratie in Kubernetes en blijven relevant voor de uitrol.
+- **De Atlas-interfaces zijn kijkvensters.** Alle boxitems in `Contexts.ifc` staan op `cRud`, met één uitzondering: `ContextDetailed` laat verschillende items zonder annotatie, en de compiler geeft die dan alle rechten (`--crud-defaults` staat op `CRUD`). Die interface hoort bij de rol `Advanced`, die nergens in het model wordt toegekend, dus vandaag komt niemand er. Bij het openstellen in denklijn 5 telt de waarneming wel: wat je vergeet te annoteren, staat open.
 
 ## 3. Aannames en vragen aan Stef
 
@@ -343,11 +344,17 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 *Metriek:* metriek 2, met 31 als bereikbaar maximum (de zes parseerfouten vallen buiten bereik, §4). *Guard:* precisie 100 % op shouldSucceed, en T4. *Binnenlus:* ja — het bewerkbare oppervlak zijn de regels in `RAP4.adl` (en zo nodig relaties uit FormalAmpersand die RAP nog niet meeneemt).
 
+*Randvoorwaarde:* elke invariant geldt binnen één context. De Atlas houdt de scripts van alle gebruikers in dezelfde database, en de scheiding die de interfaces aanbrengen loopt via de navigatie vanaf de sessie. Een regel navigeert niet: zij spreekt over de hele database. Zonder relativering meldt de halve specificatie van de een een schending in de Atlas van de ander. RAP kent het idioom al, in regels als "link cd of concept", die elementen via hun gedeelde context aan elkaar binden.
+
 *Klaar als:* de lus een plateau bereikt en het issue per shouldFail-script zegt: *invariant* (met OK-nummer), *daemon* (met reden), of *open*. Dat antwoord is óók het antwoord op Stefs vraag hoe ver "alles vanuit Ampersand" reikt — gemeten, niet vermoed.
 
 ### Denklijn 5 — De Atlas als editor voor architecten
 
 *Doel:* de Context-interfaces bewerkbaar (V4), als `TRANSACTIONAL INTERFACE` zodat een architect een samenhangende wijziging (relatie + MEANING + regel) in één keer opslaat en pas commit als de invarianten van denklijn 4 en de uitslag van denklijn 2 groen zijn. Simons validatie- en aanvulregels uit `Atlas.adl` (tijdelijke namen, ontbrekende TType) opnieuw beoordeeld en waar nodig overgenomen.
+
+*Schrijfrechten:* annoteer elk boxitem dat opengaat, want de compiler geeft zonder annotatie alle rechten. Compileren met `--crud-defaults cRud` maakt kijken de standaard en zet die val om; de compiler noemt die schakelaar zelf tijdelijk, dus zij is een controle bovenop de annotaties en niet in plaats daarvan.
+
+*De onvoltooide toestand:* RAP's kopie van FormalAmpersand laat multipliciteiten los die het origineel wel stelt, `[UNI]` waar FormalAmpersand `[UNI,TOT]` heeft (D23), omdat de echte invarianten op gegronde data afvuren. Wie ze aanzet om terugkoppeling te krijgen, laat een architect die halverwege een relatie is struikelen over totaliteit. De literatuur wijst de uitweg: bij Hazelnut (Omar 2017, L2) is elke tussenstand een geldige populatie en zijn ontbrekende delen benoemde gaten. De vraag voor deze denklijn is dus hoe de onvoltooide specificatie in het model staat, niet of de invarianten aangaan.
 
 *Metriek:* geen lus; gebruikersproef met twee architecten zonder ADL-kennis, testmal per taak (A-22). *Guard:* T4, metriek 1 en 2 niet lager.
 
