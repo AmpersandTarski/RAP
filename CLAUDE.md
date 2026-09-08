@@ -1,0 +1,92 @@
+# RAP — projectinstructies
+
+Dit document vult het globale `~/.claude/CLAUDE.md` aan met wat alleen voor RAP geldt.
+Wat daar staat, staat hier niet nog een keer.
+
+## Wat RAP is
+
+RAP is de ontwikkelomgeving voor Ampersand. Een gebruiker schrijft een script, RAP
+compileert het, en toont de uitkomst in de Atlas als populatie van FormalAmpersand.
+Waar het naartoe gaat, staat in [docs/plan-atlas-als-editor.md](docs/plan-atlas-als-editor.md).
+
+Er is één RAP. Wat op `main` staat en draait, ís RAP; er wordt geen oudere versie
+onderhouden, ook niet correctief. Elke merge naar `main` levert opnieuw de enige versie
+op, en die moet werken.
+
+## `main` rolt uit
+
+Een push naar `main` die `RAP4/**` raakt, bouwt de image en rolt uit naar staging en
+daarna productie. Hetzelfde geldt voor `RAP4USER/**` via een eigen workflow. **Pushen
+naar `main` vraagt dus altijd toestemming van Stef**, met erbij wat er uitrolt en hoe het
+terug te draaien is. Committen op een branch mag zonder te vragen.
+
+## De toolchain, en waar zij gepind staat
+
+| Wat | Versie | Waar |
+| --- | --- | --- |
+| Compiler voor het v2-werk | `ampersandtarski/ampersand:v5.9.7` | `RAP4/Dockerfile.v2`, `Testing/run-all.sh` |
+| Framework voor het v2-werk | `ampersandtarski/prototype-framework` | `RAP4/Dockerfile.v2` |
+| Framework van de draaiende RAP | `prototype-framework:v1.18.1` | `RAP4/Dockerfile` |
+
+`RAP4/Dockerfile.v2` is een tussenstation. Zodra v2 naar `main` gaat, neemt het de plaats
+in van `RAP4/Dockerfile`.
+
+## Het model bouwen: niet met `check`
+
+Gebruik **niet** `ampersand check`. Dat commando laadt PrototypeContext niet, terwijl
+`src/PrototypeContextBridge.adl` naar `PrototypeContext.sessionActiveRoles` verwijst, dus
+`check` meldt een ontbrekende relatie op een model dat prima bouwt. De toets die telt, is
+het bouwcommando met dezelfde vlaggen als de Dockerfile:
+
+```
+docker run --rm --platform linux/amd64 -v "$PWD/RAP4:/w" -v /tmp/uit:/out -w /w \
+  ampersandtarski/ampersand:v5.9.7 proto --no-frontend RAP4.adl \
+  --proto-dir /out --crud-defaults cRud
+```
+
+Het ingangsbestand is `RAP4/RAP4.adl`, een doorverwijzing die de rest met `INCLUDE`
+binnenhaalt. `RAP4/src/RAP4.adl` op zichzelf compileert niet.
+
+**Het model van `main` bouwt niet met v5.9.7**: `RELATION pf_ifcRoles` struikelt over het
+liggende streepje in de naam. Op de v2-lijn bestaat die naam niet meer. Zet een
+commit-grendel met T1 daarom niet op `main` vóór de v2-merge.
+
+## Schrijfrechten in interfaces
+
+RAP compileert met `--crud-defaults cRud`, dus een boxitem zonder annotatie mag alleen
+gelezen worden. Wie iets openstelt, doet dat met een annotatie. Houd die vlag in het
+bouwcommando: zonder haar geeft de compiler elk niet-geannoteerd item alle rechten.
+
+## Het harnas
+
+`Testing/run-all.sh` draait de trappen in oplopende zwaarte en stopt bij de eerste rode.
+
+| Trap | Wat | Wanneer |
+| --- | --- | --- |
+| T0 | `kustomize build` op elke overlay | wijziging onder `deployment/` |
+| T1 | het model bouwen met de gepinde compiler | wijziging in `.adl`, `.ifc` of `.docadl` |
+| T3 | `docker compose build` | wijziging in een Dockerfile of in de customizations |
+| T4 | de Puppeteer-journeys tegen de lokale stack | vóór elke commit op een denklijn-branch |
+
+De commit-grendel staat in `.githooks/`. Aanzetten met `git config core.hooksPath .githooks`.
+
+## De grendel op de stack
+
+Er draait één compose-stack per machine. `run-all.sh` claimt daarvoor `/tmp/rap-stack.lock`
+met `mkdir` en geeft die met een `trap` weer vrij. Draai `docker compose up` niet buiten
+het harnas om terwijl een andere sessie bezig is.
+
+## De registers
+
+- Ontwerpkeuzes: [docs/ontwerp/Ontwerpkeuzes.md](docs/ontwerp/Ontwerpkeuzes.md). De oudere
+  beslissingen D1 tot en met D25 staan nog als tabel in
+  [docs/architecture-interactive-editor.md](docs/architecture-interactive-editor.md).
+- Changelog: [CHANGELOG.md](CHANGELOG.md), één regel per merkbaar effect op `main`.
+- Het plan en de open vraagstukken: [docs/plan-atlas-als-editor.md](docs/plan-atlas-als-editor.md).
+
+## Wat verouderd bleek
+
+Het beslissingenlog in het architectuurdocument loopt achter op de code. D25 noemt de
+transactionele interface als lopend werk terwijl zij af is, en D19 zet Monaco als werk
+neer terwijl het framework hem levert voor elk univalent HUGEALPHANUMERIC-veld. **Lees bij
+twijfel de code en niet de tabel.**
