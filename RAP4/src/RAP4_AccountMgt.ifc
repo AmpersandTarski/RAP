@@ -37,49 +37,15 @@ RULE "(Re)setting the password for an account can only be done by an AccountMana
 
 POPULATION Role CONTAINS [ "AccountManager" ]
 
-INTERFACE "Accounts" FOR AccountManager: "_SESSION";V[SESSION*Account] CRuD BOX <TABLE sortable>
-   [ "Userid": I cRud LINKTO INTERFACE "Account"
-   , "Persoon"           : accPerson CRUD
-   , "Toegestane rollen" : accAllowedRoles cRud
-   , "Default rollen"    : accDefaultRole cRud
-   , "Persoonlijk ID"    : accUserid CRUD
-   ]
-           
-INTERFACE "Account" FOR AccountManager: I[Account] cRud BOX
-   [ "Userid": accUserid cRUd
-   , "(Re)set password": accNewPassword cRUd -- crUd is needed for Passwords
--- , "Organization": accOrg cRUd
-   , "Person": accPerson cRUd
-   , "Allowed Roles": accAllowedRoles cRUd
-   , "Default rollen": accDefaultRole cRUd
-   ]
-
 PURPOSE INTERFACE "Roles"
 {+This interface allows account manager to change assigned roles to accounts.
 +}
-INTERFACE "Roles" FOR AccountManager: "_SESSION";V[SESSION*Role] cRud BOX <TABLE sortable>
-   [ "Role": I cRud
-   , "Assigned to": accAllowedRoles~ cRUd
-   , "Default for": accDefaultRole~ cRud
-   ]
-
 
 --[User account management]--
 
 PURPOSE INTERFACE "MyAccount"
 {+This interface provides basic account information and allows a user to change his or her password.
 +}
-INTERFACE "MyAccount" FOR "User": "_SESSION"[SESSION] cRud BOX <FORM hideLabels>
-   [ "session account": sessionAccount cRud BOX
-      [ "Userid": accUserid cRud
-      , "Nieuw wachtwoord": sessionAccount~ cRud BOX <TABLE> -- crUd is required for Passwords
-         [ "Nieuw": regPassword1 cRUd -- crUd is required for Passwords
-         , "(herhaal)": regPassword2 cRUd -- crUd is required for Passwords
-         ]
-      , "Persoon": accPersonRef cRud
-      , "Toegestane rollen": accAllowedRoles cRud
-      ]
-   ]
 
 PURPOSE RULE "Remove expired sessions" MARKDOWN
 {+When a browser-session ceases to exist, RAP4 still has a link between session and account.
@@ -162,3 +128,38 @@ Register	1, 3, 5 --> 6
 -}
 
 ENDCONTEXT
+
+INTERFACE "Accounts" ON "RAP4 AccountMgt" FOR AccountManager: "_SESSION";V[SESSION*Account] CRuD BOX <TABLE sortable>
+   [ "Userid": I cRud LINKTO INTERFACE "Account"
+   , "Persoon"           : accPerson CRUD
+   , "Toegestane rollen" : accAllowedRoles cRud
+   , "Default rollen"    : accDefaultRole cRud
+   , "Persoonlijk ID"    : accUserid CRUD
+   ]
+
+INTERFACE "Account" ON "RAP4 AccountMgt" FOR AccountManager: I[Account] cRud BOX
+   [ "Userid": accUserid cRUd
+   , "(Re)set password": accNewPassword cRUd -- crUd is needed for Passwords
+-- , "Organization": accOrg cRUd
+   , "Person": accPerson cRUd
+   , "Allowed Roles": accAllowedRoles cRUd
+   , "Default rollen": accDefaultRole cRUd
+   ]
+
+INTERFACE "Roles" ON "RAP4 AccountMgt" FOR AccountManager: "_SESSION";V[SESSION*Role] cRud BOX <TABLE sortable>
+   [ "Role": I cRud
+   , "Assigned to": accAllowedRoles~ cRUd
+   , "Default for": accDefaultRole~ cRud
+   ]
+
+INTERFACE "MyAccount" ON "RAP4 AccountMgt" FOR "User": "_SESSION"[SESSION] cRud BOX <FORM hideLabels>
+   [ "session account": sessionAccount cRud BOX
+      [ "Userid": accUserid cRud
+      , "Nieuw wachtwoord": sessionAccount~ cRud BOX <TABLE> -- crUd is required for Passwords
+         [ "Nieuw": regPassword1 cRUd -- crUd is required for Passwords
+         , "(herhaal)": regPassword2 cRUd -- crUd is required for Passwords
+         ]
+      , "Persoon": accPersonRef cRud
+      , "Toegestane rollen": accAllowedRoles cRud
+      ]
+   ]

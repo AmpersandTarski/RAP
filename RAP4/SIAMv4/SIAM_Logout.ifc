@@ -2,7 +2,11 @@ CONTEXT "Logout"
 -- This interface can be used as part of various other interfaces.
 
 -- POPULATION isInvisible CONTAINS [ ("Logout", "Logout") ]
-INTERFACE "Logout" FOR User: "_SESSION"[SESSION];sessionIsUser cRud BOX <TABLE hideOnNoRecords>
+
+-----------------------------------------------------------
+ENDCONTEXT
+
+INTERFACE "Logout" ON "Logout" FOR User : "_SESSION"[SESSION];sessionIsUser cRud BOX <TABLE hideOnNoRecords>
    [ "Userid": sessionUserid cRud
    , "Person": sessionPersonRef cRud
 -- , "Organization": sessionOrgRef cRud
@@ -10,6 +14,3 @@ INTERFACE "Logout" FOR User: "_SESSION"[SESSION];sessionIsUser cRud BOX <TABLE h
 -- , "Auth.level": sessionAuthLoA cRud
    , "Logout": I cRud BOX <PROPBUTTON> [ "label": TXT "Logout", "property": sessionLogoutReq cRUd ]
    ]
-
------------------------------------------------------------
-ENDCONTEXT

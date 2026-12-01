@@ -55,7 +55,7 @@ CONCEPT ScriptVersion ""
 --[Submission of new version of a script]--
 
 ROLE ExecEngine MAINTAINS "Submission Timestamping"
-RULE "Submission Timestamping": (I[Script]/\content;content~) |- submitted;V
+RULE "Submission Timestamping": (I[Script]/\content;content~) |- submitted;submitted~
 VIOLATION ( TXT "{EX} InsPair;submitted;Script;", SRC I, TXT ";DateTime;{php}date(DATE_ISO8601)"
           )
 ROLE ExecEngine MAINTAINS "Submittor"

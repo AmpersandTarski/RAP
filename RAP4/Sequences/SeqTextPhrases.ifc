@@ -1,13 +1,15 @@
 ﻿CONTEXT SeqTextPhrasesInterface IN ENGLISH 
 
-INTERFACE "TextConstructs": V[SESSION*TextConstruct] cRud BOX <TABLE>
+ENDCONTEXT
+
+INTERFACE "TextConstructs" ON SeqTextPhrasesInterface: V[SESSION*TextConstruct] cRud BOX <TABLE>
    [ "TextConstruct" : I cRud
    , "tcPrefix" : tcPrefix cRUd
    , "tcLabel" : tcLabel cRUd
    , "tcResult" : tcResult cRUd
    ]
 
-INTERFACE "SeqTextPhrases": "_SESSION" cRud BOX
+INTERFACE "SeqTextPhrases" ON SeqTextPhrasesInterface: "_SESSION" cRud BOX
     [ "New Sequence" : sessionNewSeq cRUd
     , "Sequences" : V[SESSION*Sequence] cRud BOX <TABLE>
        [ "Sequence name"  : seqName cRud
@@ -39,5 +41,3 @@ INTERFACE "SeqTextPhrases": "_SESSION" cRud BOX
        , "itemBigText" : itemBigText
        ]
     ]
-
-ENDCONTEXT

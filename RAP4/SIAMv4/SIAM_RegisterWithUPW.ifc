@@ -7,7 +7,9 @@ INTERFACE "AccRegForm" FOR SYSTEM: I[AccRegForm] cRud BOX
 -- , "Organization" : arfOrgRef cRUd
    ]
 
-INTERFACE "Register" FOR Anonymous: I[AccRegForm] cRud BOX <RAW>
+ENDCONTEXT
+
+INTERFACE "Register" ON INTERFACE FOR Anonymous: I[AccRegForm] cRud BOX <RAW>
    [ "Form to fill in": I INTERFACE "AccRegForm"
    , "Buttons": I cRud BOX <TABLE noHeader>
       [ "Create account": I cRud BOX <PROPBUTTON>
@@ -20,5 +22,3 @@ INTERFACE "Register" FOR Anonymous: I[AccRegForm] cRud BOX <RAW>
          ]
       ]
    ]
-
-ENDCONTEXT

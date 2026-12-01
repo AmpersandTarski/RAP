@@ -1,6 +1,8 @@
 ﻿CONTEXT "SeqItemNumberingInterface" IN ENGLISH
 
-INTERFACE "SeqItemNumbering": "_SESSION" cRud BOX
+ENDCONTEXT
+
+INTERFACE "SeqItemNumbering" ON "SeqItemNumberingInterface": "_SESSION" cRud BOX
     [ "New Sequence" : sessionNewSeq cRUd
     , "Sequences" : V[SESSION*Sequence] cRud BOX <TABLE>
        [ "Sequence name"  : seqName cRud
@@ -40,5 +42,3 @@ INTERFACE "SeqItemNumbering": "_SESSION" cRud BOX
        , "Index"    : itemSinValue cRud
        ]
     ]
-
-ENDCONTEXT

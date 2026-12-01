@@ -15,7 +15,9 @@ VIEW "Field": Field DEFAULT
    }
 ENDVIEW
 
-INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS hideSubOnNoRecords>
+ENDCONTEXT
+
+INTERFACE "Overview" ON RAP FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS hideSubOnNoRecords>
    [ interfaces : V[SESSION*Interface]
      BOX <TABLE>
        [ "Interface" : I
@@ -66,5 +68,3 @@ INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS hideSu
        , "field for editFpl" : editFlp~
        ]
    ]
-
-ENDCONTEXT
