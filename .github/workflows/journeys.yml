@@ -45,15 +45,9 @@ jobs:
       - name: Stack starten
         run: docker compose up -d
 
-      - name: Wachten tot RAP antwoordt
+      - name: Wachten tot RAP antwoordt, en de database installeren
         run: |
-          for i in $(seq 1 60); do
-            curl -fsS http://localhost:8088/ >/dev/null 2>&1 && exit 0
-            sleep 5
-          done
-          echo "::error::RAP antwoordt niet binnen vijf minuten"
-          docker compose logs --tail 50
-          exit 1
+          Testing/stack-klaar.sh || { docker compose logs --tail 50; exit 1; }
 
       - name: T4 — de journeys
         working-directory: Testing/Puppeteer

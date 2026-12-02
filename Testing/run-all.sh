@@ -93,6 +93,7 @@ t4() {
   fi
   trap 'rmdir "$GRENDEL" 2>/dev/null || true' EXIT
   docker compose up -d >/dev/null 2>&1 || faal "T4: de stack start niet"
+  Testing/stack-klaar.sh || { docker compose down >/dev/null 2>&1; faal "T4: de stack wordt niet klaar"; }
   ( cd Testing/Puppeteer && npm test ) || { docker compose down >/dev/null 2>&1; faal "T4: een journey is rood"; }
   docker compose down >/dev/null 2>&1
   rmdir "$GRENDEL" 2>/dev/null || true
