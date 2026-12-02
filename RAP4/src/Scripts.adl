@@ -9,6 +9,7 @@ CONCEPT Script "A script is a piece of UTF-8 encoded text that is meant to be co
    REPRESENT DateTime TYPE DATETIME
   RELATION content[Script*ScriptContent] [UNI]
    MEANING "The actual text of the script (as seen in the editor)."
+  RELATION source[Script*FileObject] [UNI] -- The source file (script.adl) on disk for the latest version of this script.
 --  uncommented in an attempt to diagnose issue RAP#30 (retain for future testing/diagnosis)
 --  ROLE ExecEngine MAINTAINS "SURscriptContent"
 --  RULE "SURscriptContent": I[ScriptContent] |- content~;content
@@ -16,7 +17,7 @@ CONCEPT Script "A script is a piece of UTF-8 encoded text that is meant to be co
 --  VIOLATION (TXT "{EX} DelAtom;ScriptContent;", SRC I) -- remove orphan content.
 
 
-CONCEPT Assignment "An assignment is the name of a piece of work that a student should carry out in order to succeed for a course."
+CONCEPT Assignment "An assignment is the name of a piece of work that a user should carry out in order to succeed for a course."
   REPRESENT Assignment TYPE ALPHANUMERIC
 
 CONCEPT FileObject ""
@@ -33,26 +34,7 @@ REPRESENT ScriptContent TYPE HUGEALPHANUMERIC
 -- v2 generic frontend; the script editor returns as a Monaco component (D19).
 -- VIEW ScriptContent : ScriptContent DEFAULT HTML TEMPLATE "View-ACE.html" ENDVIEW
 
-CONCEPT ScriptVersion ""
-  RELATION source[ScriptVersion*FileObject] -- [UNI]?
-  RELATION version[Script*ScriptVersion] [INJ]
-  
-  RELATION content[ScriptVersion*ScriptContent] [UNI]
-
-  ROLE ExecEngine MAINTAINS "SURversion"
-  RULE "SURversion": I[ScriptVersion] |- version~;version
-  MEANING "Every ScriptVersion must have a Script in the relation version."
-  VIOLATION (TXT "{EX} DelAtom;ScriptVersion;", SRC I) -- i.e.: logout.
-
-  -- firstVersion points at the most recent version (the head); contains tracks
-  -- which versions have been folded into the script's history. This replaces the
-  -- earlier "Script ISA Sequence / ScriptVersion ISA Item" modelling, which made
-  -- ScriptVersion inherit Item's string view and broke the v2 Angular typing.
-  RELATION firstVersion[Script*ScriptVersion] [UNI]
-  RELATION contains[Script*ScriptVersion]
-
-
---[Submission of new version of a script]--
+--[Submission of a script]--
 
 ROLE ExecEngine MAINTAINS "Submission Timestamping"
 RULE "Submission Timestamping": (I[Script]/\content;content~) |- submitted;submitted~
@@ -66,27 +48,6 @@ VIOLATION ( TXT "{EX} InsPair;submittor;Script;", SRC I, TXT ";Account;", TGT I
 --   ROLE ExecEngine MAINTAINS "All accounts must have the role User"
 --   RULE "All accounts must have the role User" : newScript~;"_SESSION";sessionAccount |- accAllowedRoles
 --   VIOLATION (TXT "{EX}InsPair;accAllowedRoles;Account;", SRC I, TXT ";Role;", TGT I)
-
-
---[Automatic maintaining of the most-recent version (head)]--
-
--- The first version of a script becomes its head.
-ROLE ExecEngine MAINTAINS "Initialize head version"
-RULE "Initialize head version" : (I[Script] - contains;contains~) ; version[Script*ScriptVersion] |- contains
-VIOLATION ( TXT "{EX} InsPair;contains;Script;", SRC I, TXT ";ScriptVersion;", TGT I
-          , TXT "{EX} InsPair;firstVersion;Script;", SRC I, TXT ";ScriptVersion;", TGT I )
-
--- A newer version (present in `version`, not yet processed) becomes the new head.
-ROLE ExecEngine MAINTAINS "Promote newer version to head"
-RULE "Promote newer version to head" : (I[Script] /\ firstVersion;firstVersion~) ; (version[Script*ScriptVersion] - contains) |- contains
-VIOLATION ( TXT "{EX} InsPair;contains;Script;", SRC I, TXT ";ScriptVersion;", TGT I
-          , TXT "{EX} DelPair;firstVersion;Script;", SRC I, TXT ";ScriptVersion;", SRC firstVersion
-          , TXT "{EX} InsPair;firstVersion;Script;", SRC I, TXT ";ScriptVersion;", TGT I )
-
--- ROLE ExecEngine MAINTAINS "Destroy context of non-latest scriptversion"
--- RULE "Destroy context of non-latest scriptversion" :
---    context[ScriptVersion*Context] |- -(nextItem;V)
--- VIOLATION (TXT "{EX}Cleanup;", SRC nextItem;context[ScriptVersion*Context], TXT ";Context")
 
 ENDPATTERN
 

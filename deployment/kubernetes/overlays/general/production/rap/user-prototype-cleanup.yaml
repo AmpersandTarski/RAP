@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: student-prototype-cleanup
+  name: user-prototype-cleanup
 spec:
   jobTemplate:
     spec:
@@ -9,7 +9,7 @@ spec:
         spec:
           serviceAccountName: elevated-rights-service-account
           containers:
-            - name: student-prototype-cleanup
+            - name: user-prototype-cleanup
               command:
                 - /bin/sh
                 - "-c"
@@ -17,8 +17,8 @@ spec:
                   # Install MySQL client
                   # apt-get update && apt-get install -y mariadb-client
 
-                  # loop all deployments with label: container-image=student-prototype
-                  for deployment in $(kubectl get deployment -n rap-production -l container-image=student-prototype -o jsonpath='{.items[*].metadata.name}'); do
+                  # loop all deployments with label: container-image=user-prototype
+                  for deployment in $(kubectl get deployment -n rap-production -l container-image=user-prototype -o jsonpath='{.items[*].metadata.name}'); do
                     # calculate age in seconds
                     deployment_age=$(($(date +%s) - $(date +%s -d $(kubectl get deployment $deployment -n rap-production -o jsonpath='{.metadata.creationTimestamp}'))))
                     # delete deployment, service and ingress if age > 1 hour
@@ -27,7 +27,7 @@ spec:
                       kubectl delete deployment $deployment -n rap-production
                       kubectl delete service $deployment -n rap-production
                       kubectl delete ingress $deployment-ingress -n rap-production
-                      # delete student database (TODO: install mysql)
+                      # delete user database (TODO: install mysql)
                       # mysql -h rap-db -u ampersand -p$MYSQL_AMPERSAND_PASSWORD -e "DROP DATABASE IF EXISTS $deployment"
                     else
                       echo "Deployment $deployment is not older than 1 hour"

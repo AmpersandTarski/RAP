@@ -6,7 +6,7 @@ CONTEXT RAP4 IN ENGLISH
 -- VIEW "ParseAsHtml" : CompileResponse DEFAULT HTML TEMPLATE "View-ParseAsHtml.html" ENDVIEW
 
 PURPOSE INTERFACE MyScripts
-{+ Ik wil als student een overzicht krijgen van mijn scripts,
+{+ Ik wil als user een overzicht krijgen van mijn scripts,
 waarin ik scripts kan maken, verwijderen en naar het script kan navigeren om erin te wijzigen,
 om zodoende volwaardig beheer over mijn eigen scripts te kunnen doen.
 +}
@@ -46,7 +46,7 @@ INTERFACE "Nieuw script" ON RAP4 FOR User : I[Script] CRuD BOX <FORM hideLabels>
                   , property : compileRequest cRUd
                   ]
       , "Compiler message"  : compileresponse cRud
-      , controls: firstVersion cRud BOX <TABLE>
+      , controls: I[Script] cRud BOX <TABLE>
          [ "Functional spec. document" : I cRud BOX <PROPBUTTON>
                            [ "label" : TXT "Generate functional spec"
                            , property : funcSpecRequest cRUd
@@ -59,12 +59,12 @@ INTERFACE "Nieuw script" ON RAP4 FOR User : I[Script] CRuD BOX <FORM hideLabels>
                            [ "label" : TXT "Deploy prototype"
                            , property : protoRequest cRUd
                            ]
-         , "Message" : compileresponse[ScriptVersion*CompileResponse] cRud
+         , "Message" : compileresponse[Script*CompileResponse] cRud
          ]
-      , "links to your results": firstVersion cRud BOX <TABLE>
+      , "links to your results": I[Script] cRud BOX <TABLE>
          [ "Download document" : funcSpec                        cRud
          , "Atlas" :             context                         cRud LINKTO INTERFACE "Context"
-         , "Prototype" :         protoOk;version~;proto          cRud
+         , "Prototype" :         protoOk;proto                   cRud
          ]
       ]
    ]

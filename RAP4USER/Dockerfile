@@ -27,4 +27,4 @@ COPY templates /templates
 
 WORKDIR /scripts
 
-ENTRYPOINT bash /scripts/run-student-prototype.sh
+ENTRYPOINT bash /scripts/run-user-prototype.sh

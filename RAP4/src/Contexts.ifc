@@ -2,6 +2,10 @@ CONTEXT RAP IN ENGLISH
 
 VIEW Context : Context(name)
 VIEW Concept : Concept(name)
+-- Show readable names instead of runtime-generated atom ids for these metamodel
+-- concepts. Without a VIEW the prototype displays the internal key ("ugly id").
+VIEW Relation : Relation(name)   -- name[Relation*RelationName]
+VIEW Pattern : Pattern(name)     -- name[Pattern*PatternName]
 VIEW Script: Script(TXT "Terug naar script")
 
 PURPOSE INTERFACE Atlas
@@ -11,8 +15,8 @@ She can browse around in it. The Atlas displays only the contexts that are loade
 
 ENDCONTEXT
 
-INTERFACE Atlas ON RAP FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;firstVersion;context[ScriptVersion*Context] cRud BOX<FORM hideLabels>
-   [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud   -- This works because VIEW Script: Script(TXT "Terug naar script")
+INTERFACE Atlas ON RAP FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;context[Script*Context] cRud BOX<FORM hideLabels>
+   [ "Terug naar script" : context[Script*Context]~ cRud   -- This works because VIEW Script: Script(TXT "Terug naar script")
    , " " : I
       BOX<TABLE sortable>
            [ context       : I                              cRud
@@ -26,7 +30,7 @@ INTERFACE Atlas ON RAP FOR Tutor: "_SESSION"[SESSION];sessionAccount;submittor~;
    ]
 
 INTERFACE Context ON RAP FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
-      [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
+      [ "Terug naar script" : context[Script*Context]~ cRud
       , "Gegevensmodel" : conceptualDiagram cRud
       , " "     : I[Context] cRud
       BOX <TABS hideSubOnNoRecords>
@@ -38,7 +42,7 @@ INTERFACE Context ON RAP FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
                  ]
          , "Relaties"  : relsDefdIn[Relation*Context]~ cRud
             BOX <TABLE sortable hideOnNoRecords>
-                 [ "RELATION" : I cRud -- name[Relation*RelationName] cRud en daar moet dan nog een view bij.
+                 [ "RELATION" : I cRud -- shows the relation name via VIEW Relation : Relation(name)
                  , "MEANING"  : decMean[Relation*Meaning] cRud 
                  , "PURPOSE"  : purpose[Relation*Purpose] cRud 
                  ]
@@ -62,14 +66,14 @@ INTERFACE Context ON RAP FOR User, Tutor : I[Context] cRud BOX<FORM hideLabels>
   ]
 
 INTERFACE "ContextDetailed" ON RAP FOR Advanced : I[Context] cRud BOX<FORM hideLabels>
-  [ "Terug naar script" : context[ScriptVersion*Context]~;version~ cRud
+  [ "Terug naar script" : context[Script*Context]~ cRud
   , "Gegevensmodel" : conceptualDiagram cRud
   , " "     : I[Context] cRud
     BOX <TABS>
       [ "About" : I BOX
         [ "name"  : name[Context*ContextName]
         , "versionInfo" : versionInfo                      cRud
-        , "owner" : context~;version~;submittor;accPerson  cRud
+        , "owner" : context[Script*Context]~;submittor;accPerson  cRud
         , "rules" : context[Rule*Context]~                 cRud
         , "relations" : relsDefdIn[Relation*Context]~
         , "concepts" : context[Concept*Context]~

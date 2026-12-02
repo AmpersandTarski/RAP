@@ -22,6 +22,7 @@ VIEW MeaningContent: Meaning(markup;asMarkdown)
 VIEW PurposeContent: Purpose(markup;asMarkdown)
 
 VIEW Rule : Rule(name)
+VIEW PropertyRule : PropertyRule(name)   -- PropertyRule ISA Rule; show the rule name, not the ugly id
 
 CLASSIFY PropertyRule, IdentityRule ISA Rule
 

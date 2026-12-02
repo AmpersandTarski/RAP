@@ -1,7 +1,7 @@
 CONTEXT RAP4 IN ENGLISH
 
 PURPOSE PATTERN "Registration of Ampersand source files"
-{+As a student, I need to submit files for Ampersand to compile, so that I can get a conceptual analysis and all other goodies that Ampersand has in store for me.
+{+As a user, I need to submit files for Ampersand to compile, so that I can get a conceptual analysis and all other goodies that Ampersand has in store for me.
 In order to submit an Ampersand script in RAP4, the user uploads text in the web-application.
 This pattern defines what administration RAP4 will do in order before compiling the script/
 +}
@@ -14,7 +14,6 @@ It registers accounts rather than persons to minimize the amount of personal dat
 
 PURPOSE RELATION assignment[Script*Assignment]
 {+In order to keep track of different scripts, the system can keep track of the assignment for which the script is an answer.
-Two scripts with the same assignment and submittor will be treated as subsequent versions of the same script.
 +}
 
 PURPOSE RELATION content[Script*ScriptContent] 
@@ -26,7 +25,7 @@ When files are already present when the database is initialized, the correspondi
 +}
 
 PURPOSE INTERFACE StudentScripts
-{+This interface gives a tutor an overview of the scripts submitted by students.
+{+This interface gives a tutor an overview of the scripts submitted by users.
 +}
 
 PURPOSE RULE "Submission Timestamping"
@@ -34,8 +33,8 @@ PURPOSE RULE "Submission Timestamping"
 The account logged in when creating a new script is considered to be the submittor.
 +}
 
-PURPOSE RELATION scriptOk[ScriptVersion*ScriptVersion]
-{+The property scriptOk states that there are no compiler errors in this version of the script.
+PURPOSE RELATION scriptOk[Script*Script]
+{+The property scriptOk states that there are no compiler errors in this script.
 (i.e. The compiler has resulted in error code 0)
 +}
 

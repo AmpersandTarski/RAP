@@ -1,10 +1,10 @@
 # This script is meant to build from the root directory of your RAP-repo.
-# Ampersand compiler is also needed for RAP4 to compile student scripts
+# Ampersand compiler is also needed for RAP4 to compile user scripts
 
 FROM ampersandtarski/prototype-framework:v1.18.1
 # this prototype-framework builds on an Apache server
 
-# Install docker, so students can run their prototypes
+# Install docker, so users can run their prototypes
 RUN apt-get update \
   && apt-get install -y \
   apt-transport-https \

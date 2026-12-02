@@ -89,7 +89,7 @@ namespace SpecFlowRAP.StepDefinitions
         [When("i check the properties tot")]
         public async Task WhenICheckThePropertiesTot()
         {
-            string properties_tot = _featureContext.Get<string>("properties_tot takes[student*course]");
+            string properties_tot = _featureContext.Get<string>("properties_tot takes[user*course]");
             uriBuilder.Path = string.Join("/", basePath, "PropertyRule/" + properties_tot + "/PropRule");
 
             HttpResponseMessage resp = await Request.requestMessage(client, uriBuilder.Uri.AbsoluteUri);
