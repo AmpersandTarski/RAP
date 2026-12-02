@@ -31,3 +31,6 @@ gatling-3-7-2/
 # literature-search: local paper copies stay out of the public repo
 copies/
 copies_ou/
+
+# Python-cache van de meetscripts
+__pycache__/

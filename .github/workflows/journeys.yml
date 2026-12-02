@@ -1,0 +1,68 @@
+# Dicht het gat tussen de toetsen en de uitrol.
+#
+# De bestaande toetsen (SpecFlow, Gatling, RobotFramework) hangen aan een pull
+# request, terwijl de uitrol aan een push naar main hangt. Wie rechtstreeks naar
+# main pusht, rolde daardoor uit zonder dat er iets had gedraaid. Deze workflow
+# draait bij een pull request, en wordt door de uitrolpijplijn aangeroepen zodat
+# die erop wacht.
+name: Journeys
+
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Kustomize
+        uses: imranismail/setup-kustomize@v2
+
+      - name: T0 — elke overlay bouwt
+        run: |
+          stuk=0
+          for k in $(find deployment/kubernetes -name kustomization.yaml | sort); do
+            d=$(dirname "$k")
+            for v in $(find deployment -name example.env.secrets); do
+              echt="${v%example.env.secrets}.env.secrets"
+              [ -f "$echt" ] || cp "$v" "$echt"
+            done
+            kustomize build "$d" >/dev/null || { echo "::error::$d bouwt niet"; stuk=1; }
+          done
+          exit $stuk
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: Testing/Puppeteer/package-lock.json
+
+      - name: Stack starten
+        run: docker compose up -d
+
+      - name: Wachten tot RAP antwoordt
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8088/ >/dev/null 2>&1 && exit 0
+            sleep 5
+          done
+          echo "::error::RAP antwoordt niet binnen vijf minuten"
+          docker compose logs --tail 50
+          exit 1
+
+      - name: T4 — de journeys
+        working-directory: Testing/Puppeteer
+        run: npm ci && npm test
+
+      - name: Logs bij een rode journey
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Stack stoppen
+        if: always()
+        run: docker compose down -v

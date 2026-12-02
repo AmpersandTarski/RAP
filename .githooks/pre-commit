@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# De goedkoopste grendel die er is: hij draait in seconden op wat de commit raakt.
+#
+# Aanzetten met:   git config core.hooksPath .githooks
+# Eenmalig overslaan:   git commit --no-verify
+set -euo pipefail
+
+WORTEL="$(git rev-parse --show-toplevel)"
+cd "$WORTEL"
+
+GERAAKT="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -n "$GERAAKT" ] || exit 0
+
+rood() { printf '\033[31m%s\033[0m\n' "$1"; }
+
+# --- Weiger een lokaal gebouwde image buiten een spike-branch ---------------
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+case "$BRANCH" in
+  spike/*) ;;
+  *)
+    if git diff --cached -U0 -- '*Dockerfile*' 'docker-compose*.yml' 'deployment/**' \
+         | grep -qE '^\+.*ampersandtarski/[a-z-]+:local'; then
+      rood "Een image met de tag :local hoort niet op branch $BRANCH."
+      rood "Zet er een gepubliceerde versie neer, of werk op een spike/-branch."
+      exit 1
+    fi
+    ;;
+esac
+
+# --- T0: raakt de commit de uitrol, dan moet elke overlay bouwen ------------
+if echo "$GERAAKT" | grep -q '^deployment/kubernetes/'; then
+  if command -v kustomize >/dev/null; then
+    echo "pre-commit: kustomize build op elke overlay"
+    stuk=0
+    while IFS= read -r k; do
+      d="$(dirname "$k")"
+      kustomize build "$d" >/dev/null 2>&1 || { rood "  $d bouwt niet"; stuk=1; }
+    done < <(find deployment/kubernetes -name kustomization.yaml | sort)
+    [ "$stuk" -eq 0 ] || { rood "T0 is rood; de commit gaat niet door."; exit 1; }
+  fi
+fi
+
+# --- T1: raakt de commit het model, dan moet het bouwen ---------------------
+if echo "$GERAAKT" | grep -qE '\.(adl|ifc|docadl)$'; then
+  if command -v docker >/dev/null; then
+    echo "pre-commit: het model bouwen met de gepinde compiler (dit duurt even)"
+    COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v5.9.7}"
+    uit="$(mktemp -d)"
+    if ! docker run --rm --platform linux/amd64 \
+           -v "$WORTEL/RAP4:/w" -v "$uit:/out" -w /w "$COMPILER" \
+           proto --no-frontend RAP4.adl --proto-dir /out --crud-defaults cRud \
+           > "$uit/log.txt" 2>&1; then
+      tail -15 "$uit/log.txt" | sed 's/^/    /'
+      rm -rf "$uit"
+      rood "T1 is rood; de commit gaat niet door."
+      exit 1
+    fi
+    rm -rf "$uit"
+  fi
+fi
+
+exit 0

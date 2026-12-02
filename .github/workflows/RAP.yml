@@ -8,8 +8,16 @@ on:
       - "RAP4/**"
 
 jobs:
+  # De uitrol wacht op de journeys. Zonder deze stap rolde een push naar main uit
+  # zonder dat er iets had gedraaid, want de overige toetsen hangen aan een pull
+  # request. Zie docs/plan-atlas-als-editor.md, par. 5.
+  Journeys:
+    if: github.ref_name == 'main'
+    uses: ./.github/workflows/journeys.yml
+
   Staging:
     if: github.ref_name == 'main'
+    needs: Journeys
     uses: ./.github/workflows/Deploy_workflow.yml
     with:
       environmentName: staging
