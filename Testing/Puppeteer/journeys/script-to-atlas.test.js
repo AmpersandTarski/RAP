@@ -117,8 +117,9 @@ describe('journey — new script compiles and its relation appears in the Atlas'
     });
     await sleep(1500);
     const body = await page.evaluate(() => document.body.innerText);
-    // The relation renders by atom id (RAP has no VIEW on Relation yet), so its
-    // presence is what we assert: a Relation_… row under the Relaties tab.
-    expect(body).toMatch(/Relation_/);
+    // VIEW Relation : Relation(name) shows the relation by its name, so the row
+    // under the Relaties tab reads "r" and no internal Relation_… id is visible.
+    expect(body).toMatch(/^r\b/m);
+    expect(body).not.toMatch(/Relation_/);
   });
 });

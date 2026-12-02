@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: ampersand-daemon
-          image: ampersandtarski/ampersand-daemon:local
+          image: ampersandtarski/ampersand:v6.1.1
           args: ["serve"]
           ports:
             - containerPort: 8080

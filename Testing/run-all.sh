@@ -15,7 +15,7 @@ cd "$WORTEL"
 TOT="${2:-T1}"
 [ "${1:-}" = "--tot" ] || TOT="T1"
 
-COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v5.9.7}"
+COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v6.1.1}"
 GRENDEL="/tmp/rap-stack.lock"
 
 groen() { printf '\033[32m%s\033[0m\n' "$1"; }

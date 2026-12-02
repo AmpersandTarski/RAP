@@ -44,7 +44,7 @@ fi
 if echo "$GERAAKT" | grep -qE '\.(adl|ifc|docadl)$'; then
   if command -v docker >/dev/null; then
     echo "pre-commit: het model bouwen met de gepinde compiler (dit duurt even)"
-    COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v5.9.7}"
+    COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v6.1.1}"
     uit="$(mktemp -d)"
     if ! docker run --rm --platform linux/amd64 \
            -v "$WORTEL/RAP4:/w" -v "$uit:/out" -w /w "$COMPILER" \

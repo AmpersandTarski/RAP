@@ -91,7 +91,7 @@ services:
   # the `serve` subcommand ships in the mainline compiler image, so we run the
   # published image directly instead of a locally built one.
   ampersand-daemon:
-    image: ampersandtarski/ampersand:v5.6.0
+    image: ampersandtarski/ampersand:v6.1.1
     container_name: ampersand-daemon
     command: ["serve"]
     restart: always

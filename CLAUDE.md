@@ -24,9 +24,12 @@ terug te draaien is. Committen op een branch mag zonder te vragen.
 
 | Wat | Versie | Waar |
 | --- | --- | --- |
-| Compiler voor het v2-werk | `ampersandtarski/ampersand:v5.9.7` | `RAP4/Dockerfile.v2`, `Testing/run-all.sh` |
-| Framework voor het v2-werk | `ampersandtarski/prototype-framework` | `RAP4/Dockerfile.v2` |
+| Framework voor het v2-werk, met zijn compiler v6.1.1 | `ampersandtarski/prototype-framework:v3.0.1` | `RAP4/Dockerfile.v2` |
+| Compiler voor het harnas en de dienst | `ampersandtarski/ampersand:v6.1.1` | `Testing/run-all.sh`, `.githooks/pre-commit`, `docker-compose.yml`, `docker-compose.deploy.yml`, `deployment/kubernetes/base/rap/daemon-deployment.yaml` |
 | Framework van de draaiende RAP | `prototype-framework:v1.18.1` | `RAP4/Dockerfile` |
+
+De compiler in het harnas en in de dienst is dezelfde als die het framework meebrengt.
+Een verhoging van de ene pin gaat samen met de andere, in één commit met T1 tot en met T4 erbij.
 
 `RAP4/Dockerfile.v2` is een tussenstation. Zodra v2 naar `main` gaat, neemt het de plaats
 in van `RAP4/Dockerfile`.
@@ -41,16 +44,19 @@ het bouwcommando met dezelfde vlaggen als de Dockerfile:
 
 ```
 docker run --rm --platform linux/amd64 -v "$PWD/RAP4:/w" -v /tmp/uit:/out -w /w \
-  ampersandtarski/ampersand:v5.9.7 proto --no-frontend RAP4.adl \
+  ampersandtarski/ampersand:v6.1.1 proto --no-frontend RAP4.adl \
   --proto-dir /out --crud-defaults cRud
 ```
 
 Het ingangsbestand is `RAP4/RAP4.adl`, een doorverwijzing die de rest met `INCLUDE`
-binnenhaalt. `RAP4/src/RAP4.adl` op zichzelf compileert niet.
+binnenhaalt.
 
-**Het model van `main` bouwt niet met v5.9.7**: `RELATION pf_ifcRoles` struikelt over het
-liggende streepje in de naam. Op de v2-lijn bestaat die naam niet meer. Zet een
-commit-grendel met T1 daarom niet op `main` vóór de v2-merge.
+Ampersand 6 eist dat een interface buiten elk CONTEXT-blok staat, met `ON <context>`.
+Een VIEW blijft binnen het blok. Het model van `main` op framework v1.18.1 heeft nog de
+syntaxis van Ampersand 5, dus zet een commit-grendel met T1 niet op `main` vóór de v2-merge.
+
+Een verse lokale stack heeft een lege database. `GET /api/v1/admin/installer?defaultPop=true`
+installeert haar; dat mag alleen omdat de compose in ontwikkelmodus draait.
 
 ## Schrijfrechten in interfaces
 
