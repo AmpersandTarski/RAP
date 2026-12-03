@@ -347,6 +347,8 @@ FormalAmpersand staat meerdere contexten per populatie toe; de compiler compilee
 
 D24 zegt dat de autoriteit "op den duur kantelt". Dit plan maakt dat concreet per bewerkingsmoment: wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile; wie in de Atlas opslaat, maakt de populatie gezaghebbend en laat de daemon de tekst herschrijven. Beide schrijven naar hetzelfde `Script`, en elke wijziging komt als gebeurtenis in de log van §12, zodat de terugweg nooit overschrijft wat een gebruiker typte. Deze keuze zegt wie er wint, niet hoe de herschreven tekst eruitziet. Dat tweede staat open als het opmaakvraagstuk van §12, en de uitkomst daarvan kan OK-27 vervangen.
 
+*Vervangen door OK-35 (3 december 2026).* In de Atlas staat alleen wat de compiler aanvaardt. Elke bewerking gaat langs de twin van het script, en haar oordeel staat al bij het veld terwijl de architect bewerkt. Een samengesteld element, zoals een relatiedeclaratie, is pas op te slaan als de hele context typecorrect is. Het register bevat de overwegingen, met de meting van de rekentijd.
+
 ### OK-28 · Compilerfouten komen als populatie de Atlas binnen, niet als tekst in een logvenster
 
 De daemon geeft diagnostics als gestructureerde `Load`-berichten (bestand, regel, kolom, ernst, tekst). RAP slaat ze op als atomen van een concept `Diagnostic`, gekoppeld aan het `Script` en waar mogelijk aan het FormalAmpersand-element waar de fout over gaat. Zo verschijnt een typefout náást de relatie waar hij bij hoort, precies zoals een invariant-schending dat doet. Dit maakt denklijn 4 (checks als invarianten) een geleidelijke vervanging: elke check die een invariant wordt, verdwijnt uit het `Diagnostic`-pad zonder dat de gebruiker het ziet.
@@ -421,11 +423,11 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 ### Denklijn 2 — Directe uitslag: Atlas-edit → compiler → terugkoppeling
 
-*Doel:* wie in de Atlas opslaat, ziet meteen of de compiler het accepteert (D24 A+B-fusie). Save-getriggerd (D12 herzien). De `Diagnostic`-populatie van OK-28 met een tabblad "Meldingen" in de Context-interface en een markering bij het element.
+*Doel:* wie in de Atlas bewerkt, ziet al tijdens het bewerken of de compiler het accepteert, als rode melding bij het veld (OK-35, RAP#393). De taaldienst rekent als de architect een veld verlaat of even stopt met typen. Een samengesteld element is een transactie die pas op te slaan is als de hele context typecorrect is. Dit leunt op de twin in de taaldienst (Ampersand#1781) en op meldingen bij het veld in een dry-run van het framework (prototype#562). Het eerste scherm is de relatiedeclaratie van RAP#393.
 
-*Metriek:* aantal shouldFail-scripts waarvan de compilerfout als `Diagnostic` naast het juiste element verschijnt (een voorloper van metriek 2, maar via de daemon). *Guard:* T4 en metriek 1 niet lager. *Binnenlus:* deels — de koppeling fout → element is meetbaar; de UI-vorm niet.
+*Metriek:* aantal shouldFail-scripts waarvan de compilerfout als melding bij het juiste veld verschijnt (een voorloper van metriek 2, maar via de taaldienst), en de wachttijd tussen een pauze in het typen en de melding. *Guard:* T4 en metriek 1 niet lager. *Binnenlus:* deels — de koppeling fout → veld is meetbaar; de UI-vorm niet.
 
-*Klaar als:* de acceptatie-journey tot en met "ziet direct dat de compiler de wijziging accepteert" groen is.
+*Klaar als:* de journey van RAP#393 groen is: een relatie toevoegen, haar hernoemen en de regels zien die meeveranderen, en bij een signatuur die een regel breekt een rode melding zien met Opslaan uit tot de regel klopt.
 
 ### Denklijn 3 — Eén knop: Atlas → prototype live
 

@@ -108,7 +108,7 @@ houdt daar één twin voor bij.
 *Impact in productie:* de taaldienst houdt één twin per geopend script in geheugen.
 
 **De autoriteit ligt bij de populatie zodra een Atlas-bewerking is opgeslagen; de tekst is dan een gegenereerde weergave.**
-*OK-27 · geldig · 2026-09-07 · herkomst: D24*
+*OK-27 · vervangen door OK-35 · 2026-09-07 · herkomst: D24*
 
 Wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile. Wie in de Atlas
 opslaat, maakt de populatie gezaghebbend en laat de taaldienst de tekst bijwerken. Beide
@@ -125,6 +125,45 @@ schrijven naar hetzelfde script, en elke wijziging komt als gebeurtenis in de lo
 
 *Impact in productie:* een bewerking in de Atlas leidt tot een nieuwe tekst zonder dat de
 gebruiker daarvoor iets hoeft te doen.
+
+**In de Atlas staat alleen wat de compiler aanvaardt, en haar oordeel staat al bij het veld terwijl de architect bewerkt.**
+*OK-35 · geldig · 2026-12-03 · herkomst: Stef, 30 november en 3 december 2026; RAP#393, Ampersand#1781, prototype#562*
+
+Elke bewerking in de Atlas gaat langs de twin van het script in de taaldienst. Een eenvoudig
+veld, zoals een naam of een MEANING, is opgeslagen zodra de compiler het aanvaardt; weigert zij,
+dan staat er een rode melding bij het veld en blijft de populatie zoals zij was. Een samengesteld
+element, zoals een relatiedeclaratie of een term, is een transactie: haar meldingen staan bij de
+velden zolang de architect bewerkt, en Opslaan is pas beschikbaar als de hele context typecorrect
+is. De populatie van RAP bevat daardoor alleen toestanden die de compiler aanvaardde.
+
+*Overwegingen:*
+
+1. Het doel is dat een architect zonder kennis van ADL ziet wat er mis is op het moment dat hij
+   het doet, bij het veld waarin hij het doet. Een melding na het opslaan, in een tabblad naast
+   de context, vraagt hem de brug te slaan tussen een melding en een wijziging van even ervoor.
+2. Stef koos op 3 december 2026 voor deze vorm (B) boven een melding na het opslaan (A), met de
+   kanttekening dat A minder rekent, omdat de compiler dan alleen bij Opslaan draait.
+3. Op een Apple M4 Pro duurt een typecheck van een heel script door `ampersand serve` 60 tot
+   450 ms. Dat is gemeten op vier scripts van 324 tot 1280 regels uit de testset van de
+   compiler; een script van zes regels kost 2 ms. Een typecheck per toetsaanslag zou een typende architect
+   dus voortdurend laten wachten. De taaldienst rekent daarom pas als de architect een veld
+   verlaat of even stopt met typen; die wachttijd ligt in het framework (prototype#562).
+4. In productie draait de taaldienst op de server van RAP en delen alle gebruikers haar. De
+   rekenkosten groeien dus met het aantal gelijktijdige architecten. De twin van Ampersand#1781
+   houdt het getypeerde script in geheugen, zodat een bewerking niet steeds het hele script
+   opnieuw hoeft te parsen; of dat de tijden onder punt 3 verkort, meet de eerste journey van
+   RAP#393.
+5. OK-27 liet de populatie gezaghebbend worden zodra een Atlas-bewerking was opgeslagen, ook als
+   de compiler haar daarna afwees. Dan kan de Atlas een specificatie tonen die niet compileert,
+   en moet de tekst een toestand weergeven die de compiler niet kent.
+
+*Impact op de specificatie:* de schermen van de Atlas zijn transactionele interfaces met
+schrijfrechten op de velden van RAP#393. Een ExecEngine-functie die in een dry-run mag draaien,
+legt elke bewerking aan de twin voor en zet haar meldingen bij het veld.
+
+*Impact in productie:* RAP vraagt de taaldienst bij elke pauze in het bewerken om een oordeel.
+De belasting van de server van RAP hangt daardoor af van het aantal architecten dat tegelijk
+bewerkt, en de eerste gebruikersproef meet haar.
 
 **Het script draagt naast de tekst van de gebruiker de laatst voortgebrachte tekst, en die dient als grondslag bij een samenvoeging.**
 *OK-33 · geldig · 2026-09-08 · herkomst: vraagstuk 1 in het plan, literatuurvraag L1*
@@ -148,6 +187,10 @@ eraan gaf. Bij een botsing blijft de tekst van de gebruiker staan en verschijnt 
    vraagt en de compiler vandaag alleen een punt per element kent.
 5. Bidirectioneel hertalen blijft de opvolger. De bewaarde generatie is dan al het
    complement dat een symmetrische lens vraagt.
+6. Een samenvoeging per regel, met `diff3`, haalt het doel niet. Op 2 december 2026 is gemeten
+   dat de tekst van de gebruiker en de tekst die de compiler voortbrengt vrijwel geen regel
+   gemeen hebben, zodat één relatie die er in de Atlas bijkwam, botste over het hele script van
+   zes regels. De samenvoeging werkt daarom per element: per relatie, regel of concept.
 
 *Impact op de specificatie:* een tweede tekstrelatie bij het script, voor de laatst
 voortgebrachte versie.
@@ -197,6 +240,9 @@ script en waar mogelijk aan het element waar de fout over gaat.
    die een regel wordt, verdwijnt uit het meldingenpad zonder dat de gebruiker het merkt.
 3. Het alternatief was de uitvoer van de compiler als tekst tonen. Dan moet de gebruiker zelf
    de brug slaan tussen een regelnummer en het element dat hij bewerkt.
+4. Sinds OK-35 staat een melding over een Atlas-bewerking al bij het veld tijdens het bewerken,
+   en komt een afgewezen bewerking niet in de populatie. Het concept voor meldingen bevat dus
+   het oordeel over de tekst die de gebruiker in de editor typte en compileerde.
 
 *Impact op de specificatie:* een concept voor meldingen met relaties naar het script en naar
 het element.
