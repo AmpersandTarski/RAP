@@ -126,7 +126,7 @@ schrijven naar hetzelfde script, en elke wijziging komt als gebeurtenis in de lo
 *Impact in productie:* een bewerking in de Atlas leidt tot een nieuwe tekst zonder dat de
 gebruiker daarvoor iets hoeft te doen.
 
-**In de Atlas mag een fout blijven staan: wat FormalAmpersand kan signaleren, is in RAP een procesregel, de digital twin meldt de rest, en de architect lost elke fout op wanneer hij wil.**
+**In de Atlas mag een fout blijven staan: wat FormalAmpersand kan signaleren, is in RAP een procesregel, de digital twin meldt de rest, en de architect lost elke fout op wanneer hij wil; alleen een term die niet parseert, komt de Atlas niet in.**
 *OK-35 · geldig · 2026-12-06 · herkomst: Stef, 30 november, 3 en 6 december 2026; RAP#393, RAP#392, Ampersand#1781*
 
 Elke fout die de compiler signaleert en die FormalAmpersand zelf kan detecteren, staat in het
@@ -136,6 +136,11 @@ de architect alle fouten. Een bewerking in de Atlas wordt altijd opgeslagen. Een
 procesregel en een melding van de twin staan allebei als rode melding bij het element waar zij
 over gaan, en geen van beide houdt een bewerking tegen. De populatie van RAP kan dus een
 specificatie bevatten die niet compileert; de meldingen zeggen precies wat er nog aan ontbreekt.
+De parseerfout is de uitzondering. Typt de architect een term als tekst, dan parseert de parser
+van termen haar in de transactie van de bewerking, en slaat de Atlas alleen een term op die als
+boom geparseerd is. Dat de tekst van een term parseert, is dus een invariant: bij een parseerfout
+rolt de transactie terug en staat de melding bij het veld. Kiest de architect de delen van een
+term in de interface uit lijsten, dan is er niets te parseren.
 
 *Overwegingen:*
 
@@ -160,12 +165,19 @@ specificatie bevatten die niet compileert; de meldingen zeggen precies wat er no
    `docs/onderzoek/Typefouten-en-FormalAmpersand.md`. Een fout kan alleen een procesregel worden
    als de populatie van de Atlas de relaties bevat waarover de fout gaat, en als iemand die
    relaties na een bewerking bijwerkt.
+6. Een tekst die niet parseert, heeft geen boom, en over een term zonder boom kan geen
+   procesregel iets zeggen. Daarom houdt de parseerfout als enige een bewerking tegen (Stef,
+   6 december 2026). Zo staat elke term in de Atlas als boom, hoe de interface haar ook
+   invoert. Een onbekende naam of een typefout in een term die wel parseert, blijft een
+   procesregel.
 
 *Impact op de specificatie:* het model van RAP krijgt een procesregel per fout van de compiler
 die in relatiealgebra over FormalAmpersand uit te drukken is. De rol van de architect onderhoudt
 haar, en zij is gerelativeerd naar één context, zodat de schendingen in het ene script niet in de
 Atlas van een ander verschijnen. De meldingen van de twin komen als populatie binnen (OK-28) en
-staan naast de schendingen bij het element.
+staan naast de schendingen bij het element. Een veld waarin de architect een term als tekst
+typt, roept binnen de transactie de parser van de taaldienst aan, en een invariant eist dat de
+term daarna een boom heeft.
 
 *Impact in productie:* een bewerking in de Atlas kost RAP één transactie met de evaluatie van de
 procesregels die zij raakt, en een rondgang langs de twin voor de fouten die geen procesregel

@@ -43,7 +43,7 @@ OORDEEL = {
     'sessie': ('FA', 'het concept SESSION krijgt een beginpopulatie: elk paar van een `Population` op SESSION is een schending'),
     'inferentie': ('twin', 'de compiler moet een relatie of een type kiezen uit meer kandidaten; dat is zoeken, geen regel over een gegeven populatie'),
     'oneindig': ('open', 'een term die alle atomen van een oneindig concept nodig heeft (INTEGER); vraagt een analyse van de termvorm, die waarschijnlijk uitdrukbaar is'),
-    'parse': ('twin', 'de tekst is geen ADL; ontstaat alleen in de teksteditor en levert geen populatie op'),
+    'parse': ('parser', 'de tekst is geen ADL en levert geen boom op; een term die de architect als tekst typt, parseert in de transactie, en een parseerfout draait haar terug (invariant, OK-35)'),
     'meercontext': ('twin', 'gaat over meer contexten of bestanden; de Atlas bewerkt één context (OK-26)'),
     'populatie': ('twin', 'de populatie van de gebruiker schendt zijn eigen regels; dat vraagt het uitvoeren van de specificatie zelf'),
     'database': ('twin', 'de tabel in de database wordt te breed; dat is een eigenschap van de voortgebrachte database'),

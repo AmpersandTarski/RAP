@@ -14,10 +14,12 @@ De compiler heeft 146 scripts die moeten falen.
 Van de 136 die bij `ampersand check` falen,
 gaat de eerste fout bij 82 scripts over iets wat in relatiealgebra over de populatie van FormalAmpersand uit te drukken is.
 Die fouten kan RAP dus als procesregel melden.
-Bij 51 scripts hoort de fout bij de digital twin, en bij 3 is het nog open.
-Van die 51 ontstaan er 41 niet uit een bewerking in de Atlas:
-14 zijn fouten in de tekst (parseerfouten), 21 gaan over meer contexten tegelijk,
-en 6 over de populatie van de gebruiker.
+Bij 14 scripts is de fout een parseerfout.
+Die houdt de bewerking wel tegen: een term die de architect als tekst typt,
+parseert in dezelfde transactie, en een term die niet parseert, komt de Atlas niet in.
+Bij 37 scripts hoort de fout bij de digital twin, en bij 3 is het nog open.
+Van die 37 ontstaan er 27 niet uit een bewerking in de Atlas:
+21 gaan over meer contexten tegelijk, en 6 over de populatie van de gebruiker.
 De overige 10 scripts slagen bij `check` en falen pas bij het maken van een prototype.
 
 FormalAmpersand meldt vandaag geen van deze fouten.
@@ -27,10 +29,13 @@ De procesregels moeten dus geschreven worden.
 Dat het kan, laat één proefregel zien: zij vindt een fout in een compositie na een bewerking,
 en zwijgt bij 540 composities in vier correcte scripts.
 
-Dit hangt aan één aanname: een term komt de Atlas binnen als boom van atomen,
-met elke relatie als verwijzing naar een bestaande relatie.
-Typt de architect een term als tekst, dan moet de twin die tekst eerst lezen,
-en verschuiven de parseerfouten, de onbekende namen en de dubbelzinnigheden naar de twin.
+Hoe een term de Atlas binnenkomt, hangt af van de interface (Stef, 6 december 2026).
+Kiest de architect de delen van een term uit lijsten, dan is er niets te parseren.
+Typt hij de term als tekst, dan parseert de parser van termen haar in de transactie van de bewerking,
+en slaat de Atlas alleen een term op die als boom geparseerd is;
+bij een parseerfout rolt de transactie terug.
+In beide gevallen staat elke term in de Atlas als boom,
+zodat de procesregels over typen en namen er altijd op kunnen werken.
 
 ## Werkwijze
 
@@ -65,7 +70,7 @@ Dit verslag telt alle 146, omdat ook de scripts onder `prototype/shouldFail` en 
 | sessie | 1 | The special concept SESSION cannot contain an initial population. | procesregel | populatie op het concept SESSION |
 | operator | 1 | Illegal use of '>' | procesregel | `ttype` van het concept waarop vergeleken wordt |
 | meercontext | 21 | The context CycleA includes itself | twin | bestanden en meer contexten; de Atlas bewerkt één context (OK-26) |
-| parse | 14 | UnexpectedChar '_' | twin | de tekst is geen ADL; zij levert geen populatie op |
+| parse | 14 | UnexpectedChar '_' | invariant van de parser | de tekst is geen ADL en levert geen boom op; een term als tekst parseert in de transactie, en een parseerfout draait de bewerking terug |
 | inferentie | 6 | Ambiguity in subexpression r. | twin | de compiler kiest een relatie of type uit meer kandidaten; dat is zoeken, geen regel over een gegeven populatie |
 | populatie | 6 | There is a violation of RULE ruleOne | twin | de populatie van de gebruiker tegen zijn eigen regels; dat is de specificatie uitvoeren |
 | atoomwaarde | 3 | The target of "0" is Count, which requires representation as integer. | twin | de tekst van een atoom als getal of datum lezen; dat is parsen |
@@ -149,7 +154,7 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | --- | --- | --- | --- |
 | `Sentinel/Tests/ShouldFail/InterfaceRefTypeCheckTest.adl` | omgevingstype | FA | The interface DogInterface works on concept Dog, which is narrower (i.e. more specific) than Animal. Use an in |
 | `Sentinel/Tests/ShouldFail/OnlyProto/ViewAnnotationCheck.adl` | prototype | buiten | This script of ViewAnnotationCheck contains no type errors and no population errors.  |
-| `Sentinel/Tests/ShouldFail/singletontest.adl` | parse | twin | UnexpectedChar '\'' |
+| `Sentinel/Tests/ShouldFail/singletontest.adl` | parse | parser | UnexpectedChar '\'' |
 | `Check/ShouldFail/ARM20-Test2.adl` | omgevingstype | FA | The term critBF has source Criterium, which is narrower than Verwachting. |
 | `Check/ShouldFail/Bug_SingletonExpression.adl` | omgevingstype | FA | The term rel has source A, which is incompatible with B. |
 | `Check/ShouldFail/EnforceTest1.adl` | naam | FA | Concept NPReg does not occur in any concept definition, relation or rule. |
@@ -158,7 +163,7 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `Check/ShouldFail/Issue1281.adl` | termtype | FA | Cannot match the source concepts nor the target concepts in the equation) |
 | `Check/ShouldFail/Issue298.adl` | populatie | twin | There is a violation of RULE ruleOne: |
 | `Check/ShouldFail/Issue335.adl` | termtype | FA | Cannot match the source concepts nor the target concepts in the inclusion) |
-| `Check/ShouldFail/Issue406.adl` | parse | twin | unexpected end of input |
+| `Check/ShouldFail/Issue406.adl` | parse | parser | unexpected end of input |
 | `Check/ShouldFail/Session.adl` | sessie | FA | The special concept 'SESSION' cannot contain an initial population. However it is populated with '("SESSION_13 |
 | `Kleene/typecheck/shouldFail/KleenePlusNonEndo.adl` | endo | FA | Kleene plus (+) requires an endomorphic relation (source must equal target). |
 | `Kleene/typecheck/shouldFail/KleeneStarNonEndo.adl` | endo | FA | Kleene star (*) requires an endomorphic relation (source must equal target). |
@@ -166,7 +171,7 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `MultiContext/shouldFailAsContext/named_database_read_without_installer.adl` | prototype | buiten | /Users/stef/git/Ampersand/testing/Travis/testcases/MultiContext/shouldFailAsContext/named_database_read_withou |
 | `MultiContext/shouldFail/alias_for_two_files.adl` | meercontext | twin | The name X.Person is ambiguous. |
 | `MultiContext/shouldFail/alias_is_reserved.adl` | meercontext | twin | The alias PrototypeContext is a name space of the Ampersand system. |
-| `MultiContext/shouldFail/alias_missing.adl` | parse | twin | expecting NAMED or FRONTEND |
+| `MultiContext/shouldFail/alias_missing.adl` | parse | parser | expecting NAMED or FRONTEND |
 | `MultiContext/shouldFail/ambiguous_prefix.adl` | meercontext | twin | The name Kurk.A is ambiguous. |
 | `MultiContext/shouldFail/context_not_in_file.adl` | meercontext | twin | The file /Users/stef/git/Ampersand/testing/Travis/testcases/MultiContext/contexts/registry.adl contains no con |
 | `MultiContext/shouldFail/cycle_a.adl` | meercontext | twin | The context CycleA includes itself: |
@@ -175,7 +180,7 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `MultiContext/shouldFail/from_missing.adl` | meercontext | twin | The context Registry is not in this file. |
 | `MultiContext/shouldFail/frontend_named_like_backend.adl` | meercontext | twin | The front-end Permits has the name of a back-end, so the two would be one service. Give the front-end another  |
 | `MultiContext/shouldFail/frontend_two_backends.adl` | meercontext | twin | The front-end Desk talks to two back-ends: Permits and Registry. |
-| `MultiContext/shouldFail/include_takes_no_alias.adl` | parse | twin | unexpected identifier AS |
+| `MultiContext/shouldFail/include_takes_no_alias.adl` | parse | parser | unexpected identifier AS |
 | `MultiContext/shouldFail/included_file_missing.adl` | meercontext | twin | While looking for /Users/stef/git/Ampersand/testing/Travis/testcases/MultiContext/contexts/does_not_exist.adl |
 | `MultiContext/shouldFail/interface_inside_context.adl` | meercontext | twin | The interface As stands inside the context Inside. |
 | `MultiContext/shouldFail/interface_of_included_context.adl` | meercontext | twin | The name Lib.Members refers to an interface of another context. |
@@ -201,9 +206,9 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `Parsing/shouldFail/Issue1029a.adl` | uniek | FA | Every rule must have a unique name. aap, however, is used at:/Users/stef/git/Ampersand/testing/Travis/testcase |
 | `Parsing/shouldFail/Issue1029b.adl` | uniek | FA | Every rule must have a unique name. aap, however, is used at:/Users/stef/git/Ampersand/testing/Travis/testcase |
 | `Parsing/shouldFail/Issue1189.adl` | typologie | FA | Representation mismatch |
-| `Parsing/shouldFail/Issue923.adl` | parse | twin | NonTerminatedString ")" |
-| `Parsing/shouldFail/Issue960.adl` | parse | twin | UnterminatedComment |
-| `Parsing/shouldFail/LowercaseContextName.adl` | parse | twin | unexpected keyword "IN" |
+| `Parsing/shouldFail/Issue923.adl` | parse | parser | NonTerminatedString ")" |
+| `Parsing/shouldFail/Issue960.adl` | parse | parser | UnterminatedComment |
+| `Parsing/shouldFail/LowercaseContextName.adl` | parse | parser | unexpected keyword "IN" |
 | `TypeChecker/shouldFail/CompositionISAEndoSuperUnrelated.adl` | termtype | FA | Cannot match the signatures on the left and right of the composition. |
 | `TypeChecker/shouldFail/CompositionISAHeteroSubUnrelated.adl` | termtype | FA | Cannot match the signatures on the left and right of the composition. |
 | `TypeChecker/shouldFail/CompositionTypeMismatch.adl` | termtype | FA | Cannot match the target concepts of the right side of the equation. |
@@ -227,13 +232,13 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `prototype/shouldFail/Bug_ANY_in_violation_view.adl` | populatie | twin | There is a violation of RULE BewerkersHebbenPrecies1verantwoordelijke: |
 | `prototype/shouldFail/InterfaceRefCheck.adl` | omgevingstype | FA | The interface Orange works on concept Orange, which is narrower (i.e. more specific) than Citrus. Use an inter |
 | `prototype/shouldFail/InvariantViolations/IDENT-test-fail.adl` | populatie | twin | There are 2 violations of RULE identity5542513797998279375: |
-| `prototype/shouldFail/InvariantViolations/Issue708.adl` | parse | twin | UnexpectedChar '_' |
+| `prototype/shouldFail/InvariantViolations/Issue708.adl` | parse | parser | UnexpectedChar '_' |
 | `prototype/shouldFail/InvariantViolations/showViolationMessages.adl` | populatie | twin | There is a violation of RULE TotalR: |
 | `prototype/shouldFail/Issue142.adl` | prototype | buiten | This script of Issue142 contains no type errors and no population errors.  |
 | `prototype/shouldFail/Issue766.adl` | omgevingstype | FA | The term I[Datatype] has source Datatype, which is narrower than Class. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/443_InterfaceRefType.adl` | naam | FA | Cannot compile INTERFACE B because B does not occur in a RELATION, CLASSIFY, REPRESENT, or RULE statement. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/ARM20-Test2wrong.adl` | omgevingstype | FA | The term expID has source Verwachting, which is incompatible with Criterium. |
-| `prototype/shouldFail/ParserOrTypecheckFailures/ARM_Test10.adl` | parse | twin | UnexpectedChar '_' |
+| `prototype/shouldFail/ParserOrTypecheckFailures/ARM_Test10.adl` | parse | parser | UnexpectedChar '_' |
 | `prototype/shouldFail/ParserOrTypecheckFailures/ComparisonTest2.adl` | operator | FA | Illegal use of '>' |
 | `prototype/shouldFail/ParserOrTypecheckFailures/CyclicInterfaceRef.adl` | naam | FA | Cannot compile INTERFACE Child because A does not occur in a RELATION, CLASSIFY, REPRESENT, or RULE statement. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/DoubleLabel.adl` | uniek | FA | The label 'l' occurs 2 times in the BOX defined at: |
@@ -247,10 +252,10 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `prototype/shouldFail/ParserOrTypecheckFailures/Issue726.adl` | atoomwaarde | twin | The target of "Aap" is B, which requires representation as integer. However, a string is encountered. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Issue757.adl` | omgevingstype | FA | The term sessionRegForm2 has target RegForm2, which is incompatible with RegForm1. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Issue890.adl` | inferentie | twin | Cannot determine a concrete type for nullary term "_SESSION". The inferred signature contains [TOP] |
-| `prototype/shouldFail/ParserOrTypecheckFailures/ParseFail.adl` | parse | twin | unexpected end of input |
+| `prototype/shouldFail/ParserOrTypecheckFailures/ParseFail.adl` | parse | parser | unexpected end of input |
 | `prototype/shouldFail/ParserOrTypecheckFailures/RuleNamesMustBeUnique.adl` | uniek | FA | Every rule must have a unique name. rulename, however, is used at:/Users/stef/git/Ampersand/testing/Travis/tes |
 | `prototype/shouldFail/ParserOrTypecheckFailures/SingleRoot.adl` | typologie | FA | Multiple roots found in typology: fromList [B], fromList [C] |
-| `prototype/shouldFail/ParserOrTypecheckFailures/Ticket237.adl` | parse | twin | UnterminatedMarkup |
+| `prototype/shouldFail/ParserOrTypecheckFailures/Ticket237.adl` | parse | parser | UnterminatedMarkup |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Ticket441.adl` | omgevingstype | FA | The term orgID has source Organisatie, which is incompatible with OrganiekeEenheid. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Ticket442.adl` | naam | FA | Interface ShowA not found |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Ticket726.adl` | atoomwaarde | twin | The target of "Aap" is B, which requires representation as integer. However, a string is encountered. |
@@ -261,8 +266,8 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `prototype/shouldFail/ParserOrTypecheckFailures/Try20.adl` | naam | FA | Concept B does not occur in any concept definition, relation or rule. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Try34.adl` | termtype | FA | Cannot match the target concepts of the right side of the inclusion. |
 | `prototype/shouldFail/ParserOrTypecheckFailures/Try41.adl` | termtype | FA | Cannot match the source concepts on the left side of the intersection. |
-| `prototype/shouldFail/ParserOrTypecheckFailures/Try48.adl` | parse | twin | unexpected double quoted string "" |
-| `prototype/shouldFail/ParserOrTypecheckFailures/Try49.adl` | parse | twin | unexpected double quoted string "" |
+| `prototype/shouldFail/ParserOrTypecheckFailures/Try48.adl` | parse | parser | unexpected double quoted string "" |
+| `prototype/shouldFail/ParserOrTypecheckFailures/Try49.adl` | parse | parser | unexpected double quoted string "" |
 | `prototype/shouldFail/ParserOrTypecheckFailures/ViewAnnotationCheck.adl` | omgevingstype | FA | The VIEW OrangeView is defined for Orange. |
 | `prototype/shouldFail/Test1_NarrowViolation.adl` | omgevingstype | FA | The term I[Book] has source Book, which is narrower than Product. |
 | `prototype/shouldFail/Test2_NarrowView.adl` | omgevingstype | FA | The term I[Book] has source Book, which is narrower than Product. |
@@ -282,7 +287,7 @@ De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPE
 | `prototype/shouldFail/try5.adl` | prototype | buiten | This script of Try5 contains no type errors and no population errors.  |
 | `prototype/shouldFail/try5a.adl` | prototype | buiten | This script of Try5 contains no type errors and no population errors.  |
 | `prototype/shouldFail/try6.adl` | prototype | buiten | This script of Try6 contains no type errors and no population errors.  |
-| `prototype/shouldFail/try7.adl` | parse | twin | unexpected operator '=' |
+| `prototype/shouldFail/try7.adl` | parse | parser | unexpected operator '=' |
 | `prototype/shouldFail/try8.adl` | termtype | FA | Cannot match the source concepts on the left side of the inclusion. |
 | `prototype/shouldFail/try9.adl` | inferentie | twin | Cannot determine a concrete type for binary term r;V. The inferred signature contains [A*TOP] |
 | `prototype/shouldFail/tryRieks.adl` | termtype | FA | Cannot match the source concepts nor the target concepts in the equation) |
