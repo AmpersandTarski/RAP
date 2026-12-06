@@ -423,7 +423,7 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 ### Denklijn 2 — Directe uitslag: Atlas-edit → compiler → terugkoppeling
 
-*Doel:* wie in de Atlas bewerkt, slaat elke bewerking op, ook een die een fout bevat, en ziet de fout als rode melding bij het element (OK-35, RAP#393). De melding is de schending van een procesregel in RAP's eigen model; de architect bewerkt intussen door en lost haar op wanneer hij wil. Wat nog geen procesregel is, meldt de compiler bij het compileren (OK-28). Het eerste scherm is de relatiedeclaratie van RAP#393; de procesregels die het nodig heeft, komen uit denklijn 4.
+*Doel:* wie in de Atlas bewerkt, slaat elke bewerking op, ook een die een fout bevat, en ziet de fout als rode melding bij het element (OK-35, RAP#393). De melding is de schending van een procesregel in RAP's eigen model, of, voor een fout die FormalAmpersand niet kan signaleren, een melding van de digital twin in de taaldienst (Ampersand#1781, OK-28). Geen van beide houdt een bewerking tegen; de architect bewerkt door en lost de fout op wanneer hij wil. Zoveel mogelijk fouten komen uit procesregels, om de twin te ontlasten. Het eerste scherm is de relatiedeclaratie van RAP#393; de procesregels die het nodig heeft, komen uit denklijn 4.
 
 *Metriek:* aantal shouldFail-scripts waarvan de fout als schending bij het juiste element verschijnt, na het inladen in de Atlas. *Guard:* T4 en metriek 1 niet lager. *Binnenlus:* deels — de koppeling fout → element is meetbaar; de UI-vorm niet.
 
@@ -442,6 +442,8 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 *Doel:* real-time terugkoppeling zonder daemon-rondgang, voor alles wat relatiealgebra over FormalAmpersand kan zeggen. Elke check wordt een procesregel en geen invariant, zodat een architect een fout kan laten staan terwijl hij verder bewerkt (OK-35). Elke shouldFail-fout krijgt een analyse: uitdrukbaar als RULE op de FA-populatie (bijvoorbeeld "elke relatie in een term is gedeclareerd", "elk concept heeft een REPRESENT of is object", "geen dubbele relatiedeclaratie met dezelfde signatuur") of niet (unificatie van typen in samengestelde termen, ambiguïteit die de disambiguator van #1417 oplost).
 
 *Metriek:* metriek 2, met 31 als bereikbaar maximum (de zes parseerfouten vallen buiten bereik, §4). *Guard:* precisie 100 % op shouldSucceed, en T4. *Binnenlus:* ja — het bewerkbare oppervlak zijn de regels in `RAP4.adl` (en zo nodig relaties uit FormalAmpersand die RAP nog niet meeneemt).
+
+*Stand (6 december 2026):* van de 136 scripts die bij `check` falen, gaat de eerste fout bij 82 over iets wat als procesregel over FormalAmpersand uit te drukken is; 51 horen bij de twin en 3 zijn open. Eén proefregel voor de compositie is van begin tot eind getoetst. Het verslag en de tabel per script staan in `docs/onderzoek/Typefouten-en-FormalAmpersand.md`, de meetscripts in `Testing/fa-dekking/`.
 
 *Randvoorwaarde:* elke procesregel geldt binnen één context. De Atlas houdt de scripts van alle gebruikers in dezelfde database, en de scheiding die de interfaces aanbrengen loopt via de navigatie vanaf de sessie. Een regel navigeert niet: zij spreekt over de hele database. Zonder relativering meldt de halve specificatie van de een een schending in de Atlas van de ander. RAP kent het idioom al, in regels als "link cd of concept", die elementen via hun gedeelde context aan elkaar binden.
 

@@ -126,15 +126,16 @@ schrijven naar hetzelfde script, en elke wijziging komt als gebeurtenis in de lo
 *Impact in productie:* een bewerking in de Atlas leidt tot een nieuwe tekst zonder dat de
 gebruiker daarvoor iets hoeft te doen.
 
-**In de Atlas mag een fout blijven staan: elke fout die de compiler signaleert, is in RAP een procesregel, en de architect lost haar op wanneer hij wil.**
-*OK-35 · geldig · 2026-12-06 · herkomst: Stef, 30 november, 3 en 6 december 2026; RAP#393, RAP#392*
+**In de Atlas mag een fout blijven staan: wat FormalAmpersand kan signaleren, is in RAP een procesregel, de digital twin meldt de rest, en de architect lost elke fout op wanneer hij wil.**
+*OK-35 · geldig · 2026-12-06 · herkomst: Stef, 30 november, 3 en 6 december 2026; RAP#393, RAP#392, Ampersand#1781*
 
-Elke invariant van FormalAmpersand die overeenkomt met een fout die de compiler signaleert,
-zoals een typefout, staat in het model van RAP als procesregel, en de architect onderhoudt haar.
-Een bewerking in de Atlas wordt altijd opgeslagen. Schendt zij zo'n regel, dan verschijnt de
-schending als rode melding bij het element waar zij over gaat, en de architect bewerkt intussen
-gewoon door. De populatie van RAP kan dus een specificatie bevatten die niet compileert; de
-schendingen zeggen precies wat er nog aan ontbreekt.
+Elke fout die de compiler signaleert en die FormalAmpersand zelf kan detecteren, staat in het
+model van RAP als procesregel, en de architect onderhoudt haar. De fouten die FormalAmpersand niet
+kan signaleren, meldt de digital twin van het script in de taaldienst (Ampersand#1781). Zo krijgt
+de architect alle fouten. Een bewerking in de Atlas wordt altijd opgeslagen. Een schending van een
+procesregel en een melding van de twin staan allebei als rode melding bij het element waar zij
+over gaan, en geen van beide houdt een bewerking tegen. De populatie van RAP kan dus een
+specificatie bevatten die niet compileert; de meldingen zeggen precies wat er nog aan ontbreekt.
 
 *Overwegingen:*
 
@@ -150,23 +151,25 @@ schendingen zeggen precies wat er nog aan ontbreekt.
    aanvaardde, met een melding bij het veld in een dry-run en Opslaan pas bij een typecorrecte
    context. Stef wees haar op 6 december 2026 af: de Atlas moet fouten kunnen bevatten, anders
    kan hij geen fouten melden, en de architect moet een fout kunnen laten staan.
-4. RAP berekent de schendingen zelf, na elke bewerking, op zijn eigen populatie. Een bewerking
-   hoeft daardoor niet langs de taaldienst. De gemeten 60 tot 450 ms voor een typecheck van een
-   heel script (Apple M4 Pro, vier scripts van 324 tot 1280 regels) valt zo buiten het
-   bewerken, en de belasting van de gedeelde taaldienst groeit niet met elke toetsaanslag.
-5. FormalAmpersand bevat vandaag 75 regels in twaalf bestanden. Welke fout van de compiler
-   daarmee al gedekt is en welke een nieuwe regel vraagt, meet denklijn 4 van het plan per
-   script uit de testset van de compiler. Wat (nog) geen regel is, beoordeelt de compiler bij
-   het compileren, en die meldingen komen de Atlas binnen volgens OK-28.
+4. Zoveel mogelijk fouten komen uit FormalAmpersand, om de twin te ontlasten (Stef, 6 december
+   2026). RAP berekent de schendingen van zijn procesregels zelf, na elke bewerking, op zijn
+   eigen populatie. Een typecheck van een heel script door de taaldienst kost 60 tot 450 ms
+   (Apple M4 Pro, vier scripts van 324 tot 1280 regels); elke fout die een procesregel wordt,
+   haalt werk weg uit die rondgang.
+5. Welke fouten FormalAmpersand kan detecteren, staat per foutsoort van de compiler in
+   `docs/onderzoek/Typefouten-en-FormalAmpersand.md`. Een fout kan alleen een procesregel worden
+   als de populatie van de Atlas de relaties bevat waarover de fout gaat, en als iemand die
+   relaties na een bewerking bijwerkt.
 
 *Impact op de specificatie:* het model van RAP krijgt een procesregel per fout van de compiler
 die in relatiealgebra over FormalAmpersand uit te drukken is. De rol van de architect onderhoudt
 haar, en zij is gerelativeerd naar één context, zodat de schendingen in het ene script niet in de
-Atlas van een ander verschijnen. De schermen van de Atlas hebben schrijfrechten op de velden van
-RAP#393 en tonen de schendingen bij het element.
+Atlas van een ander verschijnen. De meldingen van de twin komen als populatie binnen (OK-28) en
+staan naast de schendingen bij het element.
 
 *Impact in productie:* een bewerking in de Atlas kost RAP één transactie met de evaluatie van de
-procesregels die zij raakt; de taaldienst draait alleen bij compileren en voortbrengen.
+procesregels die zij raakt, en een rondgang langs de twin voor de fouten die geen procesregel
+zijn. Hoe meer fouten procesregel worden, hoe lichter die rondgang.
 
 **Het script draagt naast de tekst van de gebruiker de laatst voortgebrachte tekst, en die dient als grondslag bij een samenvoeging.**
 *OK-33 · geldig · 2026-09-08 · herkomst: vraagstuk 1 in het plan, literatuurvraag L1*
@@ -245,7 +248,8 @@ script en waar mogelijk aan het element waar de fout over gaat.
    de brug slaan tussen een regelnummer en het element dat hij bewerkt.
 4. Sinds OK-35 is elke fout die in relatiealgebra over FormalAmpersand uit te drukken is, een
    procesregel, en staat haar schending bij het element. Het concept voor meldingen bevat dus
-   het oordeel van de compiler over wat nog geen procesregel is.
+   het oordeel van de digital twin over wat nog geen procesregel is, en ook dat oordeel staat
+   bij het element en houdt geen bewerking tegen.
 
 *Impact op de specificatie:* een concept voor meldingen met relaties naar het script en naar
 het element.
