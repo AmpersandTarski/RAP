@@ -13,7 +13,8 @@ en welke daarvan kan FormalAmpersand ook signaleren?
 Alle typefouten in een term komen uit één functie van de compiler, `term2Expr`.
 Die geeft twaalf soorten fouten.
 Elf ervan worden in RAP een procesregel (Stef, 6 december 2026);
-tien zijn rechtstreeks als regel te schrijven zodra de Atlas zelf de bron en het doel van elke deelterm afleidt,
+tien zijn rechtstreeks als regel te schrijven zodra de Atlas zelf de bron
+en het doel van elke deelterm afleidt,
 en het ontbrekende concrete type vraagt dat die afleiding ook van boven naar beneden werkt.
 De twaalfde, een dubbelzinnige relatienaam, wordt een invariant:
 de binding van een naam aan een relatie gebeurt bij de invoer,
@@ -27,8 +28,8 @@ Bij 14 scripts is de fout een parseerfout.
 Die houdt de bewerking wel tegen: een term die de architect als tekst typt,
 parseert in dezelfde transactie, en een term die niet parseert, komt de Atlas niet in.
 Bij 37 scripts hoort de fout bij de digital twin, en bij 3 is het nog open.
-Van die 37 ontstaan er 27 niet uit een bewerking in de Atlas:
-21 gaan over meer contexten tegelijk, en 6 over de populatie van de gebruiker.
+Van die 37 ontstaan er 27 niet uit een bewerking in de Atlas: 21 gaan over meer contexten tegelijk,
+en 6 over de populatie van de gebruiker.
 De overige 10 scripts slagen bij `check` en falen pas bij het maken van een prototype.
 
 FormalAmpersand meldt vandaag geen van deze fouten.
@@ -40,9 +41,7 @@ en zwijgt bij 540 composities in vier correcte scripts.
 
 Hoe een term de Atlas binnenkomt, hangt af van de interface (Stef, 6 december 2026).
 Kiest de architect de delen van een term uit lijsten, dan is er niets te parseren.
-Typt hij de term als tekst, dan parseert de parser van termen haar in de transactie van de bewerking,
-en slaat de Atlas alleen een term op die als boom geparseerd is;
-bij een parseerfout rolt de transactie terug.
+Typt hij de term als tekst, dan parseert de parser van termen haar in de transactie van de bewerking, en slaat de Atlas alleen een term op die als boom geparseerd is; bij een parseerfout rolt de transactie terug.
 In beide gevallen staat elke term in de Atlas als boom,
 zodat de procesregels over typen en namen er altijd op kunnen werken.
 
@@ -53,7 +52,8 @@ De compiler was v6.1.0 van de tak `interface-on-shorthand`, op 30 november 2026 
 dat is niet de vastgepinde v6.1.1, en ook niet `main`.
 Per script telt alleen de eerste fout.
 Een script met meer fouten van verschillende soort staat dus maar onder één soort.
-De volledige lijst van typefouten in termen komt uit de broncode, in de sectie over `term2Expr` hieronder.
+De volledige lijst van typefouten in termen komt uit de broncode,
+in de sectie over `term2Expr` hieronder.
 De indeling naar soort is met de hand opgesteld als lijst van patronen in de meldingstekst,
 en een steekproef van 32 scripts is nagelezen.
 
@@ -70,13 +70,15 @@ De volledige lijst van typefouten in termen staat daarom hieronder, afgeleid uit
 
 ## De fouten van term2Expr
 
-Elke term in een script gaat in de compiler door één functie, `term2Expr` in `src/Ampersand/ADL1/P2A_Converters.hs`,
-die in oudere versies `pExpr2aExpr` heette.
-Zij zet een geparseerde term om in een getypeerde term, met precies één concrete signatuur voor de term en voor elk van haar deeltermen.
+Elke term in een script gaat in de compiler door één functie,
+`term2Expr` in `src/Ampersand/ADL1/P2A_Converters.hs`, die in oudere versies `pExpr2aExpr` heette.
+Zij zet een geparseerde term om in een getypeerde term,
+met precies één concrete signatuur voor de term en voor elk van haar deeltermen.
 Lukt dat niet, dan geeft zij een fout.
 Stef besliste op 6 december 2026 dat elk van die fouten in RAP een procesregel wordt,
 met één uitzondering die hij dezelfde dag koos: de dubbelzinnige relatienaam (fout 10).
-De tabel noemt ze allemaal, met de regelnummers in v6.5.0 (commit `e24bdff20`), en per fout wat de procesregel over de populatie van de Atlas leest.
+De tabel noemt ze allemaal, met de regelnummers in v6.5.0 (commit `e24bdff20`),
+en per fout wat de procesregel over de populatie van de Atlas leest.
 De meldingen met `fatal` zijn fouten in de compiler zelf en staan er niet bij.
 
 | Nr | Fout | Melding van de compiler | Regel in v6.5.0 | Wat de procesregel leest |
@@ -95,7 +97,8 @@ De meldingen met `fatal` zijn fouten in de compiler zelf en staan er niet bij.
 | 12 | past niet op de omgeving | The term t has source B, which is narrower than (of: incompatible with) A. | 2321 | de bron of het doel van een term tegen het concept dat een box, VIEW, IDENT of paarweergave oplegt (aanroepen op 932, 1000, 1264 en 1424); vraagt `objTerm` |
 
 De meet uit fout 6 tot en met 9 is in v6.5.0 nauwkeurig vastgelegd (`meet` in `src/Ampersand/Core/AbstractSyntaxTree.hs`, regel 2552).
-Twee concepten hebben een meet als zij in dezelfde typologie liggen en een gemeenschappelijke specialisatie hebben,
+Twee concepten hebben een meet als zij in dezelfde typologie liggen
+en een gemeenschappelijke specialisatie hebben,
 of als hun gemeenschappelijke generalisatie niet als `MULTITABLE` gemarkeerd is (issue #1716).
 De proefregel hieronder toetst alleen de gemeenschappelijke generalisatie (`isa*;isa~*`)
 en moet de uitzondering voor `MULTITABLE` er nog bij krijgen.
@@ -104,11 +107,11 @@ Fout 1 en 2 vragen alleen de boom en de namen in de context.
 Fout 3 tot en met 9 en fout 12 vragen bovendien de bron en het doel van elke deelterm.
 Die staan na een bewerking niet meer goed in `sign`, want de grinder vult `sign` uit de typechecker.
 De Atlas moet ze daarom zelf afleiden, van onder naar boven, met één afleiding per operator.
-Fout 11 vraagt dat de afleiding ook van boven naar beneden werkt, zoals `refineANY` in de compiler het type van een `I` of `V` uit de omgeving haalt.
+Fout 11 vraagt dat de afleiding ook van boven naar beneden werkt,
+zoals `refineANY` in de compiler het type van een `I` of `V` uit de omgeving haalt.
 Fout 10 komt in de Atlas niet voor, omdat de binding bij de invoer gebeurt.
 Een procesregel die elke naam met meer kandidaten meldt, zou strenger zijn dan de compiler:
-bij `contain[Device*Part]` en `contain[Rack*Part]` lost de compiler `assign;contain` met `assign[Order*Device]` via de typen op,
-en zo'n regel zou die term toch melden.
+bij `contain[Device*Part]` en `contain[Rack*Part]` lost de compiler `assign;contain` met `assign[Order*Device]` via de typen op, en zo'n regel zou die term toch melden.
 
 ## Resultaten
 
@@ -184,6 +187,47 @@ Met een gemeenschappelijk generiek concept als eis is de proef schoon.
 Daarna vond de regel geen schending in Kernmodel (63 composities), Arbeidsduur (198),
 MetaModel (165) en Archimate1 (114), vier correcte scripts uit de testset van de compiler.
 
+## De eerste regel in FormalAmpersand
+
+Van de proefregel is de eerste typeregel van FormalAmpersand gemaakt,
+op de tak `fa-typeregels` van de compiler (commit `a1d16e3d7`).
+De regel `FormalAmpersand.CompositionOfRelationsMatches` staat in het patroon `TypeChecking` van `Terms.adl`.
+Zij volgt `meet` van v6.5.0: twee concepten passen bij elkaar als zij een gemeenschappelijke specialisatie hebben, of anders een kleinste gemeenschappelijke generalisatie die niet `MULTITABLE` is.
+Zij leest alleen relaties die FormalAmpersand al had,
+met `isaStar` uit de afsluitingsregels van `Concepts.adl`.
+
+De regel volgt het voorbeeld van `AmpersandData/Semantics/TypeChecking.adl`.
+Dat bestand en `DomainAnalysis.adl` zijn op 19 maart 2024 als ongebruikt uit FormalAmpersand verplaatst (commit `bdf8d92c7`), en volgen een oudere typechecker dan `term2Expr`.
+
+`proofs/compositionType/CompositionType.lean` bewijst dat de regel geldt precies wanneer de compiler een meet vindt (PRF-31).
+Het bewijs neemt `meetX` en `joinX` van de compiler over, met hun `foldr`, en heeft één voorwaarde:
+twee concepten met een gemeenschappelijke generalisatie hebben een kleinste.
+
+`isa` werd alleen door de grinder gevuld,
+en volgde een bewerking van een CLASSIFY in de Atlas dus niet.
+In alle 190 gegrinde populaties is `isa` gelijk aan `genspc~;gengen` over `IsE` en `Isa`,
+en zo rekent `Transformers.hs` haar ook uit.
+Een ENFORCE in `Concepts.adl` houdt `isa` nu zo bij.
+
+Drie metingen toetsen de regel.
+
+- Op de populaties van de 190 scripts die moeten slagen en te grinden zijn, meldt zij niets;
+  daarin staan 69 composities van twee relaties.
+- Na 229 bewerkingen van die populaties,
+  telkens één CLASSIFY weg of één generalisatie `MULTITABLE`,
+  melden compiler en regel dezelfde composities van twee relaties.
+  De compiler leest daarvoor de bewerkte populatie als script.
+  In 10 bewerkingen melden beide een fout; in 2 meldt alleen de compiler er een,
+  bij een compositie met een identiteit `I[C]`, die buiten deze regel valt.
+- De volledige testreeks van de compiler slaagt met de gewijzigde FormalAmpersand,
+  de rondgang over FormalAmpersand inbegrepen.
+
+Bij deze metingen bleek dat de weg terug een term als tekst leest,
+met de signatuur van elke relatie erin.
+Wijzigt de architect in de boom het doel van een relatie, dan klopt die tekst niet meer,
+en meldt de compiler een onbekende relatie in plaats van een typefout.
+De tekst van een term moet dus uit de boom volgen voordat de weg terug zulke bewerkingen aankan.
+
 ## Beperkingen aan het onderzoek
 
 De meting telt alleen de eerste fout per script, met een compiler die niet de vastgepinde is.
@@ -200,6 +244,10 @@ en zo deed de proef het ook.
 en `indeling.py <uitmap> [tabel.md]` deelt ze in en telt.
 `precisie.sh <werkmap>` grindt de vier correcte scripts en toetst de proefregel erop.
 De scripts lezen de compiler uit `AMPERSAND` en de kloon van Ampersand uit `AMPERSAND_SRC`.
+`precisie-alle.sh` grindt alle scripts die moeten slagen
+en toetst er het patroon `TypeChecking` van FormalAmpersand op,
+en `verschil-alle.sh` legt daarna per bewerking het oordeel van de compiler naast dat van de regel;
+beide schrijven in de werkmap `WERK`.
 
 ## Bijlage: de indeling per script
 
