@@ -164,7 +164,9 @@ term in de interface uit lijsten, dan is er niets te parseren.
 5. Welke fouten FormalAmpersand kan detecteren, staat per foutsoort van de compiler in
    `docs/onderzoek/Typefouten-en-FormalAmpersand.md`. Een fout kan alleen een procesregel worden
    als de populatie van de Atlas de relaties bevat waarover de fout gaat, en als iemand die
-   relaties na een bewerking bijwerkt.
+   relaties na een bewerking bijwerkt. Elke fout van `term2Expr`, de functie van de compiler
+   die een term typeert, wordt een procesregel (Stef, 6 december 2026); de twaalf soorten staan
+   in dat verslag.
 6. Een tekst die niet parseert, heeft geen boom, en over een term zonder boom kan geen
    procesregel iets zeggen. Daarom houdt de parseerfout als enige een bewerking tegen (Stef,
    6 december 2026). Zo staat elke term in de Atlas als boom, hoe de interface haar ook

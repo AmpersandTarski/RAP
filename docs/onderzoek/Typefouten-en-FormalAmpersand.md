@@ -10,6 +10,11 @@ en welke daarvan kan FormalAmpersand ook signaleren?
 
 ## Samenvatting
 
+Alle typefouten in een term komen uit één functie van de compiler, `term2Expr`.
+Die geeft twaalf soorten fouten, en elk ervan wordt in RAP een procesregel (Stef, 6 december 2026).
+Tien soorten zijn rechtstreeks als regel te schrijven zodra de Atlas zelf de bron en het doel van elke deelterm afleidt.
+Twee soorten, dubbelzinnigheid en een ontbrekend concreet type, gaan over dat afleiden zelf en vragen nog een besluit.
+
 De compiler heeft 146 scripts die moeten falen.
 Van de 136 die bij `ampersand check` falen,
 gaat de eerste fout bij 82 scripts over iets wat in relatiealgebra over de populatie van FormalAmpersand uit te drukken is.
@@ -43,9 +48,8 @@ De meting draaide `ampersand check` op elk script in de testset van de compiler 
 De compiler was v6.1.0 van de tak `interface-on-shorthand`, op 30 november 2026 gebouwd;
 dat is niet de vastgepinde v6.1.1, en ook niet `main`.
 Per script telt alleen de eerste fout.
-Een script met meer fouten van verschillende soort staat dus maar onder één soort,
-en de volledige lijst van foutsoorten komt uit de broncode: 60 plekken in `P2A_Converters.hs`,
-17 in `Qualify.hs` en 20 in `FromMetaPopulation.hs`.
+Een script met meer fouten van verschillende soort staat dus maar onder één soort.
+De volledige lijst van typefouten in termen komt uit de broncode, in de sectie over `term2Expr` hieronder.
 De indeling naar soort is met de hand opgesteld als lijst van patronen in de meldingstekst,
 en een steekproef van 32 scripts is nagelezen.
 
@@ -56,6 +60,48 @@ en welke relaties zou een regel daarvoor lezen?
 
 Plan-metriek 2 noemt 37 scripts met een bereikbaar maximum van 31.
 Dit verslag telt alle 146, omdat ook de scripts onder `prototype/shouldFail` en `MultiContext` fouten bij `check` geven die een architect in de Atlas kan maken.
+
+De testset toont alleen de fouten waarvan toevallig een voorbeeld bestaat.
+De volledige lijst van typefouten in termen staat daarom hieronder, afgeleid uit de broncode.
+
+## De fouten van term2Expr
+
+Elke term in een script gaat in de compiler door één functie, `term2Expr` in `src/Ampersand/ADL1/P2A_Converters.hs`,
+die in oudere versies `pExpr2aExpr` heette.
+Zij zet een geparseerde term om in een getypeerde term, met precies één concrete signatuur voor de term en voor elk van haar deeltermen.
+Lukt dat niet, dan geeft zij een fout.
+Stef besliste op 6 december 2026 dat elk van die fouten in RAP een procesregel wordt.
+De tabel noemt ze allemaal, met de regelnummers in v6.5.0 (commit `e24bdff20`), en per fout wat de procesregel over de populatie van de Atlas leest.
+De meldingen met `fatal` zijn fouten in de compiler zelf en staan er niet bij.
+
+| Nr | Fout | Melding van de compiler | Regel in v6.5.0 | Wat de procesregel leest |
+| --- | --- | --- | --- | --- |
+| 1 | onbekend concept | Concept C does not occur in any concept definition, relation or rule. | 353, via 1863–1885 | elk concept dat een term noemt (in `I[C]`, `V[A*B]`, een atoom `'a'[C]`, een operator met concept, of `r[A*B]`) is een concept van de context |
+| 2 | onbekende relatie | Undeclared relation r[A*B] | 1895 | elke relatie waarnaar een term verwijst, bestaat in de context met die naam, en met die signatuur als de term haar noemt |
+| 3 | ster niet endomorf | Kleene star (\*) requires an endomorphic relation | 1934 | bron en doel van het argument van `*` zijn gelijk |
+| 4 | plus niet endomorf | Kleene plus (+) requires an endomorphic relation | 1940 | idem voor `+` |
+| 5 | transitieve reductie niet endomorf | Transitive reduction (%) requires an endomorphic relation | 1949 | idem voor `%` |
+| 6 | compositie, relatieve optelling of diamant past niet | Cannot match the signatures on the left and right of the composition. | 2110 | het doel van de linkerterm en de bron van de rechterterm hebben een meet |
+| 7 | rechterresidu past niet | idem, "right residual" | 2169 | de bronnen van beide termen hebben een meet |
+| 8 | linkerresidu past niet | idem, "left residual" | 2228 | de doelen van beide termen hebben een meet |
+| 9 | inclusie, gelijkheid, doorsnede, vereniging of verschil past niet | Cannot match the source concepts … / target concepts … / signatures at either side … / Cannot assign a type to I because A and B are not equal. | 1982–1998 | de bronnen en de doelen van beide kanten hebben een join (bij de doorsnede een meet); is één kant een identiteit, dan hebben bron en doel van de andere kant een meet |
+| 10 | dubbelzinnig | Ambiguity in (sub)expression r. | 1819 | er blijft meer dan één typering over, doordat een relatienaam zonder signatuur bij meer relaties past |
+| 11 | geen concreet type | Cannot determine a concrete type for … term. The inferred signature contains TOP | 1725, 1727, 1729, 1764 | een `I`, `V` of atoom zonder concept waarvan de omgeving het type niet vastlegt |
+| 12 | past niet op de omgeving | The term t has source B, which is narrower than (of: incompatible with) A. | 2321 | de bron of het doel van een term tegen het concept dat een box, VIEW, IDENT of paarweergave oplegt (aanroepen op 932, 1000, 1264 en 1424); vraagt `objTerm` |
+
+De meet uit fout 6 tot en met 9 is in v6.5.0 nauwkeurig vastgelegd (`meet` in `src/Ampersand/Core/AbstractSyntaxTree.hs`, regel 2552).
+Twee concepten hebben een meet als zij in dezelfde typologie liggen en een gemeenschappelijke specialisatie hebben,
+of als hun gemeenschappelijke generalisatie niet als `MULTITABLE` gemarkeerd is (issue #1716).
+De proefregel hieronder toetst alleen de gemeenschappelijke generalisatie (`isa*;isa~*`)
+en moet de uitzondering voor `MULTITABLE` er nog bij krijgen.
+
+Fout 1 en 2 vragen alleen de boom en de namen in de context.
+Fout 3 tot en met 9 en fout 12 vragen bovendien de bron en het doel van elke deelterm.
+Die staan na een bewerking niet meer goed in `sign`, want de grinder vult `sign` uit de typechecker.
+De Atlas moet ze daarom zelf afleiden, van onder naar boven, met één afleiding per operator.
+Fout 10 en 11 gaan over het afleiden zelf:
+fout 11 vraagt dat de afleiding ook van boven naar beneden werkt, zoals `refineANY` in de compiler het type van een `I` of `V` uit de omgeving haalt,
+en fout 10 hangt af van hoe een relatienaam aan een relatie gebonden wordt.
 
 ## Resultaten
 
