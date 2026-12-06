@@ -11,9 +11,13 @@ en welke daarvan kan FormalAmpersand ook signaleren?
 ## Samenvatting
 
 Alle typefouten in een term komen uit één functie van de compiler, `term2Expr`.
-Die geeft twaalf soorten fouten, en elk ervan wordt in RAP een procesregel (Stef, 6 december 2026).
-Tien soorten zijn rechtstreeks als regel te schrijven zodra de Atlas zelf de bron en het doel van elke deelterm afleidt.
-Twee soorten, dubbelzinnigheid en een ontbrekend concreet type, gaan over dat afleiden zelf en vragen nog een besluit.
+Die geeft twaalf soorten fouten.
+Elf ervan worden in RAP een procesregel (Stef, 6 december 2026);
+tien zijn rechtstreeks als regel te schrijven zodra de Atlas zelf de bron en het doel van elke deelterm afleidt,
+en het ontbrekende concrete type vraagt dat die afleiding ook van boven naar beneden werkt.
+De twaalfde, een dubbelzinnige relatienaam, wordt een invariant:
+de binding van een naam aan een relatie gebeurt bij de invoer,
+in dezelfde transactie als het parsen (Stef, 6 december 2026, keuze A).
 
 De compiler heeft 146 scripts die moeten falen.
 Van de 136 die bij `ampersand check` falen,
@@ -70,7 +74,8 @@ Elke term in een script gaat in de compiler door één functie, `term2Expr` in `
 die in oudere versies `pExpr2aExpr` heette.
 Zij zet een geparseerde term om in een getypeerde term, met precies één concrete signatuur voor de term en voor elk van haar deeltermen.
 Lukt dat niet, dan geeft zij een fout.
-Stef besliste op 6 december 2026 dat elk van die fouten in RAP een procesregel wordt.
+Stef besliste op 6 december 2026 dat elk van die fouten in RAP een procesregel wordt,
+met één uitzondering die hij dezelfde dag koos: de dubbelzinnige relatienaam (fout 10).
 De tabel noemt ze allemaal, met de regelnummers in v6.5.0 (commit `e24bdff20`), en per fout wat de procesregel over de populatie van de Atlas leest.
 De meldingen met `fatal` zijn fouten in de compiler zelf en staan er niet bij.
 
@@ -85,7 +90,7 @@ De meldingen met `fatal` zijn fouten in de compiler zelf en staan er niet bij.
 | 7 | rechterresidu past niet | idem, "right residual" | 2169 | de bronnen van beide termen hebben een meet |
 | 8 | linkerresidu past niet | idem, "left residual" | 2228 | de doelen van beide termen hebben een meet |
 | 9 | inclusie, gelijkheid, doorsnede, vereniging of verschil past niet | Cannot match the source concepts … / target concepts … / signatures at either side … / Cannot assign a type to I because A and B are not equal. | 1982–1998 | de bronnen en de doelen van beide kanten hebben een join (bij de doorsnede een meet); is één kant een identiteit, dan hebben bron en doel van de andere kant een meet |
-| 10 | dubbelzinnig | Ambiguity in (sub)expression r. | 1819 | er blijft meer dan één typering over, doordat een relatienaam zonder signatuur bij meer relaties past |
+| 10 | dubbelzinnig | Ambiguity in (sub)expression r. | 1819 | geen procesregel maar een invariant: een verwijzing in de boom wijst altijd naar één relatie, en de binding gebeurt bij de invoer; past een naam bij meer relaties, dan wordt de bewerking geweigerd en typt de architect de signatuur erbij |
 | 11 | geen concreet type | Cannot determine a concrete type for … term. The inferred signature contains TOP | 1725, 1727, 1729, 1764 | een `I`, `V` of atoom zonder concept waarvan de omgeving het type niet vastlegt |
 | 12 | past niet op de omgeving | The term t has source B, which is narrower than (of: incompatible with) A. | 2321 | de bron of het doel van een term tegen het concept dat een box, VIEW, IDENT of paarweergave oplegt (aanroepen op 932, 1000, 1264 en 1424); vraagt `objTerm` |
 
@@ -99,9 +104,11 @@ Fout 1 en 2 vragen alleen de boom en de namen in de context.
 Fout 3 tot en met 9 en fout 12 vragen bovendien de bron en het doel van elke deelterm.
 Die staan na een bewerking niet meer goed in `sign`, want de grinder vult `sign` uit de typechecker.
 De Atlas moet ze daarom zelf afleiden, van onder naar boven, met één afleiding per operator.
-Fout 10 en 11 gaan over het afleiden zelf:
-fout 11 vraagt dat de afleiding ook van boven naar beneden werkt, zoals `refineANY` in de compiler het type van een `I` of `V` uit de omgeving haalt,
-en fout 10 hangt af van hoe een relatienaam aan een relatie gebonden wordt.
+Fout 11 vraagt dat de afleiding ook van boven naar beneden werkt, zoals `refineANY` in de compiler het type van een `I` of `V` uit de omgeving haalt.
+Fout 10 komt in de Atlas niet voor, omdat de binding bij de invoer gebeurt.
+Een procesregel die elke naam met meer kandidaten meldt, zou strenger zijn dan de compiler:
+bij `contain[Device*Part]` en `contain[Rack*Part]` lost de compiler `assign;contain` met `assign[Order*Device]` via de typen op,
+en zo'n regel zou die term toch melden.
 
 ## Resultaten
 

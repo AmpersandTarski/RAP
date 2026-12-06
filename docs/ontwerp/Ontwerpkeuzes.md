@@ -137,8 +137,8 @@ procesregel en een melding van de twin staan allebei als rode melding bij het el
 over gaan, en geen van beide houdt een bewerking tegen. De populatie van RAP kan dus een
 specificatie bevatten die niet compileert; de meldingen zeggen precies wat er nog aan ontbreekt.
 De parseerfout is de uitzondering. Typt de architect een term als tekst, dan parseert de parser
-van termen haar in de transactie van de bewerking, en slaat de Atlas alleen een term op die als
-boom geparseerd is. Dat de tekst van een term parseert, is dus een invariant: bij een parseerfout
+van termen haar in de transactie van de bewerking, bindt hij elke relatienaam aan precies één
+relatie, en slaat de Atlas alleen een term op die zo als boom geparseerd is. Dat de tekst van een term parseert, is dus een invariant: bij een parseerfout
 rolt de transactie terug en staat de melding bij het veld. Kiest de architect de delen van een
 term in de interface uit lijsten, dan is er niets te parseren.
 
@@ -166,7 +166,12 @@ term in de interface uit lijsten, dan is er niets te parseren.
    als de populatie van de Atlas de relaties bevat waarover de fout gaat, en als iemand die
    relaties na een bewerking bijwerkt. Elke fout van `term2Expr`, de functie van de compiler
    die een term typeert, wordt een procesregel (Stef, 6 december 2026); de twaalf soorten staan
-   in dat verslag.
+   in dat verslag. De uitzondering is een dubbelzinnige relatienaam: een verwijzing in de boom
+   wijst altijd naar één relatie, en de taaldienst bindt de naam bij de invoer, in dezelfde
+   transactie als het parsen. Past de naam bij meer relaties, dan wordt de bewerking geweigerd en
+   typt de architect de signatuur erbij. Het afgewezen alternatief bewaarde alleen de naam, met
+   een procesregel voor elke naam met meer kandidaten; die regel zou ook termen melden die de
+   compiler via de typen oplost.
 6. Een tekst die niet parseert, heeft geen boom, en over een term zonder boom kan geen
    procesregel iets zeggen. Daarom houdt de parseerfout als enige een bewerking tegen (Stef,
    6 december 2026). Zo staat elke term in de Atlas als boom, hoe de interface haar ook
