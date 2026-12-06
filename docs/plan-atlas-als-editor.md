@@ -159,7 +159,7 @@ Het werk kan onder de eerste vijf aannames beginnen; de vragen erna blokkeren de
 | A2  | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie.                                                                                                      | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins.                                                    |
 | A3  | Het **canonieke JSON-formaat** tussen RAP en de diensten is de A-structuur, in beide richtingen dezelfde. Het volgt de A-structuur zoals Haskell haar kent en daarmee het deel van FormalAmpersand dat haar weerspiegelt; de verschillen tussen die twee liggen aan de kant van de diensten glad (OK-32). | Laat een deel van FormalAmpersand zich niet op de A-structuur afbeelden, dan gaat dat deel niet over de lijn en staat het als work-item bij denklijn 1. |
 | A4  | De **context** van een specificatie is één `Script` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                                 | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                         |
-| A5  | **Typechecken blijft bij de compiler.** De invarianten in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                             | —                                                                                                                                                       |
+| A5  | **Typechecken blijft bij de compiler.** De procesregels in RAP nemen de checks over die in relatiealgebra over FormalAmpersand uit te drukken zijn; wat een typechecker met unificatie vraagt, blijft een daemon-vraag. Denklijn 4 meet hoe groot elk deel is.                                             | —                                                                                                                                                       |
 
 Alle vier de vragen zijn op 8 september 2026 beantwoord.
 
@@ -184,9 +184,9 @@ Die journey komt als Puppeteer-test `atlas-edit-to-prototype.test.js`, en is kla
 
 Voor een `.adl`-script *s*: compileer *s* tot populatie, exporteer de populatie als `Atlas population`-JSON, laat de daemon er een `.adl` van maken, compileer die opnieuw, en vergelijk de twee FSpecs op de elementen die de editor bewerkt (concepten, relaties met signatuur en eigenschappen, regels met genormaliseerde term, MEANING- en PURPOSE-teksten met taal). De metriek is het percentage scripts uit een corpus waarvoor de vergelijking sluit. Het corpus zijn de `.adl`-bestanden in `~/git/Ampersand/testing/Travis/testcases/` die de compiler accepteert (118 "shouldSucceed"-bestanden, van in totaal 358), plus RAP's eigen modellen. Het bewerkbare oppervlak van de lus zijn `Atlas.ifc` (export), `AtlasImport.hs` en de daemon; het corpus staat vast.
 
-### Metriek 2: dekking van compilerfouten door invarianten
+### Metriek 2: dekking van compilerfouten door procesregels
 
-De compiler heeft 37 scripts die *moeten* falen: 21 in `TypeChecker/shouldFail`, 10 in `Check/ShouldFail`, 6 in `Parsing/shouldFail`. De zes parseerfouten leveren geen populatie op, dus daar kan geen invariant op vuren; het bereikbare maximum van deze metriek is 31. De compiler heeft nog 68 andere shouldFail-scripts (62 in `prototype/shouldFail`, de rest onder `Kleene` en `Sentinel`); die falen pas bij het genereren van een prototype of horen bij een taaluitbreiding en blijven buiten deze metriek tot denklijn 4 ze beoordeelt. Voor elk van de overige scripts: welke compilerfout geeft de compiler, en meldt RAP diezelfde fout als schending van een invariant op de FormalAmpersand-populatie? De metriek is het aantal shouldFail-scripts waarvan de fout door een RAP-invariant wordt gemeld, met als harde randvoorwaarde dat geen enkel shouldSucceed-script een schending krijgt (precisie 100 %). Het bewerkbare oppervlak zijn de regels in `RAP4.adl`; de corpora staan vast. Deze metriek beantwoordt Stefs vraag "hoeveel compile-time checks kunnen invarianten worden?" met een getal in plaats van een mening.
+De compiler heeft 37 scripts die *moeten* falen: 21 in `TypeChecker/shouldFail`, 10 in `Check/ShouldFail`, 6 in `Parsing/shouldFail`. De zes parseerfouten leveren geen populatie op, dus daar kan geen regel op vuren; het bereikbare maximum van deze metriek is 31. De compiler heeft nog 68 andere shouldFail-scripts (62 in `prototype/shouldFail`, de rest onder `Kleene` en `Sentinel`); die falen pas bij het genereren van een prototype of horen bij een taaluitbreiding en blijven buiten deze metriek tot denklijn 4 ze beoordeelt. Voor elk van de overige scripts: welke compilerfout geeft de compiler, en meldt RAP diezelfde fout als schending van een procesregel op de FormalAmpersand-populatie? De metriek is het aantal shouldFail-scripts waarvan de fout door een procesregel van RAP wordt gemeld, met als harde randvoorwaarde dat geen enkel shouldSucceed-script een schending krijgt (precisie 100 %). Het bewerkbare oppervlak zijn de regels in `RAP4.adl`; de corpora staan vast. Deze metriek beantwoordt Stefs vraag "hoeveel compile-time checks kunnen invarianten worden?" (sinds OK-35: procesregels) met een getal in plaats van een mening.
 
 Beide metrieken hebben een **guard**: een toets die altijd groen moet blijven, zodat de lus geen gedrag breekt terwijl de metriek stijgt. De guard is het regressieharnas van §5.
 
@@ -260,7 +260,7 @@ Vier wachters draaien vóór elke merge naar `main` en bij elke nieuwe context, 
 
 | Wachter             | Wat hij voor deze klus bewaakt                                                                                                                                                  |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Correctheidswachter | draait T1–T5 zelf; meet elke claim uit een commit-bericht na ("round-trip 92 %" moet in `metingen.yml` staan); laat elke nieuwe journey en elke nieuwe invariant één keer falen |
+| Correctheidswachter | draait T1–T5 zelf; meet elke claim uit een commit-bericht na ("round-trip 92 %" moet in `metingen.yml` staan); laat elke nieuwe journey en elke nieuwe regel één keer falen |
 | Registerwachter     | legt `Ontwerpkeuzes.md`, `Requirements.xlsx` en `schemaDoc.xlsx` naast `RAP4.adl` en de journeys; elk gat wordt een work-item                                                   |
 | Documentwachter     | leeswijzer, changelog, dit plan en het architectuurdocument; klantwoorden (Atlas, script, prototype, context) consequent; `stijlcheck.sh`                                       |
 | Deploywachter       | pins in Dockerfile, compose en k8s gelijk; de grendel; geen `:local`-images op een branch die naar `main` gaat; issues #389–#391                                                |
@@ -347,7 +347,7 @@ FormalAmpersand staat meerdere contexten per populatie toe; de compiler compilee
 
 D24 zegt dat de autoriteit "op den duur kantelt". Dit plan maakt dat concreet per bewerkingsmoment: wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile; wie in de Atlas opslaat, maakt de populatie gezaghebbend en laat de daemon de tekst herschrijven. Beide schrijven naar hetzelfde `Script`, en elke wijziging komt als gebeurtenis in de log van §12, zodat de terugweg nooit overschrijft wat een gebruiker typte. Deze keuze zegt wie er wint, niet hoe de herschreven tekst eruitziet. Dat tweede staat open als het opmaakvraagstuk van §12, en de uitkomst daarvan kan OK-27 vervangen.
 
-*Vervangen door OK-35 (3 december 2026).* In de Atlas staat alleen wat de compiler aanvaardt. Elke bewerking gaat langs de twin van het script, en haar oordeel staat al bij het veld terwijl de architect bewerkt. Een samengesteld element, zoals een relatiedeclaratie, is pas op te slaan als de hele context typecorrect is. Het register bevat de overwegingen, met de meting van de rekentijd.
+*Aangevuld door OK-35 (6 december 2026).* Een opgeslagen Atlas-bewerking mag een fout bevatten. Elke fout die de compiler signaleert en die in relatiealgebra over FormalAmpersand uit te drukken is, staat in RAP als procesregel; haar schending verschijnt bij het element, en de architect lost haar op wanneer hij wil.
 
 ### OK-28 · Compilerfouten komen als populatie de Atlas binnen, niet als tekst in een logvenster
 
@@ -423,11 +423,11 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 ### Denklijn 2 — Directe uitslag: Atlas-edit → compiler → terugkoppeling
 
-*Doel:* wie in de Atlas bewerkt, ziet al tijdens het bewerken of de compiler het accepteert, als rode melding bij het veld (OK-35, RAP#393). De taaldienst rekent als de architect een veld verlaat of even stopt met typen. Een samengesteld element is een transactie die pas op te slaan is als de hele context typecorrect is. Dit leunt op de twin in de taaldienst (Ampersand#1781) en op meldingen bij het veld in een dry-run van het framework (prototype#562). Het eerste scherm is de relatiedeclaratie van RAP#393.
+*Doel:* wie in de Atlas bewerkt, slaat elke bewerking op, ook een die een fout bevat, en ziet de fout als rode melding bij het element (OK-35, RAP#393). De melding is de schending van een procesregel in RAP's eigen model; de architect bewerkt intussen door en lost haar op wanneer hij wil. Wat nog geen procesregel is, meldt de compiler bij het compileren (OK-28). Het eerste scherm is de relatiedeclaratie van RAP#393; de procesregels die het nodig heeft, komen uit denklijn 4.
 
-*Metriek:* aantal shouldFail-scripts waarvan de compilerfout als melding bij het juiste veld verschijnt (een voorloper van metriek 2, maar via de taaldienst), en de wachttijd tussen een pauze in het typen en de melding. *Guard:* T4 en metriek 1 niet lager. *Binnenlus:* deels — de koppeling fout → veld is meetbaar; de UI-vorm niet.
+*Metriek:* aantal shouldFail-scripts waarvan de fout als schending bij het juiste element verschijnt, na het inladen in de Atlas. *Guard:* T4 en metriek 1 niet lager. *Binnenlus:* deels — de koppeling fout → element is meetbaar; de UI-vorm niet.
 
-*Klaar als:* de journey van RAP#393 groen is: een relatie toevoegen, haar hernoemen en de regels zien die meeveranderen, en bij een signatuur die een regel breekt een rode melding zien met Opslaan uit tot de regel klopt.
+*Klaar als:* de journey van RAP#393 groen is: een relatie toevoegen, haar hernoemen en de regels zien die meeveranderen, een signatuur kiezen die een regel breekt, de rode melding bij het element zien, een ander element bewerken terwijl de melding blijft staan, en de melding zien verdwijnen zodra de signatuur weer klopt.
 
 ### Denklijn 3 — Eén knop: Atlas → prototype live
 
@@ -437,19 +437,19 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 *Klaar als:* `atlas-edit-to-prototype.test.js` groen op een verse installatie, lokaal én op staging. Dit is het eerste moment voor een gebruikersproef met een architect die geen ADL kent (Simons fase 3).
 
-### Denklijn 4 — Compilerchecks als invarianten
+### Denklijn 4 — Compilerchecks als procesregels
 
-*Doel:* real-time terugkoppeling zonder daemon-rondgang, voor alles wat relatiealgebra over FormalAmpersand kan zeggen. Elke shouldFail-fout krijgt een analyse: uitdrukbaar als RULE op de FA-populatie (bijvoorbeeld "elke relatie in een term is gedeclareerd", "elk concept heeft een REPRESENT of is object", "geen dubbele relatiedeclaratie met dezelfde signatuur") of niet (unificatie van typen in samengestelde termen, ambiguïteit die de disambiguator van #1417 oplost).
+*Doel:* real-time terugkoppeling zonder daemon-rondgang, voor alles wat relatiealgebra over FormalAmpersand kan zeggen. Elke check wordt een procesregel en geen invariant, zodat een architect een fout kan laten staan terwijl hij verder bewerkt (OK-35). Elke shouldFail-fout krijgt een analyse: uitdrukbaar als RULE op de FA-populatie (bijvoorbeeld "elke relatie in een term is gedeclareerd", "elk concept heeft een REPRESENT of is object", "geen dubbele relatiedeclaratie met dezelfde signatuur") of niet (unificatie van typen in samengestelde termen, ambiguïteit die de disambiguator van #1417 oplost).
 
 *Metriek:* metriek 2, met 31 als bereikbaar maximum (de zes parseerfouten vallen buiten bereik, §4). *Guard:* precisie 100 % op shouldSucceed, en T4. *Binnenlus:* ja — het bewerkbare oppervlak zijn de regels in `RAP4.adl` (en zo nodig relaties uit FormalAmpersand die RAP nog niet meeneemt).
 
-*Randvoorwaarde:* elke invariant geldt binnen één context. De Atlas houdt de scripts van alle gebruikers in dezelfde database, en de scheiding die de interfaces aanbrengen loopt via de navigatie vanaf de sessie. Een regel navigeert niet: zij spreekt over de hele database. Zonder relativering meldt de halve specificatie van de een een schending in de Atlas van de ander. RAP kent het idioom al, in regels als "link cd of concept", die elementen via hun gedeelde context aan elkaar binden.
+*Randvoorwaarde:* elke procesregel geldt binnen één context. De Atlas houdt de scripts van alle gebruikers in dezelfde database, en de scheiding die de interfaces aanbrengen loopt via de navigatie vanaf de sessie. Een regel navigeert niet: zij spreekt over de hele database. Zonder relativering meldt de halve specificatie van de een een schending in de Atlas van de ander. RAP kent het idioom al, in regels als "link cd of concept", die elementen via hun gedeelde context aan elkaar binden.
 
-*Klaar als:* de lus een plateau bereikt en het issue per shouldFail-script zegt: *invariant* (met OK-nummer), *daemon* (met reden), of *open*. Dat antwoord is óók het antwoord op Stefs vraag hoe ver "alles vanuit Ampersand" reikt — gemeten, niet vermoed.
+*Klaar als:* de lus een plateau bereikt en het issue per shouldFail-script zegt: *procesregel* (met OK-nummer), *daemon* (met reden), of *open*. Dat antwoord is óók het antwoord op Stefs vraag hoe ver "alles vanuit Ampersand" reikt — gemeten, niet vermoed.
 
 ### Denklijn 5 — De Atlas als editor voor architecten
 
-*Doel:* de Context-interfaces bewerkbaar (V4), als `TRANSACTIONAL INTERFACE` zodat een architect een samenhangende wijziging in één keer opslaat en pas vastlegt als de invarianten van denklijn 4 en de uitslag van denklijn 2 groen zijn. Simons validatie- en aanvulregels uit `Atlas.adl` opnieuw beoordeeld en waar nodig overgenomen.
+*Doel:* de Context-interfaces bewerkbaar (V4), zodat een architect elke wijziging opslaat, ook een die een fout bevat, en de schendingen van de procesregels uit denklijn 4 bij het element ziet tot hij ze oplost (OK-35). Simons validatie- en aanvulregels uit `Atlas.adl` opnieuw beoordeeld en waar nodig overgenomen.
 
 #### Waarom niet één increment per element, en ook niet alles ineens
 
@@ -520,7 +520,7 @@ Het onderzoek is gedaan op 7 september 2026: 54 publicaties met betrouwbaarheid 
 
 - **De daemon-branch bouwt niet op v5.9.7.** Dan kost denklijn 0 een rebase-dag; het work-item staat klaar. Zolang de daemon niet bouwt, is er geen terugweg, dus dit is de eerste stap.
 - **Simons formaat en het huidige RAP-metamodel lopen uiteen** (relatienamen sinds 2024 hernoemd). Metriek 1 maakt dat per element zichtbaar; de lus repareert het per element.
-- **De Atlas evalueert per opgeslagen wijziging alle invarianten**, en RAP's metamodel-populatie is groot. Het incremental-evaluation-onderzoek geeft de interventieladder; de metingen in `metingen.yml` laten zien wanneer die nodig is, met `transactions.editScopedDryRun` van prototype#445 als eerste trede.
+- **De Atlas evalueert per opgeslagen wijziging alle procesregels**, en RAP's metamodel-populatie is groot. Het incremental-evaluation-onderzoek geeft de interventieladder; de metingen in `metingen.yml` laten zien wanneer die nodig is, met `transactions.editScopedDryRun` van prototype#445 als eerste trede.
 - **Van 22 juni bleef werk liggen dat een eigen besluit vraagt.** De omgevingsvariabelen `RAP_STUDENT_PROTO_IMAGE` en `RAP_STUDENT_PROTO_LOG_CONFIG` dragen de oude naam nog, samen met de PHP die ze leest, de placeholders in het manifest-sjabloon en de interface `StudentScripts`. Hernoemen raakt die plekken in één keer, dus het is een eigen klus. Verder staan er nog een verwijderde SIAM-regel, een ingekorte README van RAP4USER, een verwijderd analysedocument en wat opmaakruis van een formatter in de werkmap.
 - **De lus optimaliseert de metriek, niet het doel.** Daarom staat de gebruikersproef in denklijn 3 en 5 en toetst §1 elk increment aan de leerdrempel-hypothese.
 

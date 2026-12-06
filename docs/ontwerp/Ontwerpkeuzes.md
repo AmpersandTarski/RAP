@@ -108,7 +108,7 @@ houdt daar één twin voor bij.
 *Impact in productie:* de taaldienst houdt één twin per geopend script in geheugen.
 
 **De autoriteit ligt bij de populatie zodra een Atlas-bewerking is opgeslagen; de tekst is dan een gegenereerde weergave.**
-*OK-27 · vervangen door OK-35 · 2026-09-07 · herkomst: D24*
+*OK-27 · geldig · 2026-09-07 · herkomst: D24*
 
 Wie in de editor typt, maakt de tekst gezaghebbend tot de volgende compile. Wie in de Atlas
 opslaat, maakt de populatie gezaghebbend en laat de taaldienst de tekst bijwerken. Beide
@@ -126,44 +126,47 @@ schrijven naar hetzelfde script, en elke wijziging komt als gebeurtenis in de lo
 *Impact in productie:* een bewerking in de Atlas leidt tot een nieuwe tekst zonder dat de
 gebruiker daarvoor iets hoeft te doen.
 
-**In de Atlas staat alleen wat de compiler aanvaardt, en haar oordeel staat al bij het veld terwijl de architect bewerkt.**
-*OK-35 · geldig · 2026-12-03 · herkomst: Stef, 30 november en 3 december 2026; RAP#393, Ampersand#1781, prototype#562*
+**In de Atlas mag een fout blijven staan: elke fout die de compiler signaleert, is in RAP een procesregel, en de architect lost haar op wanneer hij wil.**
+*OK-35 · geldig · 2026-12-06 · herkomst: Stef, 30 november, 3 en 6 december 2026; RAP#393, RAP#392*
 
-Elke bewerking in de Atlas gaat langs de twin van het script in de taaldienst. Een eenvoudig
-veld, zoals een naam of een MEANING, is opgeslagen zodra de compiler het aanvaardt; weigert zij,
-dan staat er een rode melding bij het veld en blijft de populatie zoals zij was. Een samengesteld
-element, zoals een relatiedeclaratie of een term, is een transactie: haar meldingen staan bij de
-velden zolang de architect bewerkt, en Opslaan is pas beschikbaar als de hele context typecorrect
-is. De populatie van RAP bevat daardoor alleen toestanden die de compiler aanvaardde.
+Elke invariant van FormalAmpersand die overeenkomt met een fout die de compiler signaleert,
+zoals een typefout, staat in het model van RAP als procesregel, en de architect onderhoudt haar.
+Een bewerking in de Atlas wordt altijd opgeslagen. Schendt zij zo'n regel, dan verschijnt de
+schending als rode melding bij het element waar zij over gaat, en de architect bewerkt intussen
+gewoon door. De populatie van RAP kan dus een specificatie bevatten die niet compileert; de
+schendingen zeggen precies wat er nog aan ontbreekt.
 
 *Overwegingen:*
 
-1. Het doel is dat een architect zonder kennis van ADL ziet wat er mis is op het moment dat hij
-   het doet, bij het veld waarin hij het doet. Een melding na het opslaan, in een tabblad naast
-   de context, vraagt hem de brug te slaan tussen een melding en een wijziging van even ervoor.
-2. Stef koos op 3 december 2026 voor deze vorm (B) boven een melding na het opslaan (A), met de
-   kanttekening dat A minder rekent, omdat de compiler dan alleen bij Opslaan draait.
-3. Op een Apple M4 Pro duurt een typecheck van een heel script door `ampersand serve` 60 tot
-   450 ms. Dat is gemeten op vier scripts van 324 tot 1280 regels uit de testset van de
-   compiler; een script van zes regels kost 2 ms. Een typecheck per toetsaanslag zou een typende architect
-   dus voortdurend laten wachten. De taaldienst rekent daarom pas als de architect een veld
-   verlaat of even stopt met typen; die wachttijd ligt in het framework (prototype#562).
-4. In productie draait de taaldienst op de server van RAP en delen alle gebruikers haar. De
-   rekenkosten groeien dus met het aantal gelijktijdige architecten. De twin van Ampersand#1781
-   houdt het getypeerde script in geheugen, zodat een bewerking niet steeds het hele script
-   opnieuw hoeft te parsen; of dat de tijden onder punt 3 verkort, meet de eerste journey van
-   RAP#393.
-5. OK-27 liet de populatie gezaghebbend worden zodra een Atlas-bewerking was opgeslagen, ook als
-   de compiler haar daarna afwees. Dan kan de Atlas een specificatie tonen die niet compileert,
-   en moet de tekst een toestand weergeven die de compiler niet kent.
+1. Het doel is dat een architect zonder kennis van ADL ziet wat er mis is, bij het element
+   waarin hij het deed, terwijl hij zelf bepaalt wanneer hij het herstelt. Een specificatie in
+   wording is vaak tijdelijk inconsistent: wie een relatie toevoegt op een concept dat er nog
+   niet is, of een regel schrijft voor de relaties die hij erna declareert, maakt onderweg een
+   fout die hij later vanzelf oplost.
+2. Een eis die tijdelijk geschonden mag zijn, noemen we in Ampersand een procesregel. Dat is
+   precies de status die een fout in een specificatie in wording heeft; een invariant zou elke
+   bewerking weigeren die haar schendt en de architect halverwege laten vastlopen.
+3. Een eerdere versie van deze keuze (3 december 2026) liet alleen toe wat de compiler
+   aanvaardde, met een melding bij het veld in een dry-run en Opslaan pas bij een typecorrecte
+   context. Stef wees haar op 6 december 2026 af: de Atlas moet fouten kunnen bevatten, anders
+   kan hij geen fouten melden, en de architect moet een fout kunnen laten staan.
+4. RAP berekent de schendingen zelf, na elke bewerking, op zijn eigen populatie. Een bewerking
+   hoeft daardoor niet langs de taaldienst. De gemeten 60 tot 450 ms voor een typecheck van een
+   heel script (Apple M4 Pro, vier scripts van 324 tot 1280 regels) valt zo buiten het
+   bewerken, en de belasting van de gedeelde taaldienst groeit niet met elke toetsaanslag.
+5. FormalAmpersand bevat vandaag 75 regels in twaalf bestanden. Welke fout van de compiler
+   daarmee al gedekt is en welke een nieuwe regel vraagt, meet denklijn 4 van het plan per
+   script uit de testset van de compiler. Wat (nog) geen regel is, beoordeelt de compiler bij
+   het compileren, en die meldingen komen de Atlas binnen volgens OK-28.
 
-*Impact op de specificatie:* de schermen van de Atlas zijn transactionele interfaces met
-schrijfrechten op de velden van RAP#393. Een ExecEngine-functie die in een dry-run mag draaien,
-legt elke bewerking aan de twin voor en zet haar meldingen bij het veld.
+*Impact op de specificatie:* het model van RAP krijgt een procesregel per fout van de compiler
+die in relatiealgebra over FormalAmpersand uit te drukken is. De rol van de architect onderhoudt
+haar, en zij is gerelativeerd naar één context, zodat de schendingen in het ene script niet in de
+Atlas van een ander verschijnen. De schermen van de Atlas hebben schrijfrechten op de velden van
+RAP#393 en tonen de schendingen bij het element.
 
-*Impact in productie:* RAP vraagt de taaldienst bij elke pauze in het bewerken om een oordeel.
-De belasting van de server van RAP hangt daardoor af van het aantal architecten dat tegelijk
-bewerkt, en de eerste gebruikersproef meet haar.
+*Impact in productie:* een bewerking in de Atlas kost RAP één transactie met de evaluatie van de
+procesregels die zij raakt; de taaldienst draait alleen bij compileren en voortbrengen.
 
 **Het script draagt naast de tekst van de gebruiker de laatst voortgebrachte tekst, en die dient als grondslag bij een samenvoeging.**
 *OK-33 · geldig · 2026-09-08 · herkomst: vraagstuk 1 in het plan, literatuurvraag L1*
@@ -235,14 +238,14 @@ script en waar mogelijk aan het element waar de fout over gaat.
 *Overwegingen:*
 
 1. Het doel is dat een typefout naast de relatie verschijnt waar hij bij hoort, net zoals een
-   schending van een invariant dat doet.
-2. Daarmee wordt het vervangen van compilerchecks door invarianten geleidelijk: elke check
+   schending van een regel dat doet.
+2. Daarmee wordt het vervangen van compilerchecks door procesregels geleidelijk: elke check
    die een regel wordt, verdwijnt uit het meldingenpad zonder dat de gebruiker het merkt.
 3. Het alternatief was de uitvoer van de compiler als tekst tonen. Dan moet de gebruiker zelf
    de brug slaan tussen een regelnummer en het element dat hij bewerkt.
-4. Sinds OK-35 staat een melding over een Atlas-bewerking al bij het veld tijdens het bewerken,
-   en komt een afgewezen bewerking niet in de populatie. Het concept voor meldingen bevat dus
-   het oordeel over de tekst die de gebruiker in de editor typte en compileerde.
+4. Sinds OK-35 is elke fout die in relatiealgebra over FormalAmpersand uit te drukken is, een
+   procesregel, en staat haar schending bij het element. Het concept voor meldingen bevat dus
+   het oordeel van de compiler over wat nog geen procesregel is.
 
 *Impact op de specificatie:* een concept voor meldingen met relaties naar het script en naar
 het element.
