@@ -23,3 +23,11 @@ Lukt het niet een correcte regel te formuleren, dan gaat de term uit de Atlas na
 Stef dezelfde avond: "In FormalAmpersand zitten al de nodige regels die precies dit doen.
 Maak daar gebruik van.
 Als je een regel toevoegt of verandert in Ampersand, maak dan een Lean bewijs om zeker te weten dat het correct is."
+
+De lijst van fouten die de Atlas moet kunnen melden, komt uit de Haskell-broncode van de compiler, uit de fouten van `pExpr2aExpr`, en elk daarvan wordt een procesregel.
+Stef op 6 december 2026, toen een sessie een telling van compilerfouten gaf: "Hoe heb je gemeten wat alle compile-time fouten zijn?
+Dat moet je uit de Haskell broncode afleiden.
+Het gaat om de fouten van pExpr2aExpr.
+Die moeten allemaal een procesregel zijn."
+De typechecker van de compiler is daarbij het vaste punt, waaraan FormalAmpersand en het artikel over typechecken worden gelijkgetrokken.
+Stef op 7 december 2026: "Ik ben erg tevreden over de typechecker in de compiler, dus die wil ik graag als vast punt, als benchmark, neerzetten."
