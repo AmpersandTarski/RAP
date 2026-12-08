@@ -1,5 +1,6 @@
 # How to deploy RAP on Docker
-RAP4 is a tool that is being used by the Open University of the Netherlands (OUNL) in the course [Rule Based Design](https://www.ou.nl/-/IM0403_Rule-Based-Design## "click for more information."). It lets students analyse Ampersand models, generate functional designs and make prototypes of information systems. It is the primary tool for students in relation to Ampersand. [Click here](https://rap.cs.ou.nl## "go to the tool") to try it out...
+RAP4 is a tool that is being used by the Open University of the Netherlands (OUNL) in the course Rule Based Design. It lets students analyse Ampersand models, generate functional designs and make prototypes of information systems. It is the primary tool for students in relation to Ampersand.
+The public instances `rap.cs.ou.nl` and `rap.tarski.nl` are not reachable at present (December 2026), so this guide shows how to run RAP on your own machine.
 
 You can deploy RAP4 yourself by following [the following instructions](## "Last verified by Fran Slot, 13 March 2023").
 
@@ -176,7 +177,7 @@ In the file .env you need to specify database passwords for the root account so 
    ```
 
 6. If you see this error message, the cause is a missing RAP database.
-   ![nonexistent database](https://github.com/AmpersandTarski/RAP/blob/master/RAP%20nonexisting%20database%202020-11-02.png?raw=true)
+   ![nonexistent database](figures/rap-nonexisting-database.png)
    You should have obtained the "Installer" screen with the red button "Reinstall application".
    Things to try:
     * If the URL in your browser ends with "/#/", add "admin/installer" to it. That should bring you to the "Installer" screen.
