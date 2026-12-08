@@ -13,3 +13,13 @@ De uitzondering is de parser van termen.
 Een term die als tekst in een veld staat, wordt in dezelfde transactie geparseerd, en een term met een parseerfout leidt tot een rollback.
 Stef dezelfde avond: "Dit moet als transactie gebeuren, zodat de atlas alleen een correct geparseerde term kan opslaan.
 Dat is dus wel een echte invariant: de parser mag geen fouten hebben of anders rollbacken."
+
+Een fout die FormalAmpersand zelf met een regel kan signaleren, signaleert FormalAmpersand, en alleen de rest gaat naar de typechecker in de digital twin.
+Stef op 6 december 2026: "Ik wil er zoveel mogelijk door FormalAmpersand laten genereren om de digital twin te ontlasten.
+Alleen fouten die FormalAmpersand niet kan signaleren moet je de digital twin laten doen, zodat de gebruiker all fouten krijgt."
+FormalAmpersand heeft al regels die dit doen, en een sessie bouwt daarop voort.
+Een regel die zij toevoegt of verandert, krijgt een bewijs in Lean dat zij correct is.
+Lukt het niet een correcte regel te formuleren, dan gaat de term uit de Atlas naar de digital twin, en de foutmeldingen of het resultaat gaan terug naar de Atlas.
+Stef dezelfde avond: "In FormalAmpersand zitten al de nodige regels die precies dit doen.
+Maak daar gebruik van.
+Als je een regel toevoegt of verandert in Ampersand, maak dan een Lean bewijs om zeker te weten dat het correct is."
