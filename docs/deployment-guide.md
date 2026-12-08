@@ -23,7 +23,7 @@ To do this follow the instructions provided [here](https://learn.microsoft.com/e
 
 ## Building Images
 
-RAP makes use of two images: [ampersand-rap](https://hub.docker.com/repository/docker/ampersandtarski/ampersand-rap/general) and [rap4-student-prototype](https://hub.docker.com/repository/docker/ampersandtarski/rap4-student-prototype/general). These images are built from the RAP4 and the RAP4USER folders respectively.
+RAP makes use of two images: [ampersand-rap](https://hub.docker.com/r/ampersandtarski/ampersand-rap) and [rap4-student-prototype](https://hub.docker.com/r/ampersandtarski/rap4-student-prototype). These images are built from the RAP4 and the RAP4USER folders respectively.
 
 The process for building images will be explained here.
 

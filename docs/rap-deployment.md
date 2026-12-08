@@ -127,7 +127,10 @@ A seperate document is available explaining how to create the Kubernetes cluster
 
 ## Kubernetes objects
 
-This section defines all Kubernetes objects required in the cluster. For development purposes a PowerShell script is available to create the objects: [create-rap-manifest.ps1](https://github.com/AmpersandTarski/RAP/blob/main/deployment/create-rap-manifest.ps1)
+This section defines all Kubernetes objects required in the cluster.
+The objects are Kustomize manifests in [deployment/kubernetes](https://github.com/AmpersandTarski/RAP/tree/main/deployment/kubernetes):
+`general/` holds the cluster-wide objects, `base/` the objects of RAP itself, and `overlays/` the adjustments per environment.
+The [deployment guide](deployment-guide.md) shows how `kubectl apply -k` creates them.
 
 Below the most important terms for Kubernetes are listed.
 
@@ -195,8 +198,8 @@ The nginx ingress controller is deployed in the namespace `ingress-nginx`, only 
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| ingress-nginx-namespace.yaml  | Namespace                     | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/ingress-nginx-namespace.yaml) |
-| ingress-nginx-controller.yaml | Ingress controller Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/ingress-nginx-namespace.yaml) |
+| ingress-nginx-namespace.yaml  | Namespace                     | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/general/ingress/ingress-nginx-namespace.yaml) |
+| ingress-nginx-controller.yaml | Ingress controller Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/general/ingress/ingress-nginx-controller.yaml) |
 
 ### Let's encrypt
 
@@ -222,17 +225,18 @@ kubectl create -f cert-manager.yaml
 The certificate manager is deployed in the namespace `cert-manager`, only one certificate manager is required for multiple namespaces (development, staging, production).
 
 Once Let's Encrypt is running, a ClusterIssuer should be deployed that requests the certificate.
+Each environment has its own ClusterIssuers in `overlays/<environment>/certmanager/`; the links below show those of the general production environment.
 
-- [Staging ClusterIssuer](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-staging.yaml)
-- [Production ClusterIssuer](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-production.yaml)
+- [Staging ClusterIssuer](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/overlays/general/production/certmanager/letsencrypt-staging.yaml)
+- [Production ClusterIssuer](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/overlays/general/production/certmanager/letsencrypt-production.yaml)
 
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| cert-manager-namespace.yaml | Namespace | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/cert-manager-namespace.yaml) |
-| cert-manager.yaml | Certificate manager Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/cert-manager.yaml) |
-| letsencrypt-production.yaml | ClusterIssuer | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-production.yaml) |
-| letsencrypt-staging.yaml | ClusterIssuer for testing purposes (to avoid exceeded rate limit) | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/cert-manager/letsencrypt-staging.yaml) |
+| cert-manager-namespace.yaml | Namespace | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/general/certmanager/cert-manager-namespace.yaml) |
+| cert-manager.yaml | Certificate manager Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/general/certmanager/cert-manager.yaml) |
+| letsencrypt-production.yaml | ClusterIssuer | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/overlays/general/production/certmanager/letsencrypt-production.yaml) |
+| letsencrypt-staging.yaml | ClusterIssuer for testing purposes (to avoid exceeded rate limit) | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/overlays/general/production/certmanager/letsencrypt-staging.yaml) |
 
 **Rate limit**
 Let's encrypt uses with rate limits, the maximum certificates per registered domain is 50 per week. Depending on the number of enrolled students, it is possible to request a wildecard certificate for the domain `*.rap.tarski.nl`.
@@ -246,7 +250,7 @@ Before other resources are deployed, the namespace has to be created. Typically 
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| rap-namespace.yaml | Namespace | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/rap-namespace.yaml) |
+| namespace.yaml | Namespace, one per environment in `overlays/<environment>/rap/` | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/overlays/general/production/rap/namespace.yaml) |
 
 ### Enroll
 
@@ -257,9 +261,9 @@ Consists of the following files:
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| enroll-deployment.yaml | Docker image, environmental variables                        | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/enroll-deployment.yaml) |
-| enroll-service.yaml    | Creates ClusterIP such that traffic can be routed to the pod | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/enroll-service.yaml)    |
-| enroll-ingress.yaml    | Ingress rule                                                 | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/enroll-ingress.yaml)      |
+| enroll-deployment.yaml | Docker image, environmental variables                        | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/enroll/enroll-deployment.yaml) |
+| enroll-service.yaml    | Creates ClusterIP such that traffic can be routed to the pod | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/enroll/enroll-service.yaml)    |
+| enroll-ingress.yaml    | Ingress rule                                                 | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/enroll/enroll-ingress.yaml)      |
 
 ### RAP
 
@@ -283,10 +287,10 @@ Consists of the following files:
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| rap-deployment.yaml | Docker image, environmental variables | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/rap-deployment.yaml) |
-| rap-service.yaml | Creates ClusterIP such that traffic can be routed to the pod | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/rap-service.yaml)    |
-| rap-ingress.yaml | Ingress rule| [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/rap-ingress.yaml)|
-| administration-configmap.yaml | Administration ConfigMap | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/administration-configmap.yaml)|
+| rap-deployment.yaml | Docker image, environmental variables | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/rap-deployment.yaml) |
+| rap-service.yaml | Creates ClusterIP such that traffic can be routed to the pod | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/rap-service.yaml)    |
+| rap-ingress.yaml | Ingress rule| [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/rap-ingress.yaml)|
+| administration-configmap.yaml | Administration ConfigMap | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/administration-configmap.yaml)|
 
 ### phpMyAdmin
 
@@ -305,8 +309,7 @@ Access phpMyAdmin on http://localhost:8080
 
 | Name            | Purpose               | File     |
 | --------------- | --------------------- | -------- |
-| phpMyAdmin.yaml         | phpMyAdmin Helm chart | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/phpMyAdmin.yaml) |
-| phpMyAdmin-ingress.yaml | Ingress rule          | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/ingress/phpMyAdmin-ingress.yaml) |
+| phpmyadmin.yaml | phpMyAdmin deployment and service; it has no ingress rule, so access goes through the port-forwarding above | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/phpmyadmin.yaml) |
 
 ### MariaDB
 
@@ -315,9 +318,9 @@ The Rap4-DB Pod is a containerized MariaDB MySQL database instance that is used 
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| db-secrets.yaml | Secret with username and password to connect to database, used by multiple resources | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/db-secrets.yaml) |
-| db-users.yaml   | ConfigMap used to create database user and password with privileges                  | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/db-users-configmap.yaml) |
-| mariadb.yaml    | MariaDB Helm chart                                                                   | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/mariadb.yaml) |
+| example.env.secrets | Example of the `.env.secrets` file from which Kustomize generates the secret `db-secrets` with username and password to connect to the database, used by multiple resources | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/database/rap/example.env.secrets) |
+| db-users-configmap.yaml | ConfigMap used to create database user and password with privileges | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/database/rap/db-users-configmap.yaml) |
+| mariadb.yaml    | MariaDB Helm chart                                                                   | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/database/mariadb/mariadb.yaml) |
 
 By default a root user with password is created by the Helm chart. To add another user in the manifest file, a ConfigMap is created, which is called when the mariadb manifest is created.
 
@@ -359,7 +362,7 @@ Student-prototype is a deployment with the image `ampersandtarski/rap4-student-p
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| student-prototype-deployment.yaml | Load docker image into Kubernetes cluster | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/student-prototype-deployment.yaml) |
+| student-prototype-deployment.yaml | Load docker image into Kubernetes cluster | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/student-prototype-deployment.yaml) |
 
 ### Student-prototype cleanup
 
@@ -392,7 +395,7 @@ done
 <!-- prettier-ignore -->
 | Name | Purpose | File |
 | - | - | - |
-| student-prototype-cleanup.yaml | Delete student-prototypes older than 1 hour | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/resources/student-prototype-cleanup.yaml) |
+| student-prototype-cleanup.yaml | Delete student-prototypes older than 1 hour | [link](https://github.com/AmpersandTarski/RAP/blob/main/deployment/kubernetes/base/rap/student-prototype-cleanup.yaml) |
 
 # Deep dive RAP
 
