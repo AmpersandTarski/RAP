@@ -28,10 +28,10 @@ Het model is op 1 december omgezet naar de syntaxis van Ampersand 6:
 interfaces buiten het CONTEXT-blok, met `ON` erbij.
 Sinds 2 december staat de werktak op prototype-framework v3.0.1 met compiler v6.1.1,
 en de compiler draait in de lokale stack als aparte dienst.
-De omzetting is niet af.
-Twee interfaces staan nog binnen een CONTEXT-blok (`SIAM_RegisterWithUPW.adl` en `.ifc`),
-en de compiler geeft 1161 waarschuwingen,
-de meeste omdat een naam tussen dubbele aanhalingstekens staat (852 regelnamen, 132 interfacenamen).
+Sinds 12 december staat er geen naam meer tussen dubbele aanhalingstekens:
+elke naam is een identifier, en een declaratie houdt haar oude tekst als `LABEL`, zodat de gebruiker dezelfde namen ziet.
+Vijftien modelbestanden die RAP niet inlas, zijn weg; zij hadden nog de oude syntaxis.
+De compiler gaf eerst 1161 waarschuwingen en nu 21, over oscillatie en een cartesisch product (plan §12).
 
 **De samenvoeging met `main` is gedaan.**
 Op 9 september liep zij vast, omdat `main` de versiegeschiedenis van scripts al kwijt was en de werktak er nog op leunde.
@@ -60,9 +60,10 @@ Eén proefregel werkt van begin tot eind.
 
 ## Wat er openstaat
 
-Het uitvoeringsplan van september wordt gevolgd, maar zijn §13 ("Wat nu") en de stand per denklijn zijn nog van september.
-Twee issues van 30 november bepalen de eerstvolgende stappen:
-RAP#392 (de weg terug via de compiler) en RAP#393 (het scherm van een relatiedeclaratie, met rode meldingen tijdens het bewerken).
+Stef koos op 12 december om eerst `atlas-basis` naar `main` te brengen en uit te rollen.
+De syntaxis is af; wat daarvoor nog moet, is het behoud van de gegevens in productie:
+een back-up in de uitrolstraat en een migratie die van elk script de laatste versie overneemt (plan §13).
+Daarna gaat het werk verder met RAP#393, het scherm van een relatiedeclaratie, en RAP#392, de weg terug via de compiler.
 
 ## Waar je verder leest
 

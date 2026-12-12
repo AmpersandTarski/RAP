@@ -397,8 +397,8 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 *Doel:* een werkplaats waarin elke volgende denklijn zonder handwerk kan starten, en een gemeten uitgangspunt.
 
-1. V1 afhandelen: de 58 bestanden van 22 juni op een eigen branch.
-2. Pins naar v5.9.7 / v2.8.0 in `Dockerfile.v2` en compose (overnemen uit `RAP-incremental-evaluation`, daarna die worktree sluiten). T3 en T4 groen op de gepubliceerde images.
+1. V1 afhandelen: de bestanden van 22 juni staan onder de tag `archief/rest-22-juni-2026`.
+2. Pins op prototype-framework v3.0.1, dat compiler v6.1.1 meebrengt, in `Dockerfile.v2`, compose en het harnas. T3 en T4 groen op de gepubliceerde images.
 3. De branch met de taaldienst rebasen op de gepinde compilerversie, en de compiler splitsen in de twee diensten van OK-31. Dit is een verbouwing zonder nieuw gedrag, dus de guardrail is gelijkheid: dezelfde scripts uit het corpus leveren vóór en na de splitsing hetzelfde resultaat op. Daarbovenop draaien de eigen testsuite van de compiler en de journeys van RAP, en gaat het resultaat één keer door de uitrol heen. Loopt de rebase vast, dan is dat het eerste work-item met een eigen issue.
 4. Daemon in de lokale compose-stack; grendel in `run-all.sh`.
 5. De registers uit §5 aanmaken; D1–D25 als OK-1–OK-25; OK-26–OK-29 erbij.
@@ -407,11 +407,11 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 *Klaar als:* T1–T4 groen op de gepubliceerde images, beide metrieken hebben een regel in `metingen.yml`, de registers bestaan, en `docs/README.md` wijst ernaar.
 
-*Stand op 9 september:* stap 3 is gehaald, de registers bestaan, en het harnas draait met T0 en T1 groen. Wat nog open staat, is de heenweg in RAP zelf laten lopen via de dienst, en de metingen voor beide metrieken.
+*Stand op 12 december:* stap 1 tot en met 5 en stap 7 zijn gehaald; het harnas is groen van T0 tot en met T4 (2 december, commit `9a44a1b`). Wat nog open staat, is de heenweg in RAP zelf laten lopen via de dienst, en de metingen voor beide metrieken.
 
 ### Denklijn 1 — De terugweg: Atlas-populatie → `.adl`
 
-*Doel:* de tekst wijzigt mee met de populatie. Simons component A opnieuw landen op de huidige `Contexts.ifc`/`RAP4.adl` als export-interface `Atlas population` in de API; de ExecEngine-functie `DaemonAtlasImport` roept daemon-`/import` aan, schrijft het resultaat als nieuwe scriptinhoud en legt de wijziging als gebeurtenis vast.
+*Doel:* de tekst wijzigt mee met de populatie. RAP exporteert de populatie van FormalAmpersand van één script in de platte vorm die `POST /population` van `ampersand serve` geeft: per relatie haar paren (RAP#392). De ExecEngine-functie `DaemonAtlasImport` biedt die export aan `POST /import` aan, schrijft het antwoord als nieuwe scriptinhoud en legt de wijziging als gebeurtenis vast. De compiler levert die weg terug sinds v6.2.0, met een toets van de rondgang in zijn eigen testsuite.
 
 *Metriek:* metriek 1 over het corpus. *Guard:* T4. *Binnenlus:* ja — het bewerkbare oppervlak is de export uit RAP, de lezer in de taaldienst die van populatie naar A-structuur gaat, en de hertaler terug naar tekst. De 16 TODO's in `AtlasImport.hs` blijven de lijst van wat de afbeelding nog niet dekt (ENFORCE, interfaces, taal en opmaak van MEANING en PURPOSE).
 
@@ -441,7 +441,7 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 *Doel:* real-time terugkoppeling zonder daemon-rondgang, voor alles wat relatiealgebra over FormalAmpersand kan zeggen. Elke check wordt een procesregel en geen invariant, zodat een architect een fout kan laten staan terwijl hij verder bewerkt (OK-35). Elke shouldFail-fout krijgt een analyse: uitdrukbaar als RULE op de FA-populatie (bijvoorbeeld "elke relatie in een term is gedeclareerd", "elk concept heeft een REPRESENT of is object", "geen dubbele relatiedeclaratie met dezelfde signatuur") of niet (unificatie van typen in samengestelde termen, ambiguïteit die de disambiguator van #1417 oplost).
 
-*Metriek:* metriek 2, met 31 als bereikbaar maximum (de zes parseerfouten vallen buiten bereik, §4). *Guard:* precisie 100 % op shouldSucceed, en T4. *Binnenlus:* ja — het bewerkbare oppervlak zijn de regels in `RAP4.adl` (en zo nodig relaties uit FormalAmpersand die RAP nog niet meeneemt).
+*Metriek:* metriek 2, met 82 van de 136 als bereikbaar maximum volgens de stand hieronder. *Guard:* precisie 100 % op shouldSucceed, en T4. *Binnenlus:* ja — het bewerkbare oppervlak zijn de regels in `RAP4.adl` (en zo nodig relaties uit FormalAmpersand die RAP nog niet meeneemt).
 
 *Stand (6 december 2026):* van de 136 scripts die bij `check` falen, gaat de eerste fout bij 82 over iets wat als procesregel over FormalAmpersand uit te drukken is; 14 zijn parseerfouten, die een invariant van de parser worden (een term als tekst parseert in de transactie, OK-35); 37 horen bij de twin en 3 zijn open. Eén proefregel voor de compositie is van begin tot eind getoetst. Het verslag en de tabel per script staan in `docs/onderzoek/Typefouten-en-FormalAmpersand.md`, de meetscripts in `Testing/fa-dekking/`.
 
@@ -520,10 +520,11 @@ Het onderzoek is gedaan op 7 september 2026: 54 publicaties met betrouwbaarheid 
 
 ## 12. Kwetsbaarheden en open vraagstukken
 
-- **De daemon-branch bouwt niet op v5.9.7.** Dan kost denklijn 0 een rebase-dag; het work-item staat klaar. Zolang de daemon niet bouwt, is er geen terugweg, dus dit is de eerste stap.
+- **De uitrol naar productie heeft geen back-up en geen migratie.** Zonder `ScriptVersion` verandert het databaseschema, en productie mag de database bij de start opnieuw installeren (`DISABLE_DB_INSTALL: "false"`, rapport van de deploywachter van 9 september). De accounts en scripts van gebruikers gaan dan verloren. §13 zet de stap die dat voorkomt vóór de merge.
+- **Vier groepen ExecEngine-regels kunnen elkaars reparaties ongedaan maken**, zegt de compiler sinds v6.1 (oscillatie, vooral in SIAM), en drie regels berekenen hun schendingen met een cartesisch product. Op een grote populatie kan de ExecEngine dan afbreken met "Maximum reruns exceeded" of traag worden.
 - **Simons formaat en het huidige RAP-metamodel lopen uiteen** (relatienamen sinds 2024 hernoemd). Metriek 1 maakt dat per element zichtbaar; de lus repareert het per element.
 - **De Atlas evalueert per opgeslagen wijziging alle procesregels**, en RAP's metamodel-populatie is groot. Het incremental-evaluation-onderzoek geeft de interventieladder; de metingen in `metingen.yml` laten zien wanneer die nodig is, met `transactions.editScopedDryRun` van prototype#445 als eerste trede.
-- **Van 22 juni bleef werk liggen dat een eigen besluit vraagt.** De omgevingsvariabelen `RAP_STUDENT_PROTO_IMAGE` en `RAP_STUDENT_PROTO_LOG_CONFIG` dragen de oude naam nog, samen met de PHP die ze leest, de placeholders in het manifest-sjabloon en de interface `StudentScripts`. Hernoemen raakt die plekken in één keer, dus het is een eigen klus. Verder staan er nog een verwijderde SIAM-regel, een ingekorte README van RAP4USER, een verwijderd analysedocument en wat opmaakruis van een formatter in de werkmap.
+- **Van 22 juni bleef werk liggen dat een eigen besluit vraagt.** De omgevingsvariabelen `RAP_STUDENT_PROTO_IMAGE` en `RAP_STUDENT_PROTO_LOG_CONFIG` dragen de oude naam nog, samen met de PHP die ze leest, de placeholders in het manifest-sjabloon en de interface `StudentScripts`. Hernoemen raakt die plekken in één keer, dus het is een eigen klus. Verder horen er een verwijderde SIAM-regel, een ingekorte README van RAP4USER en een verwijderd analysedocument bij; dat werk staat onder de tag `archief/rest-22-juni-2026`.
 - **De lus optimaliseert de metriek, niet het doel.** Daarom staat de gebruikersproef in denklijn 3 en 5 en toetst §1 elk increment aan de leerdrempel-hypothese.
 
 ### Open vraagstuk: twee schrijvers op één tekst, en de opmaak zit niet in de populatie
@@ -581,7 +582,10 @@ Dit vraagstuk hoort bij denklijn 6 en raakt denklijn 2, want de terugkoppeling p
 
 ## 13. Wat nu
 
-1. Stef beantwoordt V1 (de 58 bestanden) en bevestigt of weerlegt A1–A3.
-2. De hoofdsessie voert denklijn 0 uit, met de wachters als nulmeting aan het eind.
-3. Het literatuuronderzoek (§11) loopt parallel aan denklijn 0 en levert zijn rapport vóór denklijn 1 begint, omdat L1 en L4 de vorm van denklijn 1 en 4 raken.
-4. Denklijn 1 start als eerste binnenlus.
+Stef koos op 12 december 2026 om eerst `atlas-basis` naar `main` te brengen en uit te rollen, en pas daarna door te gaan met de editor.
+Zo draait de RAP van de gebruikers op framework v3 en de nieuwe compiler voordat het verschil met `main` verder groeit, en levert elke volgende merge een kleine stap.
+
+1. De syntaxis van Ampersand 6 is af: geen naam meer tussen dubbele aanhalingstekens, geen interface binnen een CONTEXT-blok, en geen modelbestand dat RAP niet inleest (commit `89ae022`). T1 is groen op v6.1.1 en v6.7.0.
+2. De gegevens van productie blijven behouden. Vóór de uitrol staat een `mysqldump` in de straat, met het terugzetten beschreven, en een migratie die van elk script de laatste versie als zijn inhoud overneemt en de accounts ongemoeid laat. De toets is een kopie van de productiedatabase die na de migratie in de lokale stack T4 doorstaat.
+3. De vier wachters keuren de merge. Daarna gaat `atlas-basis` naar `main`, rolt de straat uit naar staging, en na een rondgang op staging naar productie.
+4. Daarna gaat het werk verder met denklijn 2: het scherm van de relatiedeclaratie uit RAP#393, met de procesregels uit denklijn 4.
