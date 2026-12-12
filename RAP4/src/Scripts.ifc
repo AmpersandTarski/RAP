@@ -6,7 +6,7 @@ CONTEXT RAP4 IN ENGLISH
 -- VIEW "ParseAsHtml" : CompileResponse DEFAULT HTML TEMPLATE "View-ParseAsHtml.html" ENDVIEW
 
 PURPOSE INTERFACE MyScripts
-{+ Ik wil als student een overzicht krijgen van mijn scripts,
+{+ Ik wil als user een overzicht krijgen van mijn scripts,
 waarin ik scripts kan maken, verwijderen en naar het script kan navigeren om erin te wijzigen,
 om zodoende volwaardig beheer over mijn eigen scripts te kunnen doen.
 +}

@@ -10,7 +10,7 @@ spec:
     spec:
       containers:
         - name: ampersand-rap
-          # image inherited from base (ampersandtarski/ampersand-rap:v2)
+          # image inherited from base (ampersandtarski/ampersand-rap:2025-03-03)
           imagePullPolicy: Always
           env:
             - name: RAP_HOST_NAME

@@ -19,25 +19,18 @@ spec:
         - name: ampersand-rap
           # Image set centrally here (was duplicated in every leaf overlay);
           # override per environment with the kustomize images: transformer.
-          image: ampersandtarski/ampersand-rap:v2
+          image: ampersandtarski/ampersand-rap:2025-03-03
           ports:
             - containerPort: 80
+          # Invariant, non-secret config (DBNAME, DEBUG_MODE, LOG_CONFIG,
+          # RAP_STUDENT_PROTO_LOG_CONFIG, RAP_DAEMON_URL) comes from
+          # administration-configmap, generated from rap.env (shared with Compose).
           env:
-            - name: AMPERSAND_DBNAME
-              value: rap
-            - name: AMPERSAND_DEBUG_MODE
-              value: "true"
-            - name: AMPERSAND_LOG_CONFIG
-              value: logging.yaml
+            # Per-environment / Kubernetes-specific values only.
             - name: AMPERSAND_SERVER_URL
               value: https://localhost
             - name: RAP_DEPLOYMENT
               value: Kubernetes
-            - name: RAP_STUDENT_PROTO_LOG_CONFIG
-              value: logging.yaml
-            # real-time term type-checking via the in-cluster daemon (Phase 4b/5, D7)
-            - name: RAP_DAEMON_URL
-              value: http://ampersand-daemon:8080
           envFrom:
             - configMapRef:
                 name: administration-configmap

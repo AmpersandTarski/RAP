@@ -88,7 +88,7 @@ resource API the form uses — robust), `uiLogin` (fills the actual form),
    const { useSharedSession } = require('../support/auth');
    const ScriptsPage = require('../pages/ScriptsPage');
    beforeAll(async () => { await useSharedSession(page); });
-   it('a student compiles a script and sees the result', async () => {
+   it('a user compiles a script and sees the result', async () => {
      const scripts = new ScriptsPage(page);
      await scripts.open();
      await scripts.createScript('CONTEXT Demo ... ENDCONTEXT');

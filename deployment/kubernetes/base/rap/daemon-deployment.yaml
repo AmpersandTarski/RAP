@@ -16,7 +16,8 @@ spec:
     spec:
       containers:
         - name: ampersand-daemon
-          image: ampersandtarski/ampersand-daemon:local
+          # Since Ampersand v5.6.0 `serve` ships in the mainline compiler image.
+          image: ampersandtarski/ampersand:v5.6.0
           args: ["serve"]
           ports:
             - containerPort: 8080

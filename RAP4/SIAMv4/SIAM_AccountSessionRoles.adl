@@ -158,10 +158,9 @@ PURPOSE RELATION sessionActiveRoles
 RELATION sessionActiveRoles[SESSION*Role]
 MEANING "A SESSION has activated a (single) Role"
 
-ROLE ExecEngine MAINTAINS "Deactivate roles in a User session that are revoked from the User's Account"
-RULE "Deactivate roles in a User session that are revoked from the User's Account":
-   sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole) \/ V;"Anonymous"
-VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
+-- (The rule "Deactivate roles in a User session that are revoked from the User's
+--  Account" lived here. It was byte-for-byte identical to "Clear allowed session
+--  roles in User sessions" above — same body and same repair — so it is removed.)
 
 --[The User Role is the fall-back default for all Accounts]--
 -- "User" must exist as a Role, because the rule "Every account has a default

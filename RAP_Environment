@@ -9,4 +9,4 @@ AMPERSAND_DBUSER=ampersand
 AMPERSAND_DBPASS=ampersand # (password tweaked for security reasons)
 AMPERSAND_SERVER_URL=http://localhost
 AMPERSAND_LOG_CONFIG=logging.yaml
-RAP_STUDENT_PROTO_IMAGE=ampersandtarski/rap4-student-prototype:v1.1.1
+RAP_STUDENT_PROTO_IMAGE=ampersandtarski/rap4-user-prototype:v1.1.1
