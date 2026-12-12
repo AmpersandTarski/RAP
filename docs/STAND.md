@@ -61,8 +61,9 @@ Eén proefregel werkt van begin tot eind.
 ## Wat er openstaat
 
 Stef koos op 12 december om eerst `atlas-basis` naar `main` te brengen en uit te rollen.
-De syntaxis is af; wat daarvoor nog moet, is het behoud van de gegevens in productie:
-een back-up in de uitrolstraat en een migratie die van elk script de laatste versie overneemt (plan §13).
+De syntaxis is af, en de route die de gegevens van productie meeneemt, is lokaal getoetst:
+een export uit de oude RAP, een omzetting en een import in de nieuwe (`deployment/migratie/LEESMIJ.md`).
+Wat nog moet, is de keuring door de wachters, de merge, en de uitvoering op productie door iemand met toegang tot het cluster (plan §13).
 Daarna gaat het werk verder met RAP#393, het scherm van een relatiedeclaratie, en RAP#392, de weg terug via de compiler.
 
 ## Waar je verder leest

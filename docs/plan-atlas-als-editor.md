@@ -586,6 +586,6 @@ Stef koos op 12 december 2026 om eerst `atlas-basis` naar `main` te brengen en u
 Zo draait de RAP van de gebruikers op framework v3 en de nieuwe compiler voordat het verschil met `main` verder groeit, en levert elke volgende merge een kleine stap.
 
 1. De syntaxis van Ampersand 6 is af: geen naam meer tussen dubbele aanhalingstekens, geen interface binnen een CONTEXT-blok, en geen modelbestand dat RAP niet inleest (commit `89ae022`). T1 is groen op v6.1.1 en v6.7.0.
-2. De gegevens van productie blijven behouden. Vóór de uitrol staat een `mysqldump` in de straat, met het terugzetten beschreven, en een migratie die van elk script de laatste versie als zijn inhoud overneemt en de accounts ongemoeid laat. De toets is een kopie van de productiedatabase die na de migratie in de lokale stack T4 doorstaat.
+2. De gegevens van productie blijven behouden via een export uit de oude RAP en een import in de nieuwe, met `deployment/migratie/populatie-zonder-versies.py` ertussen; het draaiboek staat in `deployment/migratie/LEESMIJ.md`. Op 12 december is die route lokaal getoetst met de image van productie, en T4 slaagde op de gemigreerde database. Wat nog open staat, is de uitvoering op productie door iemand met toegang tot het cluster, en een `mysqldump` ernaast als terugweg.
 3. De vier wachters keuren de merge. Daarna gaat `atlas-basis` naar `main`, rolt de straat uit naar staging, en na een rondgang op staging naar productie.
 4. Daarna gaat het werk verder met denklijn 2: het scherm van de relatiedeclaratie uit RAP#393, met de procesregels uit denklijn 4.
