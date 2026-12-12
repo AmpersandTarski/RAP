@@ -101,9 +101,12 @@ of RAP4 contains no type errors and no population errors."
 
 ### De vlaggen en de pin van T1
 
-`Testing/run-all.sh` regel 63–66 spiegelt `RAP4/Dockerfile.v2` regel 45–47: dezelfde compiler
+`Testing/run-all.sh` regel 63–66 spiegelt `RAP4/Dockerfile.v2` regel 45–48: dezelfde compiler
 `ampersandtarski/ampersand:v5.9.7` en dezelfde vlaggen `proto --no-frontend … --crud-defaults
-cRud`. Voor die image klopt de bewering.
+cRud`, waar de Dockerfile er `--verbose` bij zet. Voor die image klopt de bewering. Zij klopt
+sinds commit `3a276ce` van vannacht; bij `76ea58d`, toen het commit-bericht werd geschreven,
+stond `Dockerfile.v2` nog tweemaal op `:local` en was de compiler achter T1 een andere dan die
+van de image.
 
 De image die uitrolt, bouwt anders. `.github/workflows/Deploy_workflow.yml` regel 58 bouwt
 `./RAP4/Dockerfile`, en dat bestand begint op regel 4 bij `prototype-framework:v1.18.1`.
@@ -129,12 +132,12 @@ T0 kan rood worden. Eén kapotte `kustomization.yaml` in de kopie levert exit 1 
 de overlay en de fout van `kustomize` erbij (`scratchpad/faal-t0.sh`). Met twéé kapotte
 overlays meldt het harnas er één en eindigt daarna, zonder zijn eigen regel "ROOD: T0: niet
 elke overlay bouwt" (`scratchpad/faal-t0b.sh`, exit 1, één gemelde overlay). De oorzaak zit in
-regel 10 (`set -euo pipefail`) samen met regel 45: de diagnostische pijp
+regel 10 (`set -euo pipefail`) samen met regel 47: de diagnostische pijp
 `kustomize build "$d" 2>&1 | head -3 | sed …` erft de foutcode van `kustomize`, waarop `set -e`
 de run afbreekt. De teller `stuk` en de aanroep van `faal` worden daardoor niet bereikt.
 
 Na zo'n rode T0 blijven de geleende secrets staan. `faal` doet `exit 1`, en de
-`trap opruimen RETURN` op regel 39 vuurt bij een `exit` niet. In de kopie stonden na de rode
+`trap opruimen RETURN` op regel 40 vuurt bij een `exit` niet. In de kopie stonden na de rode
 run nog `deployment/kubernetes/base/rap/database/mariadb/.env.secrets` en
 `…/database/rap/.env.secrets`. Beide vallen onder `.gitignore` regel 13 (`.env.*`), dus
 `git status` toont ze niet.
@@ -164,10 +167,19 @@ commit het model dat niet bouwt (`scratchpad/hookt1b.sh`, geval G). De hook gebr
 50 `$WORTEL/RAP4` en niet de inhoud van de index.
 
 De T0-grendel in de hook leent de voorbeeldsecrets niet. In een verse kloon zonder
-`.env.secrets` weigert de hook een commit die alleen een commentaarregel aan een overlay
-toevoegt (geval E). In de repo zelf, zoals die er nu bij staat, is 17 van de 33 overlays rood
-zonder die bestanden; met de bestanden erbij zijn alle 33 groen. `run-all.sh` lost dit op de
-regels 33–40 op, `journeys.yml` in zijn T0-stap, en de hook nog niet.
+`.env.secrets` voegde ik één commentaarregel toe aan
+`deployment/kubernetes/base/enroll/kustomization.yaml`. De hook noemde daarop 17 overlays die
+niet bouwen — de overlay die ik aanraakte hoorde daar niet bij — en weigerde de commit met
+"T0 is rood; de commit gaat niet door" (`scratchpad/hooktest5.sh`, exit 1). Datzelfde getal 17
+van 33 mat ik langs een eigen lus rechtstreeks in de repo, met alle 33 groen zodra de
+voorbeeldsecrets er staan. `run-all.sh` lost dit op de regels 33–40 op, `journeys.yml` in zijn
+T0-stap, en de hook nog niet.
+
+Mijn eerste opzet van deze proef mat iets anders dan zij beweerde. Het bestand
+`deployment/kubernetes/base/enroll/kustomization.yaml` eindigt zonder regelovergang, dus mijn
+`printf '# commentaar\n' >>` plakte aan de laatste waarde vast en brak de YAML. Dat is
+dezelfde valkuil die `.gitattributes` trof. Met een voorafgaande regelovergang komt de proef
+uit op de 17 hierboven.
 
 ### De metingenreeks
 
@@ -216,13 +228,19 @@ foo.xls: diff: exceldocs/metingen.yml
 foo.xls: merge: union
 ```
 
-In `Ampersand-daemon` staat sinds enkele minuten een ongecommitte wijziging in
-`src/Ampersand/Commands/Serve.hs`: `withTmpScript` leidt de bestandsnaam nu af uit een hash
-van de inhoud in plaats van uit `openTempFile`. Daarmee geeft hetzelfde script bij elk verzoek
-dezelfde naam, dus het endpoint komt met zichzelf overeen. Het bestand komt nog steeds in de
-werkmap van de dienst te staan, en de compiler zet dat pad in de `Origin`-atomen. Gelijkheid
-met het commando vraagt daarom nog dat het commando vanuit diezelfde map op diezelfde
-bestandsnaam draait.
+In `Ampersand-daemon` landde tijdens deze run commit `8362d08c8`, die op claim 3 ingaat. Het
+endpoint zet zijn script nu in een eigen map onder de systeem-tijdelijke map, met een naam die
+uit een hash van de inhoud volgt, en neemt een optionele `name` in het verzoek aan. Het
+commit-bericht meldt daarbij iets dat mijn proef niet raakte: met een naam van de aanroeper
+kon de dienst een bestand van die aanroeper overschrijven en daarna verwijderen.
+
+Twee dingen kan ik van die commit niet zelf vaststellen. De dienst op poort 8099 draaide op de
+binary van 23:52:53, en op het moment dat ik dit schrijf luistert er niets meer op die poort,
+dus de bewering "twee gelijke verzoeken leveren nu teken voor teken hetzelfde op" heb ik niet
+nagemeten. En de gelijkheid met het commando blijft afhangen van het pad: de `Origin`-atomen
+dragen straks `<systeem-tijdelijke map>/ampersand-serve-<hash>/script.adl`, zodat het commando
+vanuit diezelfde map op diezelfde bestandsnaam moet draaien om dezelfde bytes te geven. Het
+commit-bericht noemt dat zelf een migratievraag bij OK-30.
 
 ### De registers
 
@@ -264,11 +282,11 @@ deze run stond het nergens vast.
 3. In `CLAUDE.md` bij "Het model bouwen: niet met `check`" vermelden dat
    `check --build-recipe Prototype` het model wél doorlaat, en waarom de keuze toch op `proto`
    viel; die afweging als overweging bij de betreffende ontwerpkeuze opnemen.
-4. De lopende wijziging in `withTmpScript` afmaken tot volledige gelijkheid: naast de naam
-   uit de inhoudshash ook de map vastleggen waarin de dienst het bestand neerzet, en de
-   gelijkheidstoets uit het commit-bericht als regressietest in het harnas opnemen — met een
-   script dat oorsprongsatomen bevat, en met het commando dat vanuit dezelfde map draait.
-   Daarbij bevestigen dat de hash over herstarts van de dienst heen dezelfde blijft.
+4. De uitkomst van commit `8362d08c8` nameten zodra de dienst weer luistert: twee gelijke
+   verzoeken naast elkaar leggen, en bevestigen dat de hash over een herstart van de dienst
+   heen dezelfde blijft. Diezelfde vergelijking daarna als regressietest in het harnas
+   opnemen, met een script dat oorsprongsatomen bevat en met het commando dat vanuit dezelfde
+   map op dezelfde bestandsnaam draait.
 5. De vergelijking uit punt 4 vastleggen als toets die eerst één keer faalt, zodat vaststaat
    dat zij rood kan worden.
 6. `run-all.sh` een rode uitslag laten geven wanneer `kustomize` of `docker` ontbreekt, zodat
@@ -294,6 +312,12 @@ deze run stond het nergens vast.
     client die alleen de status leest de diagnostiek niet voor populatie aanziet.
 16. De kop van `run-all.sh` (regel 4) aanpassen: T1 draait een container, terwijl er "alles
     wat zonder containers kan (T0, T1)" staat.
+17. Toetsen wat er gebeurt bij twee gelijktijdige verzoeken met dezelfde inhoud. Zij delen na
+    `8362d08c8` één map, en `bracket` ruimt die op zodra het eerste verzoek klaar is, terwijl
+    het tweede er dan nog uit kan lezen.
+18. Een regelovergang zetten aan het eind van
+    `deployment/kubernetes/base/enroll/kustomization.yaml`, zodat een toevoeging aan het eind
+    niet aan de laatste waarde vastplakt.
 
 ## Nieuw ten opzichte van wat de coördinator meegaf
 
@@ -322,16 +346,17 @@ $ git -C ~/git/RAP-guardrails status --porcelain
 (leeg)
 
 $ git -C ~/git/Ampersand-daemon status --porcelain
- M src/Ampersand/Commands/Serve.hs
+(leeg)
 
 $ git -C ~/git/RAP status --porcelain | grep wachters
-?? docs/wachters/2026-09-09-correctheidswachter.md
-?? docs/wachters/2026-09-09-deploywachter.md
-?? docs/wachters/2026-09-09-registerwachter.md
+ M docs/wachters/2026-09-09-correctheidswachter.md
+
+$ git -C ~/git/RAP status --porcelain | wc -l
+57
 ```
 
-De enige regel die door mij bij kwam, is dit bestand zelf. De wijziging in `Serve.hs`
-verscheen tijdens deze run in de werkboom van de opdrachtgever; ik heb dat bestand alleen
-gelezen. `docs/metingen.yml` in
+De enige regel die door mij bij kwam, is dit bestand zelf, dat de opdrachtgever tijdens de run
+al eens vastlegde in commit `7e17540` en dat ik daarna nog heb bijgewerkt. Alles wat verder in
+de drie repositories bewoog, kwam uit zijn eigen commits van vannacht. `docs/metingen.yml` in
 `RAP-guardrails` verscheen uit de achtergrondrun van de opdrachtgever en ligt sinds commit
 `6d03a79` vast. Al mijn scripts, kopieën en testrepo's staan in de scratchpad van deze sessie.
