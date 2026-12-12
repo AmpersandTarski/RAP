@@ -1,5 +1,5 @@
-CONTEXT "Login with Username and Password" IN ENGLISH
-PURPOSE CONTEXT "Login with Username and Password" LATEX
+CONTEXT LoginwithUsernameandPassword LABEL "Login with Username and Password" IN ENGLISH
+PURPOSE CONTEXT LoginwithUsernameandPassword LATEX
 {+Het 'inloggen' (van een user in een session) met Username en Password bestaat uit 
 \begin{itemize}
 \item het identificeren van een Account en 
@@ -12,13 +12,13 @@ RELATION sessionLoginReq[SESSION*SESSION] [PROP] -- Request to login (might be r
 RELATION loginUserid[SESSION*Userid] [UNI] -- Userid as specified by the user
 RELATION loginPassword[SESSION*Password] [UNI] -- Password as specified by the user
 
-RULE "Authenticate user": loginUserid~;sessionIsAnon;sessionLoginReq;loginPassword |- accUserid~;accPassword
+RULE Authenticateuser LABEL "Authenticate user": loginUserid~;sessionIsAnon;sessionLoginReq;loginPassword |- accUserid~;accPassword
 MESSAGE "You may only login with valid credentials (username/password)."
 VIOLATION (TXT "The Userid or Password do not match. Please try again.")
 --VIOLATION (TXT "Voor de combinatie UID/PW = ('", SRC I, TXT "','", TGT I, TXT "') bestaat geen account.")
 
-ROLE ExecEngine MAINTAINS "U/PW Login"
-RULE "U/PW Login": sessionIsAnon;sessionLoginReq;(loginUserid;accUserid~ /\ loginPassword;accPassword~);accIsActive |- sessionIsUser;sessionAccount
+ROLE ExecEngine MAINTAINS UPWLogin
+RULE UPWLogin LABEL "U/PW Login": sessionIsAnon;sessionLoginReq;(loginUserid;accUserid~ /\ loginPassword;accPassword~);accIsActive |- sessionIsUser;sessionAccount
 MEANING "When a user is authenticated, the corresponding Account will become the sessionAccount (provided it is active)."
 VIOLATION ( TXT "{EX} InsPair;sessionAccount;SESSION;", SRC I, TXT ";Account;", TGT I
           -- Activate the account's default role on the framework relation (PHP, via

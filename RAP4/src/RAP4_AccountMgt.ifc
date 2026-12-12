@@ -1,4 +1,4 @@
-CONTEXT "RAP4 AccountMgt" IN ENGLISH
+CONTEXT RAP4AccountMgt LABEL "RAP4 AccountMgt" IN ENGLISH
 -----------------------------------------------------------
 
 VIEW Accounts: Account DEFAULT { "uid": accUserid } ENDVIEW
@@ -14,8 +14,8 @@ RELATION accEmail[Account * Emailaddress] [UNI] REPRESENT Emailaddress TYPE ALPH
 
 --[Password (re)setting]--
 
-ROLE ExecEngine MAINTAINS "Het default wachtwoord voor accounts is 'welkom'"
-RULE "Het default wachtwoord voor accounts is 'welkom'": I[Account] |- accPassword;accPassword~
+ROLE ExecEngine MAINTAINS Hetdefaultwachtwoordvooraccountsiswelkom
+RULE Hetdefaultwachtwoordvooraccountsiswelkom LABEL "Het default wachtwoord voor accounts is 'welkom'": I[Account] |- accPassword;accPassword~
 VIOLATION (TXT "{EX}InsPair;accPassword;Account;", SRC I, TXT ";Password;welkom")
 
 -- The following has been removed, because it is patronizing code.
@@ -25,36 +25,36 @@ VIOLATION (TXT "{EX}InsPair;accPassword;Account;", SRC I, TXT ";Password;welkom"
 --VIOLATION (TXT "U dient uw wachtwoord te wijzigen in de interface 'MyAccount' in de menubalk.")
 
 RELATION accNewPassword[Account*Password] [UNI]
-ROLE ExecEngine MAINTAINS "(Re)set the password of an account"
-RULE "(Re)set the password of an account": 
+ROLE ExecEngine MAINTAINS Resetthepasswordofanaccount
+RULE Resetthepasswordofanaccount LABEL "(Re)set the password of an account": 
    accNewPassword /\ (sessionAccount \/ sessionActiveRoles;"AccountManager";V)~;"_SESSION";V |- -V
 MEANING "(Re)setting the password for an account can only be done by an AccountManager or the account user."
 VIOLATION ( TXT "{EX} InsPair;accPassword;Account;", SRC I, TXT ";Password;", TGT I
           , TXT "{EX} DelPair;accNewPassword;Account;", SRC I, TXT ";Password;", TGT I
           )
-RULE "(Re)setting the password for an account can only be done by an AccountManager or the account user":
+RULE ResettingthepasswordforanaccountcanonlybedonebyanAccountManagerortheaccountuser LABEL "(Re)setting the password for an account can only be done by an AccountManager or the account user":
    accNewPassword |- (sessionAccount \/ sessionActiveRoles;"AccountManager";V)~;"_SESSION";V
 
 --[AccountManager Interfaces]--
 
 POPULATION Role CONTAINS [ "AccountManager" ]
 
-PURPOSE INTERFACE "Roles"
+PURPOSE INTERFACE Roles
 {+This interface allows account manager to change assigned roles to accounts.
 +}
 
 --[User account management]--
 
-PURPOSE INTERFACE "MyAccount"
+PURPOSE INTERFACE MyAccount
 {+This interface provides basic account information and allows a user to change his or her password.
 +}
 
-PURPOSE RULE "Remove expired sessions" MARKDOWN
+PURPOSE RULE Removeexpiredsessions MARKDOWN
 {+When a browser-session ceases to exist, RAP4 still has a link between session and account.
 The next time a session is linked to this account, the previous sessions should be removed.
 +}
-ROLE ExecEngine MAINTAINS "Remove expired sessions"
-RULE "Remove expired sessions":
+ROLE ExecEngine MAINTAINS Removeexpiredsessions
+RULE Removeexpiredsessions LABEL "Remove expired sessions":
    "_SESSION";sessionAccount;sessionAccount~ |- "_SESSION"
 VIOLATION (TXT "{EX} DelAtom;SESSION;", TGT I)
 
@@ -65,12 +65,12 @@ RELATION regPassword2   [SESSION * Password]     [UNI]
 RELATION registerButton [SESSION * SESSION]      [PROP] -- knopje om expliciet te zeggen dat met deze gegevens geregistreerd moet gaan worden.
 RELATION loginButton    [SESSION * SESSION]      [PROP]      -- knopje om expliciet te zeggen dat de gebruiker wil inloggen.
 
-PURPOSE RULE "Login upon request"
+PURPOSE RULE Loginuponrequest
 {+This rule links the current session to one account,
 being the account that corresponds to the `loginUserid` and `loginPassword` fields.
 +}
-ROLE ExecEngine MAINTAINS "Login upon request"
-RULE "Login upon request": 
+ROLE ExecEngine MAINTAINS Loginuponrequest
+RULE Loginuponrequest LABEL "Login upon request": 
    ("_SESSION" - sessionAccount;sessionAccount~)          -- the current session is not logged in,
    /\ loginUserid;accUserid~;accPassword;loginPassword~   -- the password and userid match to the account, and
    /\ loginButton                                         -- the login button is pressed
@@ -81,8 +81,8 @@ VIOLATION ( TXT "{EX} InsPair;sessionAccount;SESSION;", SRC I, TXT ";Account;", 
           )
 
 --[Studenten mogen een eigen account aanmaken middels een specifieke interface]--
-ROLE ExecEngine MAINTAINS "Login on a new account when registering"
-RULE "Login on a new account when registering": 
+ROLE ExecEngine MAINTAINS Loginonanewaccountwhenregistering
+RULE Loginonanewaccountwhenregistering LABEL "Login on a new account when registering": 
    (registerButton - sessionAccount;sessionAccount~)  -- button is pushed with no-one logged in
    /\ regUserID;-accUserid~;V[Account*SESSION]        -- the new userID does not exist
    /\ regPassword1;regPassword2~                      -- both passwords are equal
@@ -95,8 +95,8 @@ VIOLATION ( TXT "{EX} InsAtom;Account"
           )
 
 --[Users may change their password when logged in]--
-ROLE ExecEngine MAINTAINS "Change password"
-RULE "Change password": 
+ROLE ExecEngine MAINTAINS Changepassword
+RULE Changepassword LABEL "Change password": 
    ("_SESSION" /\ sessionAccount;sessionAccount~)
    /\ regPassword1;regPassword2~
 |-    sessionAccount;accPassword;regPassword2~
@@ -131,15 +131,15 @@ Register	1, 3, 5 --> 6
 
 ENDCONTEXT
 
-INTERFACE "Accounts" ON "RAP4 AccountMgt" FOR AccountManager: "_SESSION";V[SESSION*Account] CRuD BOX <TABLE sortable>
-   [ "Userid": I cRud LINKTO INTERFACE "Account"
+INTERFACE Accounts ON RAP4AccountMgt FOR AccountManager: "_SESSION";V[SESSION*Account] CRuD BOX <TABLE sortable>
+   [ "Userid": I cRud LINKTO INTERFACE Account
    , "Persoon"           : accPerson CRUD
    , "Toegestane rollen" : accAllowedRoles cRud
    , "Default rollen"    : accDefaultRole cRud
    , "Persoonlijk ID"    : accUserid CRUD
    ]
 
-INTERFACE "Account" ON "RAP4 AccountMgt" FOR AccountManager: I[Account] cRud BOX
+INTERFACE Account ON RAP4AccountMgt FOR AccountManager: I[Account] cRud BOX
    [ "Userid": accUserid cRUd
    , "(Re)set password": accNewPassword cRUd -- crUd is needed for Passwords
 -- , "Organization": accOrg cRUd
@@ -148,13 +148,13 @@ INTERFACE "Account" ON "RAP4 AccountMgt" FOR AccountManager: I[Account] cRud BOX
    , "Default rollen": accDefaultRole cRUd
    ]
 
-INTERFACE "Roles" ON "RAP4 AccountMgt" FOR AccountManager: "_SESSION";V[SESSION*Role] cRud BOX <TABLE sortable>
+INTERFACE Roles ON RAP4AccountMgt FOR AccountManager: "_SESSION";V[SESSION*Role] cRud BOX <TABLE sortable>
    [ "Role": I cRud
    , "Assigned to": accAllowedRoles~ cRUd
    , "Default for": accDefaultRole~ cRud
    ]
 
-INTERFACE "MyAccount" ON "RAP4 AccountMgt" FOR "User": "_SESSION"[SESSION] cRud BOX <FORM hideLabels>
+INTERFACE MyAccount ON RAP4AccountMgt FOR User: "_SESSION"[SESSION] cRud BOX <FORM hideLabels>
    [ "session account": sessionAccount cRud BOX
       [ "Userid": accUserid cRud
       , "Nieuw wachtwoord": sessionAccount~ cRud BOX <TABLE> -- crUd is required for Passwords

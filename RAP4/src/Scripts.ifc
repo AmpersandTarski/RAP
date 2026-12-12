@@ -30,7 +30,7 @@ INTERFACE StudentScripts ON RAP4 FOR Tutor : "_SESSION"[SESSION]#(I[Account]/\su
        ]
     ]
 
-INTERFACE "Nieuw script" ON RAP4 FOR User : I[Script] CRuD BOX <FORM hideLabels>
+INTERFACE Nieuwscript LABEL "Nieuw script" ON RAP4 FOR User : I[Script] CRuD BOX <FORM hideLabels>
    [ "Meta-info": I cRud BOX <TABLE sortable>
       [ indiener  : submittor cRud
       , opdracht  : assignment CRUd
@@ -63,7 +63,7 @@ INTERFACE "Nieuw script" ON RAP4 FOR User : I[Script] CRuD BOX <FORM hideLabels>
          ]
       , "links to your results": I[Script] cRud BOX <TABLE>
          [ "Download document" : funcSpec                        cRud
-         , "Atlas" :             context                         cRud LINKTO INTERFACE "Context"
+         , "Atlas" :             context                         cRud LINKTO INTERFACE Context
          , "Prototype" :         protoOk;proto                   cRud
          ]
       ]

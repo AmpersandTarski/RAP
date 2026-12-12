@@ -19,7 +19,7 @@ ENDCONTEXT
 -- working MyAccount interface uses. A non-atom root (e.g. the PROP sessionIsAnon)
 -- yields an unstable resource id, so the field PATCHes 404. FOR Anonymous already
 -- restricts this interface to not-logged-in sessions.
-INTERFACE "Login" ON RAP4 FOR Anonymous : "_SESSION"[SESSION] cRud BOX <FORM>
+INTERFACE Login ON RAP4 FOR Anonymous : "_SESSION"[SESSION] cRud BOX <FORM>
    [ "Userid"   : loginUserid cRUd          -- text input  (Userid is ALPHANUMERIC, UNI)
    , "Password" : loginPassword cRUd         -- password input (Password is TYPE PASSWORD, UNI)
    , "Login"    : I cRud BOX <PROPBUTTON>    -- submit button: sets the sessionLoginReq PROP

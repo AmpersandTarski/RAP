@@ -1,6 +1,6 @@
 CONTEXT RAP4 IN ENGLISH
 
-PATTERN "Registration of Ampersand source files"
+PATTERN RegistrationofAmpersandsourcefiles LABEL "Registration of Ampersand source files"
 
 CONCEPT Script "A script is a piece of UTF-8 encoded text that is meant to be compiled by the Ampersand compiler."
   RELATION submittor[Script*Account] [UNI] --TOT is guaranteed by the ExecEngine
@@ -36,12 +36,12 @@ REPRESENT ScriptContent TYPE HUGEALPHANUMERIC
 
 --[Submission of a script]--
 
-ROLE ExecEngine MAINTAINS "Submission Timestamping"
-RULE "Submission Timestamping": (I[Script]/\content;content~) |- submitted;submitted~
+ROLE ExecEngine MAINTAINS SubmissionTimestamping
+RULE SubmissionTimestamping LABEL "Submission Timestamping": (I[Script]/\content;content~) |- submitted;submitted~
 VIOLATION ( TXT "{EX} InsPair;submitted;Script;", SRC I, TXT ";DateTime;{php}date(DATE_ISO8601)"
           )
-ROLE ExecEngine MAINTAINS "Submittor"
-RULE "Submittor": I[Script]#("_SESSION"[SESSION];sessionAccount) |- submittor;V
+ROLE ExecEngine MAINTAINS Submittor
+RULE Submittor: I[Script]#("_SESSION"[SESSION];sessionAccount) |- submittor;V
 VIOLATION ( TXT "{EX} InsPair;submittor;Script;", SRC I, TXT ";Account;", TGT I
           )
 

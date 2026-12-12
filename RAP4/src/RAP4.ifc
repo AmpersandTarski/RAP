@@ -1,16 +1,16 @@
 CONTEXT RAP
 
-VIEW "Interface": Interface DEFAULT
+VIEW Interface: Interface DEFAULT
    { name : name[Interface*InterfaceName]
    }
 ENDVIEW
 
-VIEW "FieldDef": FieldDef DEFAULT
+VIEW FieldDef: FieldDef DEFAULT
    { name : label[FieldDef*FieldName]
    }
 ENDVIEW
 
-VIEW "Field": Field DEFAULT
+VIEW Field: Field DEFAULT
    { name : def;label[FieldDef*FieldName]
    }
 ENDVIEW
@@ -19,7 +19,7 @@ VIEW ObjectDef : ObjectDef(name)   -- name[ObjectDef*ObjectName]; show the name,
 
 ENDCONTEXT
 
-INTERFACE "Overview" ON RAP FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS hideSubOnNoRecords>
+INTERFACE Overview ON RAP FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS hideSubOnNoRecords>
    [ interfaces : V[SESSION*Interface]
      BOX <TABLE>
        [ "Interface" : I

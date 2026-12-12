@@ -1,5 +1,5 @@
-CONTEXT "Accounts, Sessions and Roles" IN ENGLISH
-PURPOSE CONTEXT "Accounts, Sessions and Roles"
+CONTEXT AccountsSessionsandRoles LABEL "Accounts, Sessions and Roles" IN ENGLISH
+PURPOSE CONTEXT AccountsSessionsandRoles
 {+This context defines Accounts, Sessions and Roles.
 
 A Session is the timeframe within which one party (the 'owner' of the session)
@@ -62,8 +62,8 @@ MEANING "A request may exist to deactivate the account (as soon as it is no long
 RELATION accUserIfc[Account*NavToIfc] [UNI] -- An Account may specify the INTERFACE to navigate to after a succesful login
 MEANING "The INTERFACE that will be navigated to after a succesful login with this account"
 
-ROLE ExecEngine MAINTAINS "Active user accounts are initialized"
-RULE "Active user accounts are initialized": accIsActive |- accIsInitialized
+ROLE ExecEngine MAINTAINS Activeuseraccountsareinitialized
+RULE Activeuseraccountsareinitialized LABEL "Active user accounts are initialized": accIsActive |- accIsInitialized
 VIOLATION (TXT "{EX} InsPair;accIsInitialized;Account;", SRC I, TXT ";Account;", TGT I)
 
 --[UIDs]--
@@ -74,8 +74,8 @@ RELATION uidIssuer[UID*IdP] [UNI]     -- Identifier for the third-party IdP that
 RELATION accUID[Account*UID] [INJ] -- A UID may serve as an identifier for an Account.
 MEANING "An Account registers a UID for whatever the Account applies to"
 
-ROLE ExecEngine MAINTAINS "Set default Userid for Accounts if possible"
-RULE "Set default Userid for Accounts if possible": (I-(accUserid;accUserid~));accUID;uidUserid |- accUserid
+ROLE ExecEngine MAINTAINS SetdefaultUseridforAccountsifpossible
+RULE SetdefaultUseridforAccountsifpossible LABEL "Set default Userid for Accounts if possible": (I-(accUserid;accUserid~));accUID;uidUserid |- accUserid
 VIOLATION (TXT "{EX} InsPair;accUserid;Account;", SRC I, TXT ";Userid;", TGT I)
 
 --[Sessions]--
@@ -83,22 +83,22 @@ RELATION sessionAccount[SESSION*Account] [UNI]  -- the Account that holds the de
 RELATION sessionUserid[SESSION*Userid] [UNI]  -- the userid (i.e. a name/text that identifies the Account that is used to login)
 RELATION sessionUID[SESSION*UID] -- Authenticated UID(s) that refer to the sessionAccount
 
-RULE "(Additional) (re)authentication must be for the same user account": sessionUserid;accUserid~ |- sessionAccount
+RULE Additionalreauthenticationmustbeforthesameuseraccount LABEL "(Additional) (re)authentication must be for the same user account": sessionUserid;accUserid~ |- sessionAccount
 
-ROLE ExecEngine MAINTAINS "Determine the session's Userid"
-RULE "Determine the session's Userid": sessionAccount;accUserid |- sessionUserid
+ROLE ExecEngine MAINTAINS DeterminethesessionsUserid
+RULE DeterminethesessionsUserid LABEL "Determine the session's Userid": sessionAccount;accUserid |- sessionUserid
 VIOLATION (TXT "{EX} InsPair;sessionUserid;SESSION;", SRC I, TXT ";Userid;", TGT I)
-ROLE ExecEngine MAINTAINS "Remove the session's Userid"
-RULE "Remove the session's Userid": sessionUserid |- sessionAccount;accUserid
+ROLE ExecEngine MAINTAINS RemovethesessionsUserid
+RULE RemovethesessionsUserid LABEL "Remove the session's Userid": sessionUserid |- sessionAccount;accUserid
 VIOLATION (TXT "{EX} DelPair;sessionUserid;SESSION;", SRC I, TXT ";Userid;", TGT I)
 
-ROLE ExecEngine MAINTAINS "Sessions with an inactive sessionaccount may not exist"
-RULE "Sessions with an inactive sessionaccount may not exist": sessionAccount |- sessionAccount;accIsActive
+ROLE ExecEngine MAINTAINS Sessionswithaninactivesessionaccountmaynotexist
+RULE Sessionswithaninactivesessionaccountmaynotexist LABEL "Sessions with an inactive sessionaccount may not exist": sessionAccount |- sessionAccount;accIsActive
 -- VIOLATION (TXT "{EX} DelAtom;SESSION;", SRC I) -- i.e.: logout.
 VIOLATION (TXT "{EX} InsPair;sessionLogoutReq;SESSION;", SRC I, TXT ";SESSION;", SRC I)
 
-ROLE ExecEngine MAINTAINS "Request to deactivate sessionAccount"
-RULE "Request to deactivate sessionAccount": accDeactivateReq |- sessionAccount~;sessionAccount
+ROLE ExecEngine MAINTAINS RequesttodeactivatesessionAccount
+RULE RequesttodeactivatesessionAccount LABEL "Request to deactivate sessionAccount": accDeactivateReq |- sessionAccount~;sessionAccount
 VIOLATION ( TXT "{EX} DelPair;accIsActive;Account;", SRC I, TXT ";Account;", TGT I
           , TXT "{EX} DelPair;accDeactivateReq;Account;", SRC I, TXT ";Account;", TGT I
           )
@@ -115,8 +115,8 @@ MEANING "Additional (non-default) Roles that MAY be activated in a SESSION to wh
 RELATION accDefaultRole[Account*Role] [UNI]
 MEANING "The single Role that is activated by default in a SESSION once the Account is assigned"
 
-ROLE ExecEngine MAINTAINS "Every account has a default role"
-RULE "Every account has a default role": I[Account] |- accDefaultRole;accDefaultRole~
+ROLE ExecEngine MAINTAINS Everyaccounthasadefaultrole
+RULE Everyaccounthasadefaultrole LABEL "Every account has a default role": I[Account] |- accDefaultRole;accDefaultRole~
 VIOLATION (TXT "{EX} InsPair;accDefaultRole;Account;", SRC I, TXT ";Role;User")
 
 --[Integration between SIAMv4 Roles and the new Prototype Framework PF_Roles]
@@ -126,8 +126,8 @@ CLASSIFY Role IS Role -- Necessary for integration with System Context (new Prot
 POPULATION label[Role*PFLabel] CONTAINS [ ("Anonymous", "Anonymous") ] 
 -- Temporary? rules to ensure labels are in place
 RELATION label[Role*PFLabel] [UNI] REPRESENT PFLabel TYPE ALPHANUMERIC
-ROLE ExecEngine MAINTAINS "Auto create default labels for Roles"
-RULE "Auto create default labels for Roles": I[Role] |- label;label~
+ROLE ExecEngine MAINTAINS AutocreatedefaultlabelsforRoles
+RULE AutocreatedefaultlabelsforRoles LABEL "Auto create default labels for Roles": I[Role] |- label;label~
 VIOLATION (TXT "{EX} InsPair;label;Role;", SRC I, TXT ";PFLabel;", TGT I)
 
 --[Session Roles]--
@@ -137,12 +137,12 @@ PURPOSE RELATION sessionAllowedRoles
 {+the set of active roles in a session (i.e. the roles that determine what can(not) be done in a session) is limited to the set of roles that may be activated: for user sessions, these are the roles that are specified in the user's account.+}
 RELATION sessionAllowedRoles[SESSION*Role]
 MEANING "Within a SESSION, a Role may be activated"
-ROLE ExecEngine MAINTAINS "Set allowed session roles in User sessions"
-RULE "Set allowed session roles in User sessions":
+ROLE ExecEngine MAINTAINS SetallowedsessionrolesinUsersessions
+RULE SetallowedsessionrolesinUsersessions LABEL "Set allowed session roles in User sessions":
    sessionAccount;(accAllowedRoles \/ accDefaultRole) |- sessionAllowedRoles
 VIOLATION (TXT "{EX} InsPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
-ROLE ExecEngine MAINTAINS "Clear allowed session roles in User sessions"
-RULE "Clear allowed session roles in User sessions":
+ROLE ExecEngine MAINTAINS ClearallowedsessionrolesinUsersessions
+RULE ClearallowedsessionrolesinUsersessions LABEL "Clear allowed session roles in User sessions":
    sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole) \/ V;"Anonymous"
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
@@ -158,8 +158,8 @@ PURPOSE RELATION sessionActiveRoles
 RELATION sessionActiveRoles[SESSION*Role]
 MEANING "A SESSION has activated a (single) Role"
 
-ROLE ExecEngine MAINTAINS "Deactivate roles in a User session that are revoked from the User's Account"
-RULE "Deactivate roles in a User session that are revoked from the User's Account":
+ROLE ExecEngine MAINTAINS DeactivaterolesinaUsersessionthatarerevokedfromtheUsersAccount
+RULE DeactivaterolesinaUsersessionthatarerevokedfromtheUsersAccount LABEL "Deactivate roles in a User session that are revoked from the User's Account":
    sessionIsUser;sessionAllowedRoles |- sessionAccount;(accAllowedRoles \/ accDefaultRole) \/ V;"Anonymous"
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I[Role])
 
@@ -174,8 +174,8 @@ PURPOSE RELATION systemRole
 {+Some roles exist for purposes that are internal to the system. It should not be possible for such roles to be assigned to Accounts, or activated in sessions. We have called such roles 'system roles' to contrast them with the roles that are available in so-called 'god accounts'.+}
 RELATION systemRole[Role*Role] [PROP] -- Roles that are not allowed for any Account (including 'god-accounts).
 
-ROLE ExecEngine MAINTAINS "Accounts cannot have any of the system roles"
-RULE "Accounts cannot have any of the system roles": accAllowedRoles |- accAllowedRoles;(I[Role]-systemRole)
+ROLE ExecEngine MAINTAINS Accountscannothaveanyofthesystemroles
+RULE Accountscannothaveanyofthesystemroles LABEL "Accounts cannot have any of the system roles": accAllowedRoles |- accAllowedRoles;(I[Role]-systemRole)
 VIOLATION (TXT "{EX} DelPair;accAllowedRoles;Account;", SRC I, TXT ";Role;", TGT I)
 
 POPULATION systemRole CONTAINS [ ("SYSTEM","SYSTEM") ]         -- Role is used in INTERFACEs that no body should access
@@ -187,13 +187,13 @@ POPULATION systemRole CONTAINS [ ("ExecEngine","ExecEngine") ] -- Default role f
 -- It is never removed just because a user logged in. Switching the active role to
 -- Anonymous therefore means: log out (enforced in PrototypeContextBridge.adl).
 
-ROLE ExecEngine MAINTAINS "Anonymous is always an allowed role"
-RULE "Anonymous is always an allowed role": I[SESSION] |- sessionAllowedRoles;"Anonymous";sessionAllowedRoles~
+ROLE ExecEngine MAINTAINS Anonymousisalwaysanallowedrole
+RULE Anonymousisalwaysanallowedrole LABEL "Anonymous is always an allowed role": I[SESSION] |- sessionAllowedRoles;"Anonymous";sessionAllowedRoles~
 VIOLATION (TXT "{EX} InsPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;Anonymous")
 
 -- An anonymous session (no account) has ONLY Anonymous as an allowed role.
-ROLE ExecEngine MAINTAINS "Anonymous Session Roles"
-RULE "Anonymous Session Roles": sessionIsAnon;sessionAllowedRoles |- V;"Anonymous"
+ROLE ExecEngine MAINTAINS AnonymousSessionRoles
+RULE AnonymousSessionRoles LABEL "Anonymous Session Roles": sessionIsAnon;sessionAllowedRoles |- V;"Anonymous"
 VIOLATION (TXT "{EX} DelPair;sessionAllowedRoles;SESSION;", SRC I, TXT ";Role;", TGT I)
 
 --[Navigation after succesful login/logout]
@@ -204,8 +204,8 @@ RELATION sessionIfcsSet[SESSION*SESSION] [PROP] -- The default interfaces for an
 RELATION sessionAnonIfc[SESSION*NavToIfc] [UNI] -- Name of default interface for anonymous sessions
 RELATION sessionUserIfc[SESSION*NavToIfc] [UNI] -- Name of default interface for user sessions
 
-ROLE ExecEngine MAINTAINS "InsPair `sessionIfcsSet`"
-RULE "InsPair `sessionIfcsSet`": I /\ sessionAnonIfc;sessionAnonIfc~ /\ sessionUserIfc;sessionUserIfc~ |- sessionIfcsSet
+ROLE ExecEngine MAINTAINS InsPairsessionIfcsSet
+RULE InsPairsessionIfcsSet LABEL "InsPair `sessionIfcsSet`": I /\ sessionAnonIfc;sessionAnonIfc~ /\ sessionUserIfc;sessionUserIfc~ |- sessionIfcsSet
 VIOLATION (TXT "{EX} InsPair;sessionIfcsSet;SESSION;", SRC I, TXT ";SESSION;", TGT I)
 -- The reverse of InsPair `sessionIfcsSet` would be:
 -- ROLE ExecEngine MAINTAINS "DelPair `sessionIfcsSet`"
@@ -214,8 +214,8 @@ VIOLATION (TXT "{EX} InsPair;sessionIfcsSet;SESSION;", SRC I, TXT ";SESSION;", T
 
 --[Logout]--
 RELATION sessionLogoutReq[SESSION*SESSION] [PROP]
-ROLE ExecEngine MAINTAINS "Logout"
-RULE "Logout": "_SESSION";sessionLogoutReq |- -V 
+ROLE ExecEngine MAINTAINS Logout
+RULE Logout: "_SESSION";sessionLogoutReq |- -V 
 MEANING "A request to logout in a session must be processed in that session."
 VIOLATION ( TXT "{EX} SetNavToOnCommit;", SRC sessionAnonIfc -- Setup for default anonymous interface
           , TXT "{EX} DelAtom;SESSION;", SRC I
@@ -223,8 +223,8 @@ VIOLATION ( TXT "{EX} SetNavToOnCommit;", SRC sessionAnonIfc -- Setup for defaul
 
 --[Assisted Login request]--
 RELATION sessionLoginAssist[SESSION*SESSION] [PROP] -- This flag is used by the 'LoginWithAssistance' interfaces. It has been put here to accommodate developers that want to create their own versions of such interfaces).
-ROLE ExecEngine MAINTAINS "Reset login help"
-RULE "Reset login help": sessionLoginAssist |- sessionIsAnon
+ROLE ExecEngine MAINTAINS Resetloginhelp
+RULE Resetloginhelp LABEL "Reset login help": sessionLoginAssist |- sessionIsAnon
 VIOLATION (TXT "{EX} DelPair;sessionLoginAssist;SESSION;", SRC I, TXT ";SESSION;", TGT I)
 
 --[Session Properties]
@@ -232,26 +232,26 @@ RELATION sessionIsAnon[SESSION*SESSION] [PROP] -- The session has the property o
 RELATION sessionIsUser[SESSION*SESSION] [PROP] -- The session has the property of having a session (user) account (and by implication: a session user)
 RELATION sessionIsAgent[SESSION*SESSION] [PROP] -- see file "SIAM_AgentAccountsForAPIs.adl" for details.
 
-ROLE ExecEngine MAINTAINS "Set property 'sessionIsAnon'"
-RULE "Set property 'sessionIsAnon'": I - (sessionAccount;sessionAccount~ \/ sessionAgentAccount;sessionAgentAccount~) |- sessionIsAnon
+ROLE ExecEngine MAINTAINS SetpropertysessionIsAnon
+RULE SetpropertysessionIsAnon LABEL "Set property 'sessionIsAnon'": I - (sessionAccount;sessionAccount~ \/ sessionAgentAccount;sessionAgentAccount~) |- sessionIsAnon
 VIOLATION (TXT "{EX} InsPair;sessionIsAnon;SESSION;", SRC I, TXT ";SESSION;", TGT I)
-ROLE ExecEngine MAINTAINS "Clear property 'sessionIsAnon'"
-RULE "Clear property 'sessionIsAnon'": sessionIsAnon |- I - (sessionAccount;sessionAccount~ \/ sessionAgentAccount;sessionAgentAccount~)
+ROLE ExecEngine MAINTAINS ClearpropertysessionIsAnon
+RULE ClearpropertysessionIsAnon LABEL "Clear property 'sessionIsAnon'": sessionIsAnon |- I - (sessionAccount;sessionAccount~ \/ sessionAgentAccount;sessionAgentAccount~)
 VIOLATION (TXT "{EX} DelPair;sessionIsAnon;SESSION;", SRC I, TXT ";SESSION;", TGT I)
 
-ROLE ExecEngine MAINTAINS "Set property 'sessionIsUser'"
-RULE "Set property 'sessionIsUser'": I /\ sessionAccount;sessionAccount~ |- sessionIsUser
+ROLE ExecEngine MAINTAINS SetpropertysessionIsUser
+RULE SetpropertysessionIsUser LABEL "Set property 'sessionIsUser'": I /\ sessionAccount;sessionAccount~ |- sessionIsUser
 VIOLATION (TXT "{EX} InsPair;sessionIsUser;SESSION;", SRC I, TXT ";SESSION;", TGT I)
-ROLE ExecEngine MAINTAINS "Clear property 'sessionIsUser'"
-RULE "Clear property 'sessionIsUser'": sessionIsUser |- I /\ sessionAccount;sessionAccount~
+ROLE ExecEngine MAINTAINS ClearpropertysessionIsUser
+RULE ClearpropertysessionIsUser LABEL "Clear property 'sessionIsUser'": sessionIsUser |- I /\ sessionAccount;sessionAccount~
 VIOLATION (TXT "{EX} DelPair;sessionIsUser;SESSION;", SRC I, TXT ";SESSION;", TGT I)
 
 RELATION sessionAgentAccount[SESSION*AgentAccount] [UNI] -- see file "SIAM_AgentAccountsForAPIs.adl" 
-ROLE ExecEngine MAINTAINS "Set property 'sessionIsAgent'"
-RULE "Set property 'sessionIsAgent'": I /\ sessionAgentAccount;sessionAgentAccount~ |- sessionIsAgent
+ROLE ExecEngine MAINTAINS SetpropertysessionIsAgent
+RULE SetpropertysessionIsAgent LABEL "Set property 'sessionIsAgent'": I /\ sessionAgentAccount;sessionAgentAccount~ |- sessionIsAgent
 VIOLATION (TXT "{EX} InsPair;sessionIsAgent;SESSION;", SRC I, TXT ";SESSION;", TGT I)
-ROLE ExecEngine MAINTAINS "Clear property 'sessionIsAgent'"
-RULE "Clear property 'sessionIsAgent'": sessionIsAgent |- I /\ sessionAgentAccount;sessionAgentAccount~
+ROLE ExecEngine MAINTAINS ClearpropertysessionIsAgent
+RULE ClearpropertysessionIsAgent LABEL "Clear property 'sessionIsAgent'": sessionIsAgent |- I /\ sessionAgentAccount;sessionAgentAccount~
 VIOLATION (TXT "{EX} DelPair;sessionIsAgent;SESSION;", SRC I, TXT ";SESSION;", TGT I)
 
 --[Glossary]--

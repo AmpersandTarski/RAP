@@ -52,19 +52,19 @@ CONTEXT SIAMv4 IN ENGLISH -- SIAM: Sessions, Identity- and Access Management
 --[Session Menu (in)visibility]
 RELATION isVisible[PFNavMenuItem*PFNavMenuItem] [PROP] -- Defined in SystemContext.adl
 RELATION isInvisible[PFNavMenuItem*PFNavMenuItem] [PROP]
-ROLE ExecEngine MAINTAINS "DelPair `isInvisible`"
-RULE "DelPair `isInvisible`": isInvisible |- I-isVisible
+ROLE ExecEngine MAINTAINS DelPairisInvisible
+RULE DelPairisInvisible LABEL "DelPair `isInvisible`": isInvisible |- I-isVisible
 VIOLATION (TXT "{EX} DelPair;isVisible;PFNavMenuItem;", SRC I, TXT ";PFNavMenuItem;", TGT I)
-ROLE ExecEngine MAINTAINS "InsPair `isInvisible`"
-RULE "InsPair `isInvisible`": I-isInvisible |- isVisible
+ROLE ExecEngine MAINTAINS InsPairisInvisible
+RULE InsPairisInvisible LABEL "InsPair `isInvisible`": I-isInvisible |- isVisible
 VIOLATION (TXT "{EX} InsPair;isVisible;PFNavMenuItem;", SRC I, TXT ";PFNavMenuItem;", TGT I)
 
 RELATION label[PFNavMenuItem*PFLabel] [UNI]    REPRESENT PFLabel TYPE ALPHANUMERIC
 RELATION isPartOf[PFNavMenuItem*PFNavMenu] [UNI,TOT]
 -- POPULATION isInvisible CONTAINS [ ("NavMenuItemsTrashBin", "NavMenuItemsTrashBin") ]
 -- INTERFACE NavMenuItemsTrashBin: I[SESSION] cRud BOX [ "Something to please the compiler": I ]
-ROLE ExecEngine MAINTAINS "Fix bugs in PFNavMenu Stuff"
-RULE "Fix bugs in PFNavMenu Stuff": I[PFNavMenuItem] |- isPartOf;isPartOf~ /\ label;label~
+ROLE ExecEngine MAINTAINS FixbugsinPFNavMenuStuff
+RULE FixbugsinPFNavMenuStuff LABEL "Fix bugs in PFNavMenu Stuff": I[PFNavMenuItem] |- isPartOf;isPartOf~ /\ label;label~
 VIOLATION ( TXT "{EX} InsPair;isPartOf;PFNavMenuItem;", SRC I, TXT ";PFNavMenu;", TGT I
           , TXT "{EX} InsPair;label;PFNavMenuItem;", SRC I, TXT ";PFLabel;", TGT I
           )
@@ -76,16 +76,16 @@ For example, its property `accIsActive` must be set before it can be used to log
 The property `accIsInitialized` is defined to help distinguish between Accounts that are, and those that are not initialized.
 Note: setting the property `accIsActive` will automatically also set `accIsInitialized`.-}
 
-   ROLE ExecEngine MAINTAINS "Account activation/initialization"
-   RULE "Account activation/initialization": I[Account] |- accIsInitialized
+   ROLE ExecEngine MAINTAINS Accountactivationinitialization
+   RULE Accountactivationinitialization LABEL "Account activation/initialization": I[Account] |- accIsInitialized
    VIOLATION ( TXT "{EX} InsPair;accIsActive;Account;", SRC I, TXT ";Account;", TGT I
              -- `accIsInitialized` will now automatically be set by RULE `Active accounts are initialized`
              )
 
 --[[The following RULEs are listed here so that developers may (cherry)pick them as necessary:]]--
 --[Set default interfaces for anonymous sessions and user sessions]
-   ROLE ExecEngine MAINTAINS "Set NavTo interfaces for session"
-   RULE "Set NavTo interfaces for session": I[SESSION] |- sessionIfcsSet
+   ROLE ExecEngine MAINTAINS SetNavTointerfacesforsession
+   RULE SetNavTointerfacesforsession LABEL "Set NavTo interfaces for session": I[SESSION] |- sessionIfcsSet
    VIOLATION ( TXT "{EX} InsPair;sessionUserIfc;SESSION;", SRC I, TXT ";NavToIfc;/myscripts" -- landing page after login (v2 routes are lowercase)
              , TXT "{EX} InsPair;sessionAnonIfc;SESSION;", SRC I, TXT ";NavToIfc;/login" -- anonymous sessions land on the login page
              ) --}
