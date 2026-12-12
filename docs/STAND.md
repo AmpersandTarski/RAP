@@ -1,75 +1,79 @@
 # Waar we staan
 
-*Bijgewerkt 9 september 2026. Eén pagina. Wie meer detail wil, vindt onderaan waar dat staat.*
+*Bijgewerkt 12 december 2026. Eén pagina. Wie meer detail wil, vindt onderaan waar dat staat.*
 
 ## Kun je RAP gebruiken?
 
-Ja. RAP draait op je eigen machine op http://localhost:8088 en antwoordt. Je schrijft een
-script in de editor, drukt op compileren, en ziet het resultaat in de Atlas. Dat werkte
-gisteren en het werkt vandaag; er is niets aan veranderd.
+Ja, de RAP op staging en productie. Daar draait wat op `main` staat, op prototype-framework v1.18.1.
+Er is sinds september niets uitgerold; GitHub toont geen run van de RAP-pipeline.
 
-Op staging en productie draait de RAP die er stond. Er is sinds 7 september niets uitgerold.
+Op je eigen machine draait RAP vandaag niet.
+De lokale stack van de werktak `atlas-basis` start wel:
+op 2 december waren de toetsen T0, T1, T3 en T4 groen op een verse stack (commit `9a44a1b`).
+Op 12 december bouwde het model nog steeds (T1, exit 0), met compiler v6.1.1 en met v6.7.0.
 
 ## Wat kun je nog niet?
 
-Bewerken in de Atlas. Dat is waar dit hele project over gaat, en het bestaat nog niet. In de
-Atlas kun je kijken; typen kan alleen in de scripteditor.
+Bewerken in de Atlas. Dat is waar dit hele project over gaat, en het bestaat nog niet.
+In de Atlas kun je kijken; typen kan alleen in de scripteditor.
 
 De weg terug, van een gewijzigde populatie naar bijgewerkte tekst, bestaat evenmin in RAP.
-De onderdelen ervan liggen wel klaar, maar ze zijn nog niet aan elkaar geknoopt.
+De compiler biedt haar sinds v6.2.0 aan (`POST /import` van `ampersand serve`);
+RAP roept haar nog niet aan (RAP#392).
 
-## Wat er sinds 7 september bij is gekomen
+## Wat er sinds september bij is gekomen
 
-Alles hieronder staat naast RAP en niet erin. Zolang de branches niet gemerged zijn, verandert
-er niets aan wat draait.
+**RAP bouwt op Ampersand 6.**
+Het model is op 1 december omgezet naar de syntaxis van Ampersand 6:
+interfaces buiten het CONTEXT-blok, met `ON` erbij.
+Sinds 2 december staat de werktak op prototype-framework v3.0.1 met compiler v6.1.1,
+en de compiler draait in de lokale stack als aparte dienst.
+De omzetting is niet af.
+Twee interfaces staan nog binnen een CONTEXT-blok (`SIAM_RegisterWithUPW.adl` en `.ifc`),
+en de compiler geeft 1161 waarschuwingen,
+de meeste omdat een naam tussen dubbele aanhalingstekens staat (852 regelnamen, 132 interfacenamen).
 
-**De compiler kan als dienst draaien.** Dat is het fundament onder het plan, en tot 8 september
-wisten we niet of dat zou lukken op de huidige compilerversie. Het lukt. De dienst antwoordt op
-vragen over een script, vertaalt een populatie terug naar tekst, en typecheckt een losse term.
-Er is een vraag bij gekomen waarmee RAP zijn script kan aanbieden en de populatie terugkrijgt;
-van de 200 zelfstandige scripts uit het compilercorpus lukken er 197.
+**De samenvoeging met `main` is gedaan.**
+Op 9 september liep zij vast, omdat `main` de versiegeschiedenis van scripts al kwijt was en de werktak er nog op leunde.
+Op 2 december is zij alsnog gedaan: een script heeft nu alleen zijn laatste inhoud.
 
-**Er staat gereedschap dat controleert of een wijziging RAP stukmaakt**, voordat je haar
-vastlegt. En de uitrol naar staging wacht voortaan op die controle, wat eerder niet zo was.
+**Er is besloten hoe de Atlas met fouten omgaat** (ontwerpkeuze OK-35, 6 december).
+Een architect mag een fout laten staan en ziet haar als rode melding bij het element.
+Zo'n fout is de schending van een procesregel, en die houdt geen bewerking tegen.
+Alleen een term die niet parseert en een relatienaam die bij meer dan één relatie past, worden bij de invoer geweigerd.
 
-**Er staat opgeschreven wat we besloten hebben en waarom**, in registers die RAP niet had:
-projectinstructies, een changelog en een ontwerpkeuzenregister.
+**Er is gemeten welke fouten RAP zelf kan melden.**
+Alle typefouten in een term komen uit één functie van de compiler, `term2Expr`, die twaalf soorten fouten geeft.
+Van de 136 testscripts die bij `ampersand check` falen,
+gaat de eerste fout bij 82 over iets wat als procesregel over FormalAmpersand te schrijven is.
+Bij 14 is het een parseerfout, bij 37 hoort de fout bij de digital twin in de compiler, en bij 3 is het nog open.
+Eén proefregel werkt van begin tot eind.
 
-## Waar dat staat
+## Waar het werk staat
 
-| Branch | Repository | Wat erop staat |
-| --- | --- | --- |
-| `main` | RAP | Wat draait, plus twee opgeruimde dingen van 8 september |
-| `feature/interactive-editor` | RAP | Het plan, de verslagen en de v2-lijn |
-| `guardrails-v2` | RAP | Het gereedschap, de registers, de versiepins |
-| `daemon-split` | Ampersand | De compiler als dienst |
+| Plek | Wat erop staat |
+| --- | --- |
+| `main` op GitHub, map `~/git/RAP` | Wat draait, plus de lessen over de Atlas in `Lessen.md` (8 december) |
+| `atlas-basis` op GitHub, map `~/git/RAP-atlas-basis` | Al het werk aan de Atlas als editor; de vroegere takken `feature/interactive-editor`, `guardrails-v2` en `atlas-editor-v6` zitten erin |
+| tag `archief/rest-22-juni-2026` | Werk van 22 juni dat een eigen besluit vraagt (plan §12); geen tak bouwt erop |
+| repository Ampersand | De compiler als dienst, de weg terug (`/import`) en de twin, uitgebracht sinds v6.2.0 |
 
-## Wat de eerstvolgende stap is
+## Wat er openstaat
 
-`main` en de werkbranch zijn uit elkaar gelopen. Op `main` is de versiegeschiedenis van scripts
-weggehaald; de werkbranch leunt daar nog overal op, in het model, in de interfaces en op
-achtentwintig plaatsen in de PHP. Die twee samenvoegen is een verbouwing van ongeveer een dag
-en geen conflictje. Zolang dat niet gebeurd is, zeggen de registers en de code op dezelfde
-branch verschillende dingen.
-
-Daarna is de eerste zichtbare stap dat RAP zijn script aan de dienst aanbiedt in plaats van de
-compiler zelf aan te roepen. Daar hangt één vraag aan: de populatie bevat het pad van het
-bronbestand, dus de gegenereerde namen in de Atlas veranderen bij die overstap.
+Het uitvoeringsplan van september wordt gevolgd, maar zijn §13 ("Wat nu") en de stand per denklijn zijn nog van september.
+Twee issues van 30 november bepalen de eerstvolgende stappen:
+RAP#392 (de weg terug via de compiler) en RAP#393 (het scherm van een relatiedeclaratie, met rode meldingen tijdens het bewerken).
 
 ## Waar je verder leest
 
-Begin hier, en ga pas dieper als je een vraag hebt die deze pagina niet beantwoordt.
-
-- [plan-atlas-als-editor.md](plan-atlas-als-editor.md) is het uitvoeringsplan: wat we gaan
-  bouwen, in welke volgorde, met welke maat we vooruitgang meten, en welke drie vragen nog
-  openstaan. Lang, dus lees §1 voor het doel, §10 voor de volgorde en §12 voor wat er open ligt.
-- [nacht/OCHTENDVERSLAG.md](nacht/OCHTENDVERSLAG.md) beschrijft wat er in de nacht van 8 op 9
-  september is gedaan en wat daaruit kwam, inclusief drie fouten die de wachters vonden.
-- [architecture-interactive-editor.md](architecture-interactive-editor.md) beschrijft de
-  doel-architectuur en draagt het beslissingenlog D1 tot en met D25 uit juni. **Dit is niet de
-  plek om te lezen waar we staan**: het beschrijft waar we heen willen, en twee van de
-  beslissingen lopen achter op de code. D25 noemt de transactionele interface als lopend werk
-  terwijl zij af is, en D19 zet Monaco als toekomstig werk neer terwijl het framework hem
-  levert.
-- De vier wachterrapporten in [wachters/](wachters/) bevatten wat er nagemeten is en wat er nog
-  open staat.
+- [plan-atlas-als-editor.md](plan-atlas-als-editor.md) is het uitvoeringsplan:
+  §1 voor het doel, §10 voor de denklijnen, §12 voor wat er open ligt.
+- [onderzoek/Typefouten-en-FormalAmpersand.md](onderzoek/Typefouten-en-FormalAmpersand.md)
+  verantwoordt de verdeling van de fouten, met de tabel per script.
+- [ontwerp/Ontwerpkeuzes.md](ontwerp/Ontwerpkeuzes.md) bevat de ontwerpkeuzes OK-26 tot en met OK-35.
+- [nacht/OCHTENDVERSLAG.md](nacht/OCHTENDVERSLAG.md) en [wachters/](wachters/) zijn verslagen van 7 tot 9 september;
+  zij beschrijven de stand van toen.
+- [architecture-interactive-editor.md](architecture-interactive-editor.md) beschrijft de doel-architectuur van juni (D1 tot en met D25).
+  Het register van ontwerpkeuzes heeft die beslissingen overgenomen, en twee ervan lopen achter op de code:
+  D25 noemt de transactionele interface lopend werk terwijl zij af is,
+  en D19 noemt Monaco toekomstig werk terwijl het framework hem levert.

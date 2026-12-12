@@ -4,9 +4,10 @@
 
 - [STAND.md](STAND.md) — **begin hier.** Eén pagina: wat werkt, wat nog niet, waar het werk staat en wat de volgende stap is.
 - [plan-atlas-als-editor.md](plan-atlas-als-editor.md) — het uitvoeringsplan: doel, volgorde van de denklijnen, de maten waarmee we voortgang meten, en de open vraagstukken.
-- [nacht/OCHTENDVERSLAG.md](nacht/OCHTENDVERSLAG.md) — wat er in de nacht van 8 op 9 september is gedaan, met de uitkomsten en de fouten die de wachters vonden.
+- [onderzoek/Typefouten-en-FormalAmpersand.md](onderzoek/Typefouten-en-FormalAmpersand.md) — welke fouten van de compiler RAP als procesregel kan melden (december 2026).
+- [ontwerp/Ontwerpkeuzes.md](ontwerp/Ontwerpkeuzes.md) — het register van ontwerpkeuzes, OK-26 tot en met OK-35.
+- [nacht/OCHTENDVERSLAG.md](nacht/OCHTENDVERSLAG.md) en [wachters/](wachters/) — verslagen van 7 tot 9 september, met de stand van toen.
 - [architecture-interactive-editor.md](architecture-interactive-editor.md) — de doel-architectuur en het beslissingenlog D1–D25 (juni 2026). Beschrijft waar we heen willen; twee beslissingen lopen achter op de code.
-- [wachters/](wachters/) — wat de wachters nagemeten hebben.
 - `../literature_search/` — het literatuuronderzoek bij het plan (spreadsheet, worklist, rapport).
 
 ## Deployment of RAP
