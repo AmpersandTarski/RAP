@@ -19,7 +19,7 @@ spec:
         - name: ampersand-rap
           # Image set centrally here (was duplicated in every leaf overlay);
           # override per environment with the kustomize images: transformer.
-          image: ampersandtarski/ampersand-rap:v2
+          image: ampersandtarski/ampersand-rap:v5.0.0
           ports:
             - containerPort: 80
           # Invariant, non-secret settings come from administration-configmap,

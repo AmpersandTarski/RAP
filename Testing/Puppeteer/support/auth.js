@@ -79,7 +79,7 @@ async function uiLogin(page, creds = config.credentials) {
   await sleep(1000);
 
   // Password: type, then blur to autosave (the framework's password field has no
-  // implicit autosave; RAP patches it to save on blur — see Dockerfile.v2).
+  // implicit autosave; RAP patches it to save on blur — see RAP4/Dockerfile).
   await page.waitForSelector('input[type="password"]', { timeout: config.timeouts.element });
   await page.type('input[type="password"]', creds.password, { delay: 50 });
   await page.keyboard.press('Tab');

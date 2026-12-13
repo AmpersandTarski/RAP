@@ -10,22 +10,8 @@
 - [architecture-interactive-editor.md](architecture-interactive-editor.md) — de doel-architectuur en het beslissingenlog D1–D25 (juni 2026). Beschrijft waar we heen willen; twee beslissingen lopen achter op de code.
 - `../literature_search/` — het literatuuronderzoek bij het plan (spreadsheet, worklist, rapport).
 
-## Deployment of RAP
+## RAP draaien
 
-The deployment of RAP is elaborated in the following topics:
-
-[Prepare Azure Kubernetes Service (AKS)](preparing-azure.md)
-
-Setting up an Kubernetes Cluster on Azure using the PaaS solution Azure Kubernetes Service (AKS)
-
-[Prepare windows environment](preparing-windows.md)
-
-Prepare Windows to connect to a Kubernetes Cluster, create resources, etc.
-
-[RAP deployment](rap-deployment.md)
-
-The architecture of a deployed instance on RAP, for both Docker-compose and Kubernetes.
-
-[Gatling Testing](tests.md)
-
-Testing RAP using the [Gatling test framework](https://gatling.io/).
+- [deployment-guide.md](deployment-guide.md) — RAP op je eigen machine (Docker Compose) of op Kubernetes, en hoe een release werkt.
+- [rap-deployment.md](rap-deployment.md) — waaruit een draaiende RAP bestaat: de image, de containers, de gebruikersprototypen.
+- [kubernetes-terminology.md](kubernetes-terminology.md) — de begrippen van Kubernetes die daarin voorkomen.

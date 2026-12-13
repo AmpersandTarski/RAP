@@ -22,7 +22,7 @@ npm run test:slow           # watch, slowed down (SLOWMO=80ms)
 Point it at any target without changing a line of test code:
 
 ```bash
-RAP_BASE_URL=https://rap.cs.ou.nl npm test        # a live host
+RAP_BASE_URL=https://rap.example.org npm test     # a host you run yourself
 RAP_BASE_URL=http://localhost:8080 npm test        # a k8s port-forward
 ```
 
@@ -131,6 +131,5 @@ resource API the form uses — robust), `uiLogin` (fills the actual form),
 
 ## Related test suites
 
-`../Gatling` (load), `../RobotFramework` (keyword-driven browser, also Page-Object
-based), `../SpecFlow` (C# BDD). This Puppeteer suite covers UI user-journeys for
+`../SpecFlow` (C# BDD). This Puppeteer suite covers UI user-journeys for
 fast, on-demand regression.

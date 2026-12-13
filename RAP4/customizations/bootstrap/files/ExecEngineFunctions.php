@@ -474,7 +474,7 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
                 "--network proxy", // the reverse proxy Traefik is in the proxy network
                 "--label traefik.enable=true", // label for Traefik to route trafic
                 "--label traefik.docker.network=proxy",  // solving RAP issue #92
-                "--label traefik.http.routers.{$userName}-insecure.rule=\"Host(\\`{$userName}.{$serverName}\\`)\"", // e.g. user123.rap.cs.ou.nl
+                "--label traefik.http.routers.{$userName}-insecure.rule=\"Host(\\`{$userName}.{$serverName}\\`)\"", // e.g. user123.localhost
                 "--label user-prototype", // label used by cleanup process to remove all (expired) user prototypes
                 "-e AMPERSAND_DBHOST=" . getenv('AMPERSAND_DBHOST'), // use same database host as the RAP4 application itself
                 "-e AMPERSAND_DBNAME=\"user_{$userName}\"",

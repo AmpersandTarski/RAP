@@ -1,16 +1,14 @@
 # Waar we staan
 
-*Bijgewerkt 12 december 2026. Eén pagina. Wie meer detail wil, vindt onderaan waar dat staat.*
+*Bijgewerkt 13 december 2026. Eén pagina. Wie meer detail wil, vindt onderaan waar dat staat.*
 
 ## Kun je RAP gebruiken?
 
-Ja, de RAP op staging en productie. Daar draait wat op `main` staat, op prototype-framework v1.18.1.
-Er is sinds september niets uitgerold; GitHub toont geen run van de RAP-pipeline.
-
-Op je eigen machine draait RAP vandaag niet.
-De lokale stack van de werktak `atlas-basis` start wel:
-op 2 december waren de toetsen T0, T1, T3 en T4 groen op een verse stack (commit `9a44a1b`).
-Op 12 december bouwde het model nog steeds (T1, exit 0), met compiler v6.1.1 en met v6.7.0.
+Ja, op je eigen machine: `docker compose up -d --build`, dan de installer, dan <http://localhost:8088>
+([deployment-guide.md](deployment-guide.md)).
+Een publieke site is er niet; die bij de OU en bij Ordina zijn er niet meer, en hun configuratie is uit de repository.
+Een release zet de image `ampersandtarski/ampersand-rap` op Docker Hub; de eerste op deze basis is v5.0.0.
+De toetsen T0, T1, T3 en T4 waren groen vlak voor de merge, met compiler v6.1.1 in prototype-framework v3.0.1.
 
 ## Wat kun je nog niet?
 
@@ -53,18 +51,16 @@ Eén proefregel werkt van begin tot eind.
 
 | Plek | Wat erop staat |
 | --- | --- |
-| `main` op GitHub, map `~/git/RAP` | Wat draait, plus de lessen over de Atlas in `Lessen.md` (8 december) |
-| `atlas-basis` op GitHub, map `~/git/RAP-atlas-basis` | Al het werk aan de Atlas als editor; de vroegere takken `feature/interactive-editor`, `guardrails-v2` en `atlas-editor-v6` zitten erin |
+| `main` op GitHub, map `~/git/RAP` | RAP, met al het werk aan de Atlas als editor sinds de merge van `atlas-basis` op 13 december |
 | tag `archief/rest-22-juni-2026` | Werk van 22 juni dat een eigen besluit vraagt (plan §12); geen tak bouwt erop |
+| tag `archief/uitrol-ou-ordina` | De laatste stand met de uitrol naar de sites van de OU en Ordina |
 | repository Ampersand | De compiler als dienst, de weg terug (`/import`) en de twin, uitgebracht sinds v6.2.0 |
 
 ## Wat er openstaat
 
-Stef koos op 12 december om eerst `atlas-basis` naar `main` te brengen en uit te rollen.
-De syntaxis is af, en de route die de gegevens van productie meeneemt, is lokaal getoetst:
-een export uit de oude RAP, een omzetting en een import in de nieuwe (`deployment/migratie/LEESMIJ.md`).
-Wat nog moet, is de keuring door de wachters, de merge, en de uitvoering op productie door iemand met toegang tot het cluster (plan §13).
-Daarna gaat het werk verder met RAP#393, het scherm van een relatiedeclaratie, en RAP#392, de weg terug via de compiler.
+Het werk gaat verder met RAP#393, het scherm van een relatiedeclaratie, en RAP#392, de weg terug via de compiler.
+De vier wachters hebben de merge van 13 december niet gekeurd; het harnas was daar de poort.
+Hun keuring staat nog open.
 
 ## Waar je verder leest
 

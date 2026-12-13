@@ -90,7 +90,7 @@ De taaldienst bestaat al in ruwe vorm, op een eigen Ampersand-branch. Zij beantw
 
 RAP is één toepassing. Wat op `main` staat en draait, ís RAP. Er wordt geen oudere versie onderhouden, ook niet correctief. Dit document beschrijft dus geen tweede RAP naast de bestaande, maar de RAP waar we naartoe werken; elke merge naar `main` levert opnieuw de enige versie op.
 
-Vandaag bouwt die toepassing op prototype-framework v1.18.1, met een eigen scripteditor in AngularJS. Het werk in dit plan bouwt op framework v2 met de generieke Angular-frontend, uit een tweede bouwbestand dat voorlopig alleen op de eigen machine draait. Dat tweede bestand is een tussenstation: zodra v2 naar `main` gaat, neemt het de plaats in van het huidige.
+Sinds 13 december 2026 bouwt die toepassing op prototype-framework v3.0.1 met de generieke Angular-frontend, uit `RAP4/Dockerfile`. Tot dan bouwde zij op framework v1.18.1, met een eigen scripteditor in AngularJS.
 
 De overgang laat geen gat achter waar de gebruiker last van heeft. De eigen AngularJS-schermen dragen niet over naar v2, maar de scripteditor komt daarvoor in de plaats zonder dat RAP er iets voor hoeft te bouwen: `ScriptContent` is een univalente HUGEALPHANUMERIC, en het framework rendert die met Monaco, met regelnummers en een aanknopingspunt voor aanklikbare meldingen. Wat het architectuurdocument onder D19 nog als werk opvoert, levert het framework dus al. Tot de merge wacht alleen een wijziging die pas op v2 betekenis krijgt. Het verbergen van lege tabbladen is er zo een: de eigenschap die dat regelt, leeft in de templates van v2.
 
@@ -135,7 +135,7 @@ De alinea's hierboven noemen de dingen bij hun rol. Wie ze wil openen, vindt ze 
 | Simons exportinterface | RAP-branch `origin/simon/atlas-population-export`, merge-base februari 2024, 29 commits vóór en 88 achter |
 | De importkant van de compiler | `src/Ampersand/Input/AtlasImport.hs` op de hoofdlijn |
 | De aanroep vanuit RAP | `DaemonAtlasImport` in `RAP4/customizations/bootstrap/files/ExecEngineFunctions.php` |
-| De twee bouwbestanden | `RAP4/Dockerfile` voor v1, `RAP4/Dockerfile.v2` voor v2 |
+| Het bouwbestand | `RAP4/Dockerfile` |
 | Het onderzoek naar incrementeel evalueren | Ampersand-issues #1687, #1690 en #1692, met notities en bewijzen onder `docs/proofs/` |
 | De beslissingen D1 tot en met D25 | [architecture-interactive-editor.md](architecture-interactive-editor.md) |
 
@@ -155,7 +155,7 @@ Het werk kan onder de eerste vijf aannames beginnen; de vragen erna blokkeren de
 
 | #   | Aanname                                                                                                                                                                                                                                                                                                   | Als het anders is                                                                                                                                       |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1  | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` wordt pas na akkoord gepusht, omdat `main` een uitrol kan raken (geen verklaring in een project-CLAUDE.md, dus de veilige aanname).           | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject").                                                              |
+| A1  | RAP is voor dit werk een **soloproject** in de zin van §7: één menselijke ontwikkelaar, meerdere Claude-sessies. Werk gaat op branches per denklijn; `main` krijgt werk via een merge met groene toetsen; een push naar `main` rolt niets uit.           | Werkt er een tweede persoon mee, dan wijzigt alleen de push-discipline (§7 "teamproject").                                                              |
 | A2  | De **toolchain** voor dit werk is de gepubliceerde `ampersand:v5.9.7` + `prototype-framework:v2.8.0`; de lokale juni-images gaan eruit. De daemon krijgt een eigen image op dezelfde compilerversie.                                                                                                      | Kiest Stef voor een gepinde oudere versie, dan blijft de aanpak gelijk en veranderen alleen de pins.                                                    |
 | A3  | Het **canonieke JSON-formaat** tussen RAP en de diensten is de A-structuur, in beide richtingen dezelfde. Het volgt de A-structuur zoals Haskell haar kent en daarmee het deel van FormalAmpersand dat haar weerspiegelt; de verschillen tussen die twee liggen aan de kant van de diensten glad (OK-32). | Laat een deel van FormalAmpersand zich niet op de A-structuur afbeelden, dan gaat dat deel niet over de lijn en staat het als work-item bij denklijn 1. |
 | A4  | De **context** van een specificatie is één `Script` in RAP, met één FSpec-twin in de daemon. FormalAmpersand kent meerdere contexten per populatie; dit plan gebruikt die vrijheid niet vóór de compiler haar ondersteunt (zie OK in §9).                                                                 | Wil Stef nu al over contexten heen bewerken (patterns delen tussen scripts), dan wordt dat een eigen denklijn met compilerwerk.                         |
@@ -200,7 +200,7 @@ Beide metrieken hebben een **guard**: een toets die altijd groen moet blijven, z
 | `~/git/Ampersand`          | daemon (`serve`), `AtlasImport.hs`, testcorpora                                   | `feature/ampersand-serve` rebasen op main; daarna één branch per compilerwijziging, PR naar main volgens de regels van die repo |
 | `~/git/PrototypeFramework` | leverancier van v2.8.0; alleen als een Atlas-eis een framework-feature vraagt     | eigen CLAUDE.md van die repo geldt                                                                                              |
 
-De toolchain wordt op één plek gepind: `RAP4/Dockerfile.v2` en `docker-compose.yml` noemen `ampersand:v5.9.7`, `prototype-framework:v2.8.0` en het daemon-image met zijn tag. Een verhoging van een pin is een eigen commit met de keten-test erbij.
+De toolchain wordt op één plek gepind: `RAP4/Dockerfile` en `docker-compose.yml` noemen `prototype-framework:v3.0.1` en het daemon-image `ampersand:v6.1.1`. Een verhoging van een pin is een eigen commit met de keten-test erbij.
 
 ### Worktrees per denklijn
 
@@ -208,7 +208,7 @@ Een denklijn (§7 globaal CLAUDE.md) is één samenhangende gedachte op één br
 
 ### De lokale stack en de grendel
 
-`docker-compose.yml` draait RAP lokaal op `:8088`; `docker-compose.deploy.yml` beschrijft de serverstack met de daemon op het interne netwerk `rap_compute`. Voor dit werk krijgt de lokale stack de daemon-service ook, zodat de acceptatie-journey lokaal draait. Eén compose-stack per machine tegelijk: het bouwscript claimt `mkdir /tmp/rap-stack.lock` en geeft die met een `trap` vrij (§7 "grendel"), zodat twee sessies elkaar niet de poort afnemen.
+`docker-compose.yml` draait RAP lokaal op `:8088`, met de daemon als eigen dienst, zodat de acceptatie-journey lokaal draait. Eén compose-stack per machine tegelijk: het bouwscript claimt `mkdir /tmp/rap-stack.lock` en geeft die met een `trap` vrij (§7 "grendel"), zodat twee sessies elkaar niet de poort afnemen.
 
 ### De registers die RAP nog niet heeft
 
@@ -240,15 +240,13 @@ Elke nieuwe toets faalt eerst één keer expres, met een foute verwachting, als 
 
 #### Waar de guardrails staan, en waar het gat zit
 
-Het harnas werkt alleen als iets het afdwingt. Vandaag gebeurt dat op drie plekken, en er zit één opening tussen.
+Het harnas werkt alleen als iets het afdwingt. Dat gebeurt op drie plekken.
 
-De eerste plek is de commit. Een hook in `.githooks/` draait T0 en T1 op wat de commit raakt, dus in seconden en zonder containers. Dat is de goedkoopste grendel die er is, en hij bewaakt de twee dingen die het vaakst breken: een model dat niet meer bouwt en een uitrol die naar een bestand wijst dat niet bestaat.
+De eerste plek is de commit. Een hook in `.githooks/` draait T0 en T1 op wat de commit raakt, dus in seconden en zonder containers. Dat is de goedkoopste grendel die er is, en hij bewaakt de twee dingen die het vaakst breken: een model dat niet meer bouwt en een manifest dat naar een bestand wijst dat niet bestaat.
 
-De tweede plek is de pull request. Daar draaien de bestaande toetsen van SpecFlow, Gatling en RobotFramework.
+De tweede plek is de pull request. Daar draaien de journeys van Puppeteer (`journeys.yml`, met T0 erbij) en de toetsen van SpecFlow.
 
-De derde plek is de uitrol. Een push naar `main` bouwt de image, en omdat de bouw het model compileert komt een kapot model niet door. Daarna volgt een goedkeuringsstap en pas dan staging en productie.
-
-De opening zit tussen de tweede en de derde. De toetsen hangen aan een pull request, de uitrol aan een push naar `main`. Wie rechtstreeks naar `main` pusht, rolt dus uit zonder dat één van die toetsen heeft gedraaid. Daar komt bij dat de journeys van Puppeteer in geen enkele workflow voorkomen: zij draaien alleen op de eigen machine. Onder de regel dat elke merge naar `main` een werkende RAP oplevert, is dat de plek waar die regel niet wordt afgedwongen. Denklijn 0 dicht haar door de journeys op push naar `main` te laten draaien vóór de uitroltaak, en door de compose-stack in die workflow te starten.
+De derde plek is de release. `release.yml` draait de journeys opnieuw en zet pas bij groen de image op Docker Hub. Een push naar `main` rolt niets uit, want RAP heeft geen eigen site.
 
 ## 6. Het team: wie doet wat
 
@@ -330,7 +328,7 @@ Scripts die vóór of in denklijn 0 ontstaan, in `Testing/` tenzij anders vermel
 | `meet-shouldfail.sh`                    | metriek 2: laadt elk shouldFail-script in een verse RAP, leest de schendingen via de API, vergelijkt met de compilerfout; toetst precisie op shouldSucceed | idem                                                 |
 | `wachters.sh <scope>`                   | start de vier wachters met rolbrief, scope en bekende bevindingen; wacht; voegt de wachterlog-regel toe                                                    | de coördinator die vier prompts typt                 |
 | `pre-commit` (git-hook in `.githooks/`) | T0 bij een wijziging onder `deployment/`, T1 bij `.adl`/`.ifc`; weigert een commit met `:local`-image op een branch die niet `spike/*` heet                | de Deploywachter achteraf                            |
-| `.github/workflows/journeys.yml`        | start de compose-stack en draait de Puppeteer-journeys op push naar `main`, vóór de uitroltaak; de uitrol wacht daarop                                     | de belofte dat `main` blijft werken                  |
+| `.github/workflows/journeys.yml`        | start de compose-stack en draait de Puppeteer-journeys bij elke pull request en vóór elke release; de release wacht daarop                                   | de belofte dat `main` blijft werken                  |
 | `docs/ontwerp/genereer.sh`              | leest `schemaDoc.xlsx` → `Ontwerpkeuzes.md`, en controleert de terugleesroute                                                                              | dubbele boekhouding                                  |
 
 Wat we niet automatiseren: het besluit een denklijn te mergen, de keuze van de volgende denklijn, en het antwoord op een blokkerende vraag. Dat blijft bij Stef en de hoofdsessie.
@@ -435,7 +433,7 @@ Elke denklijn is dun en verticaal: zij levert iets dat een gebruiker kan zien, m
 
 *Metriek:* geen lus; de acceptatie-journey is het criterium. *Guard:* T4.
 
-*Klaar als:* `atlas-edit-to-prototype.test.js` groen op een verse installatie, lokaal én op staging. Dit is het eerste moment voor een gebruikersproef met een architect die geen ADL kent (Simons fase 3).
+*Klaar als:* `atlas-edit-to-prototype.test.js` groen op een verse installatie. Dit is het eerste moment voor een gebruikersproef met een architect die geen ADL kent (Simons fase 3).
 
 ### Denklijn 4 — Compilerchecks als procesregels
 
@@ -520,7 +518,6 @@ Het onderzoek is gedaan op 7 september 2026: 54 publicaties met betrouwbaarheid 
 
 ## 12. Kwetsbaarheden en open vraagstukken
 
-- **De uitrol naar productie heeft geen back-up en geen migratie.** Zonder `ScriptVersion` verandert het databaseschema, en productie mag de database bij de start opnieuw installeren (`DISABLE_DB_INSTALL: "false"`, rapport van de deploywachter van 9 september). De accounts en scripts van gebruikers gaan dan verloren. §13 zet de stap die dat voorkomt vóór de merge.
 - **Vier groepen ExecEngine-regels kunnen elkaars reparaties ongedaan maken**, zegt de compiler sinds v6.1 (oscillatie, vooral in SIAM), en drie regels berekenen hun schendingen met een cartesisch product. Op een grote populatie kan de ExecEngine dan afbreken met "Maximum reruns exceeded" of traag worden.
 - **Simons formaat en het huidige RAP-metamodel lopen uiteen** (relatienamen sinds 2024 hernoemd). Metriek 1 maakt dat per element zichtbaar; de lus repareert het per element.
 - **De Atlas evalueert per opgeslagen wijziging alle procesregels**, en RAP's metamodel-populatie is groot. Het incremental-evaluation-onderzoek geeft de interventieladder; de metingen in `metingen.yml` laten zien wanneer die nodig is, met `transactions.editScopedDryRun` van prototype#445 als eerste trede.
@@ -582,10 +579,10 @@ Dit vraagstuk hoort bij denklijn 6 en raakt denklijn 2, want de terugkoppeling p
 
 ## 13. Wat nu
 
-Stef koos op 12 december 2026 om eerst `atlas-basis` naar `main` te brengen en uit te rollen, en pas daarna door te gaan met de editor.
-Zo draait de RAP van de gebruikers op framework v3 en de nieuwe compiler voordat het verschil met `main` verder groeit, en levert elke volgende merge een kleine stap.
+Stef koos op 12 december 2026 om eerst `atlas-basis` naar `main` te brengen, en pas daarna door te gaan met de editor.
+Zo staat RAP op framework v3 en de nieuwe compiler voordat het verschil met `main` verder groeit, en levert elke volgende merge een kleine stap.
 
 1. De syntaxis van Ampersand 6 is af: geen naam meer tussen dubbele aanhalingstekens, geen interface binnen een CONTEXT-blok, en geen modelbestand dat RAP niet inleest (commit `89ae022`). T1 is groen op v6.1.1 en v6.7.0.
-2. De gegevens van productie blijven behouden via een export uit de oude RAP en een import in de nieuwe, met `deployment/migratie/populatie-zonder-versies.py` ertussen; het draaiboek staat in `deployment/migratie/LEESMIJ.md`. Op 12 december is die route lokaal getoetst met de image van productie, en T4 slaagde op de gemigreerde database. Wat nog open staat, is de uitvoering op productie door iemand met toegang tot het cluster, en een `mysqldump` ernaast als terugweg.
-3. De vier wachters keuren de merge. Daarna gaat `atlas-basis` naar `main`, rolt de straat uit naar staging, en na een rondgang op staging naar productie.
-4. Daarna gaat het werk verder met denklijn 2: het scherm van de relatiedeclaratie uit RAP#393, met de procesregels uit denklijn 4.
+2. Er zijn geen productiegegevens om mee te nemen: de sites bij de OU en bij Ordina bestaan niet meer (Stef, 13 december). Hun configuratie is uit de repository; de tag `archief/uitrol-ou-ordina` bewaart de laatste stand ervan.
+3. `atlas-basis` ging op 13 december naar `main`, met het harnas als poort, en v5.0.0 is de eerste release op deze basis. De keuring door de vier wachters staat nog open.
+4. Het werk gaat verder met denklijn 2: het scherm van de relatiedeclaratie uit RAP#393, met de procesregels uit denklijn 4.

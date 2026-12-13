@@ -36,7 +36,7 @@ t0() {
     local echt="${v%example.env.secrets}.env.secrets"
     if [ ! -f "$echt" ]; then cp "$v" "$echt"; geleend+=("$echt"); fi
   done < <(find deployment -name "example.env.secrets")
-  opruimen() { local f; for f in "${geleend[@]:-}"; do [ -n "$f" ] && rm -f "$f"; done; }
+  opruimen() { local f; for f in "${geleend[@]:-}"; do [ -z "$f" ] || rm -f "$f"; done; }
   trap opruimen RETURN
 
   local stuk=0

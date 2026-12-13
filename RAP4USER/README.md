@@ -8,7 +8,7 @@
 NOTE! Backticks need to be escaped when used in windows powershell. Therefore double backticks `` are used in command argument below. A single backtick is needed in the Host() argument.
 
 ```txt
-cat test.adl | docker run --name user123 --rm -i -a stdin --network proxy -e AMPERSAND_DBHOST=db -e AMPERSAND_DBNAME=user123 -l traefik.enable=true -l traefik.http.routers.user123-insecure.rule="Host(``user123.rap.cs.ou.nl``) || Host(``user123.localhost``)" -l user-prototype rap4-user-prototype
+cat test.adl | docker run --name user123 --rm -i -a stdin --network proxy -e AMPERSAND_DBHOST=db -e AMPERSAND_DBNAME=user123 -l traefik.enable=true -l traefik.http.routers.user123-insecure.rule="Host(``user123.localhost``)" -l user-prototype rap4-user-prototype
 ```
 
 Also run the following command to attach the new container to the database network. Unfortunately we cannot attach to two networks in docker run command at the same time.

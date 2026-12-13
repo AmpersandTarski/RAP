@@ -1,14 +1,12 @@
 # Local development compose for RAP on the v2 prototype framework.
 #
-# Builds RAP from RAP4/Dockerfile.v2 (Ampersand compiler + v2 prototype framework)
+# Builds RAP from RAP4/Dockerfile (prototype framework v3.0.1 with its compiler v6.1.1)
 # and serves it at http://localhost:8088 -- no Traefik, no TLS, no external
 # networks. Refresh after a source change with:
 #
 #     docker compose up -d --build
 #
-# For deployment to the OU server (Traefik, TLS, the demo apps) use
-# docker-compose.deploy.yml together with docker-compose.prod.yml -- see
-# deployment/README.md.
+# See docs/deployment-guide.md.
 
 volumes:
   rap4-data:
@@ -32,10 +30,10 @@ services:
 
   rap4:
     container_name: rap4
-    image: ampersandtarski/ampersand-rap:v2
+    image: ampersandtarski/ampersand-rap:local
     build:
       context: RAP4
-      dockerfile: Dockerfile.v2
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       - db

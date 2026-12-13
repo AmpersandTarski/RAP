@@ -9,30 +9,29 @@ RAP is de ontwikkelomgeving voor Ampersand. Een gebruiker schrijft een script, R
 compileert het, en toont de uitkomst in de Atlas als populatie van FormalAmpersand.
 Waar het naartoe gaat, staat in [docs/plan-atlas-als-editor.md](docs/plan-atlas-als-editor.md).
 
-Er is één RAP. Wat op `main` staat en draait, ís RAP; er wordt geen oudere versie
+Er is één RAP. Wat op `main` staat, ís RAP; er wordt geen oudere versie
 onderhouden, ook niet correctief. Elke merge naar `main` levert opnieuw de enige versie
 op, en die moet werken.
 
-## `main` rolt uit
+## Geen site, wel releases
 
-Een push naar `main` die `RAP4/**` raakt, bouwt de image en rolt uit naar staging en
-daarna productie. Hetzelfde geldt voor `RAP4USER/**` via een eigen workflow. **Pushen
-naar `main` vraagt dus altijd toestemming van Stef**, met erbij wat er uitrolt en hoe het
-terug te draaien is. Committen op een branch mag zonder te vragen.
+RAP heeft sinds december 2026 geen eigen site; de sites bij de OU en bij Ordina zijn er niet meer.
+Een push naar `main` rolt niets uit. Een release (`gh release create vX.Y.Z --target main`)
+start `.github/workflows/release.yml`: die draait de journeys en zet bij groen de image
+`ampersandtarski/ampersand-rap` onder het versienummer en onder `latest` op Docker Hub.
+Het versienummer volgt semver; `deployment/kubernetes/base/rap/rap-deployment.yaml` wijst naar de laatste release.
+Hoe je RAP zelf draait, staat in [docs/deployment-guide.md](docs/deployment-guide.md).
 
 ## De toolchain, en waar zij gepind staat
 
 | Wat | Versie | Waar |
 | --- | --- | --- |
-| Framework voor het v2-werk, met zijn compiler v6.1.1 | `ampersandtarski/prototype-framework:v3.0.1` | `RAP4/Dockerfile.v2` |
-| Compiler voor het harnas en de dienst | `ampersandtarski/ampersand:v6.1.1` | `Testing/run-all.sh`, `.githooks/pre-commit`, `docker-compose.yml`, `docker-compose.deploy.yml`, `deployment/kubernetes/base/rap/daemon-deployment.yaml` |
-| Framework van de draaiende RAP | `prototype-framework:v1.18.1` | `RAP4/Dockerfile` |
+| Framework, met zijn compiler v6.1.1 | `ampersandtarski/prototype-framework:v3.0.1` | `RAP4/Dockerfile` |
+| Compiler voor het harnas en de dienst | `ampersandtarski/ampersand:v6.1.1` | `Testing/run-all.sh`, `.githooks/pre-commit`, `docker-compose.yml`, `deployment/kubernetes/base/rap/daemon-deployment.yaml` |
+| Framework van de gebruikersprototypen | `prototype-framework:v1.18.1` | `RAP4USER/Dockerfile` |
 
 De compiler in het harnas en in de dienst is dezelfde als die het framework meebrengt.
 Een verhoging van de ene pin gaat samen met de andere, in één commit met T1 tot en met T4 erbij.
-
-`RAP4/Dockerfile.v2` is een tussenstation. Zodra v2 naar `main` gaat, neemt het de plaats
-in van `RAP4/Dockerfile`.
 
 ## Het model bouwen
 
@@ -52,8 +51,8 @@ Het ingangsbestand is `RAP4/RAP4.adl`, een doorverwijzing die de rest met `INCLU
 binnenhaalt.
 
 Ampersand 6 eist dat een interface buiten elk CONTEXT-blok staat, met `ON <context>`.
-Een VIEW blijft binnen het blok. Het model van `main` op framework v1.18.1 heeft nog de
-syntaxis van Ampersand 5, dus zet een commit-grendel met T1 niet op `main` vóór de v2-merge.
+Een VIEW blijft binnen het blok. Een naam staat nooit tussen dubbele aanhalingstekens;
+wie een leesbare naam wil, schrijft `Identifier LABEL "tekst"` bij de declaratie.
 
 Een verse lokale stack heeft een lege database. `GET /api/v1/admin/installer?defaultPop=true`
 installeert haar; dat mag alleen omdat de compose in ontwikkelmodus draait.

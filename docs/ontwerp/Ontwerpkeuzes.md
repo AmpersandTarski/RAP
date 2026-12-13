@@ -29,8 +29,8 @@ In de image van RAP zit geen compiler.
    zodat een wijziging in de compiler niet op twee plaatsen hoeft te landen.
 2. De omzetting is werk voor een specialist. De compiler kan meer dan een script omzetten
    in een prototype, en die kunde komt beschikbaar zodra hij als dienst bereikbaar is.
-3. Het alternatief was de compiler als programma in de RAP-image houden, zoals vandaag via
-   `COPY --from=compiler` in `Dockerfile.v2`. Dan staan er twee compilerversies naast
+3. Het alternatief was de compiler als programma in de RAP-image houden, zoals de eerste v2-bouw
+   deed met `COPY --from=compiler`. Dan staan er twee compilerversies naast
    elkaar, en ligt de vertaling op een plek waar zij niet thuishoort.
 
 *Impact op de specificatie:* de ExecEngine-functies die vandaag een commando aanroepen,

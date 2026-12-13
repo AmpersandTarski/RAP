@@ -1,7 +1,0 @@
-[
-  {
-    "op": "replace",
-    "path": "/Login/${sessId}/Login/${sessId}/_32__32__32_/${sessId}/Register/property",
-    "value": true
-  }
-]

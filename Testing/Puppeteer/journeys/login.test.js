@@ -29,6 +29,11 @@ describe('login — a user logs in via the form and reaches the MyScripts landin
   });
 
   it('the MyScripts landing renders the user\'s scripts table', async () => {
+    // Angular sets the title once the route has resolved, which can trail the
+    // navigation by a moment; wait for it instead of reading it once.
+    await page.waitForFunction(() => /MyScripts/i.test(document.title), {
+      timeout: config.timeouts.element,
+    });
     expect(await page.title()).toMatch(/MyScripts/i);
     // The MyScripts interface (Scripts.ifc) renders its "Mijn scripts" table
     // (content / opdracht / tijdstip) once the route's data has loaded.

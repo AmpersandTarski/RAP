@@ -1,10 +1,6 @@
-# Dicht het gat tussen de toetsen en de uitrol.
-#
-# De bestaande toetsen (SpecFlow, Gatling, RobotFramework) hangen aan een pull
-# request, terwijl de uitrol aan een push naar main hangt. Wie rechtstreeks naar
-# main pusht, rolde daardoor uit zonder dat er iets had gedraaid. Deze workflow
-# draait bij een pull request, en wordt door de uitrolpijplijn aangeroepen zodat
-# die erop wacht.
+# De journeys bij elke pull request naar main, en vóór elke release: de
+# releasepijplijn (release.yml) roept deze workflow aan en publiceert pas als zij
+# groen is.
 name: Journeys
 
 on:
