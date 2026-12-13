@@ -36,6 +36,8 @@ RAP starts a container from the image `ampersandtarski/rap4-user-prototype` (bui
 with `docker run` under Docker Compose, or with `kubectl apply` on Kubernetes (`RAP_DEPLOYMENT=Kubernetes`).
 On Kubernetes, a CronJob removes prototypes that are older than one hour.
 The user-prototype image still builds on prototype-framework v1.18.1, and the journeys do not test this route.
+Docker Hub has no `rap4-user-prototype` image (only its predecessor `rap4-student-prototype`),
+so this route needs a build of `RAP4USER/` first.
 
 ## Kubernetes objects
 
