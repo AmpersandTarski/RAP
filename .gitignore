@@ -14,17 +14,14 @@ prototype-src/
 
 /vendor/
 
-Testing/RobotFramework/Results
-Testing/Gatling/.idea/shelf/
-Testing/Gatling/.idea/workspace.xml
-Testing/Gatling/target
-Testing/Gatling/results
-Testing/Gatling/src/test/results
-Testing/Gatling/src/test/resources/recorder.conf
-
 Testing/SpecFlow/SpecFlowRAP/.vs
 Testing/SpecFlow/SpecFlowRAP/SpecFlowCalculator.Specs/bin/
 Testing/SpecFlow/SpecFlowRAP/SpecFlowCalculator.Specs/obj/
 Testing/SpecFlow/SpecFlowRAP/SpecFlowCalculator.Specs/Features/*.feature.cs
 
-gatling-3-7-2/
+# literature-search: local paper copies stay out of the public repo
+copies/
+copies_ou/
+
+# Python-cache van de meetscripts
+__pycache__/

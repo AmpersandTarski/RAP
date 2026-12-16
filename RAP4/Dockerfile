@@ -1,56 +1,82 @@
-# This script is meant to build from the root directory of your RAP-repo.
-# Ampersand compiler is also needed for RAP4 to compile student scripts
+# RAP op prototype-framework v3.0.1, dat Ampersand-compiler v6.1.1 meebrengt (D17, aanname A2).
+# Generic v2 Angular frontend (D18), after the v2 example project Dockerfile
+# (PrototypeFramework/test/projects/project-administration). Build context: RAP4/.
+#
+#   docker build -t ampersandtarski/ampersand-rap:local RAP4
 
-FROM ampersandtarski/prototype-framework:v1.18.1
-# this prototype-framework builds on an Apache server
+# Het framework, gepind op de gepubliceerde versie. Het brengt zijn eigen compiler
+# mee (v6.1.1) en aanvaardt geen oudere, dus een aparte compilertrap is overbodig;
+# de dienst in docker-compose.yml draait ampersandtarski/ampersand:v6.1.1, dezelfde
+# compiler. Het image is amd64-only; op arm64 draait het geëmuleerd.
+FROM --platform=linux/amd64 ampersandtarski/prototype-framework:v3.0.1
 
-# Install docker, so students can run their prototypes
+# Tools RAP needs to deploy user prototypes (docker CLI + kubectl) and to
+# render conceptual diagrams (graphviz).
 RUN apt-get update \
-  && apt-get install -y \
-  apt-transport-https \
-  ca-certificates \
-  curl \
-  gnupg-agent \
-  software-properties-common
-RUN curl -fsSL https://download.docker.com/linux/debian/gpg | apt-key add -
-RUN add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/debian $(lsb_release -cs) stable"
-# We only need the docker-cli because we connect to the docker deamon on the host machine using a volume bind to docker.sock
-RUN apt-get update \
-  && apt-get install -y docker-ce-cli
-# We need to include Kubernetes cli to connect to the cluster
-RUN apt-get install -y curl && \
-  curl -LO https://storage.googleapis.com/kubernetes-release/release/`curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt`/bin/linux/amd64/kubectl && \
-  chmod +x ./kubectl && \
-  mv ./kubectl /usr/local/bin/kubectl
+  && apt-get install -y --no-install-recommends docker.io graphviz curl ca-certificates \
+  && curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" \
+  && chmod +x /usr/local/bin/kubectl \
+  && rm -rf /var/lib/apt/lists/*
 
-# We use graphviz to create drawings in diagnosis and functional specifications.
-# and we need epstopdf to create pdf files for images
-RUN apt-get update && apt-get install -y graphviz
-
-RUN apt-get update && apt-get install -y libzip-dev && docker-php-ext-install zip
-
-# Copy Ampersand compiler
-# COPY --from=ampersandtarski/ampersand:2023-08-08 /bin/ampersand /usr/local/bin
-# RUN chmod +x /usr/local/bin/ampersand
-
+# Project sources (model, templates, customizations).
 COPY . /usr/local/project/
 
-WORKDIR /usr/local/project
+# Project box-templates must be present before compilation so that any
+# `VIEW ... HTML TEMPLATE` references resolve during generation (v2 pattern).
+RUN mkdir -p /var/www/templates \
+  && cp -rv /usr/local/project/templates/. /var/www/templates/ 2>/dev/null || true
 
-# Generate prototype application from folder
-RUN ampersand proto RAP4.adl \
-  --proto-dir /var/www \
-  --build-recipe RAP \
+# --- Two-step generation (v2) ------------------------------------------------
+# Backend JSON model + PHP  ->  /var/www/backend
+# NOTE: no --build-recipe (the v1 "RAP" recipe omits the PrototypeContext
+# metapopulation that v2 needs, e.g. interface labels). The v2 default recipe
+# matches the framework's example projects.
+RUN ampersand proto --no-frontend /usr/local/project/RAP4.adl \
+  --proto-dir /var/www/backend \
+  --crud-defaults cRud \
   --verbose
 
-WORKDIR /var/www
+# Angular frontend source  ->  /var/www/frontend/src/app/generated
+RUN ampersand proto --frontend-version Angular --no-backend /usr/local/project/RAP4.adl \
+  --proto-dir /var/www/frontend/src/app/generated \
+  --crud-defaults cRud \
+  --verbose
 
-# Copy customizations into generated application
-COPY customizations /var/www/
+# --- Backend customizations --------------------------------------------------
+# The backend customization model is API-compatible between v1 and v2:
+# project.yaml (already v2-style: global.productionEnv, frontend.homePage Angular
+# route, rbac.*) and ExecEngine::registerFunction(string, Closure) are unchanged.
+RUN cp -v /usr/local/project/customizations/config/project.yaml /var/www/backend/config/project.yaml \
+  && cp -rv /usr/local/project/customizations/bootstrap/files/. /var/www/backend/bootstrap/files/ \
+  && (cp -rv /usr/local/project/customizations/extensions/. /var/www/backend/extensions/ 2>/dev/null || true)
 
-RUN chown -R www-data:www-data /var/www/data /var/www/generics
-RUN composer install --prefer-dist --no-dev --profile --optimize-autoloader
-RUN npm update 
-RUN npm install 
-RUN gulp build-ampersand 
-RUN gulp build-project
+# --- Frontend patch: honor navTo after login/logout --------------------------
+# The framework's HTTP interceptor reacts to `sessionRefreshAdvice` by reloading
+# the CURRENT page, ignoring the `navTo` the backend returns. After a SIAM login
+# that means it reloads /login -- which is FOR Anonymous, so the now-authenticated
+# user gets a 403 and is stuck on the login page. We make the interceptor navigate
+# to navTo when present (e.g. /myscripts after login, /login after logout) and
+# only fall back to reload otherwise. Fail the build if the upstream code moved.
+RUN INT=/var/www/frontend/src/app/backend/http-interceptors/logging-interceptor.ts \
+  && grep -q 'setTimeout(f, 4000)' "$INT" \
+  && sed -i 's#await new Promise((f) => setTimeout(f, 4000));#if ((patchResponse as any).navTo) { window.location.assign((patchResponse as any).navTo); return; }\n            await new Promise((f) => setTimeout(f, 4000));#' "$INT" \
+  && grep -q 'window.location.assign' "$INT"
+
+# Password fields only save on an explicit "floppy" click (no autosave), which
+# makes the login form a four-step affair. Autosave the password on blur so the
+# natural flow works: type userid, type password, click Login (the click blurs
+# the password, saving it, before the login PROP is set).
+RUN PWD=/var/www/frontend/src/app/shared/atomic-components/atomic-password/atomic-password.component.html \
+  && grep -q 'Passwords are not stored securely' "$PWD" \
+  && sed -i 's#pTooltip="Passwords are not stored securely"#pTooltip="Passwords are not stored securely"\n            (onBlur)="patchPassword()"#' "$PWD" \
+  && grep -q 'onBlur' "$PWD"
+
+# --- Build Angular frontend --------------------------------------------------
+WORKDIR /var/www/frontend
+# CAVEAT (D18): RAP's custom v1 AngularJS HTML-TEMPLATE views (View-ACE for the
+# ACE script editor, ShowConceptualDiagram, Rechtsgrondlink) are NOT Angular v2
+# components. If `ng build` fails on them, remove those VIEW...HTML TEMPLATE
+# declarations from the model (generic rendering) and reintroduce them later as
+# proper v2 components — that is the deferred custom-frontend work.
+RUN npx ng build
+RUN cp -r /var/www/frontend/dist/prototype-frontend/* /var/www/html

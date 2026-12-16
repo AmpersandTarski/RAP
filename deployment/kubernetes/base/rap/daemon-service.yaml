@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: ampersand-daemon
+  name: ampersand-daemon
+spec:
+  # Internal only: RAP reaches the daemon at http://ampersand-daemon:8080.
+  # No Ingress — the daemon is never exposed outside the cluster (D10).
+  type: ClusterIP
+  selector:
+    app: ampersand-daemon
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

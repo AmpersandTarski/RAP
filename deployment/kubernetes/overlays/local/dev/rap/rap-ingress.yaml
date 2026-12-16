@@ -5,10 +5,10 @@ metadata:
 spec:
   tls:
     - hosts:
-        - dev.rap.tarski.nl
+        - rap.localhost
       secretName: rap-tls-dev-secret
   rules:
-    - host: dev.rap.tarski.nl
+    - host: rap.localhost
       http:
         paths:
           - pathType: ImplementationSpecific

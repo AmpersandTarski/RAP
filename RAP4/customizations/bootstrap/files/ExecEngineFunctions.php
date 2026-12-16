@@ -13,11 +13,12 @@ use Ampersand\Extension\RAP4\Command;
 /* Ampersand commands must not be changed in this file, but in a configuration yaml file.
  *
  * User scripts and generated content are stored in
- * /var/www/data/scripts/<userId>/<scriptId>/<versionId>/script.adl
- * /var/www/data/scripts/<userId>/<scriptId>/<versionId>/diagnosis
- * /var/www/data/scripts/<userId>/<scriptId>/<versionId>/atlas
- * /var/www/data/scripts/<userId>/<scriptId>/<versionId>/fSpec
- * /var/www/data/scripts/<userId>/<scriptId>/prototype # only the last generated proto is kept
+ * /var/www/data/scripts/<userId>/<scriptId>/script.adl
+ * /var/www/data/scripts/<userId>/<scriptId>/diagnosis
+ * /var/www/data/scripts/<userId>/<scriptId>/atlas
+ * /var/www/data/scripts/<userId>/<scriptId>/fSpec
+ * /var/www/data/scripts/<userId>/<scriptId>/prototype
+ * RAP keeps only the latest version of each script; recompiling overwrites the previous content.
  */
 
 /**
@@ -32,12 +33,12 @@ ExecEngine::registerFunction('PerformanceTest', function ($scriptAtomId, $userId
         $this->debug("Compiling {$i}/{$total}: start");
         set_time_limit(600);
 
-        $scriptVersionInfo = ExecEngine::getFunction('CompileToNewVersion')->call($this, $scriptAtomId, $userId);
-        if ($scriptVersionInfo === false) {
-            throw new Exception("Error while compiling new script version", 500);
+        $scriptInfo = ExecEngine::getFunction('CompileScript')->call($this, $scriptAtomId, $userId);
+        if ($scriptInfo === false) {
+            throw new Exception("Error while compiling script", 500);
         }
 
-        ExecEngine::getFunction('CompileWithAmpersand')->call($this, 'makeAtlas', $scriptVersionInfo['id'], $scriptVersionInfo['relpath'], $userId);
+        ExecEngine::getFunction('CompileWithAmpersand')->call($this, 'makeAtlas', $scriptInfo['id'], $scriptInfo['relpath'], $userId);
 
         $this->debug("Compiling {$i}/{$total}: end");
     }
@@ -47,34 +48,40 @@ ExecEngine::registerFunction('PerformanceTest', function ($scriptAtomId, $userId
  * @phan-closure-scope \Ampersand\Rule\ExecEngine
  * Phan analyzes the inner body of this closure as if it were a closure declared in ExecEngine.
  */
-ExecEngine::registerFunction('CompileToNewVersion', function ($scriptAtomId, $userId) {
+ExecEngine::registerFunction('CompileScript', function ($scriptAtomId, $userId) {
     /** @var \Ampersand\Rule\ExecEngine $ee */
     $ee = $this; // because autocomplete does not work on $this
     $model = $ee->getApp()->getModel();
 
-    $this->info("CompileToNewVersion({$scriptAtomId},$userId)");
+    $this->info("CompileScript({$scriptAtomId},$userId)");
 
     $scriptAtom = $model->getConceptByLabel('Script')->makeAtom($scriptAtomId);
-    $scriptVersionAtom = $model->getConceptByLabel('ScriptVersion')->createNewAtom();
 
     // The relative path of the source file must be something like:
-    // ./scripts/<userId>/<scriptId>/<versionId>/script.adl
-    $basePath = "scripts/{$userId}/{$scriptAtom->getId()}/{$scriptVersionAtom->getId()}";
+    // ./scripts/<userId>/<scriptId>/script.adl
+    $basePath = "scripts/{$userId}/{$scriptAtom->getId()}";
     $srcRelPath = "{$basePath}/script.adl";
-    $srcAbsPath = $ee->getApp()->getSettings()->get('global.absolutePath') . '/data/' . $srcRelPath;
+    // v2 framework: the data directory is /var/www/data (global.dataPath), a sibling of
+    // global.absolutePath (=/var/www/backend). Use the framework's own data-dir API instead
+    // of the v1 assumption absolutePath.'/data'. getDataDirectory() ends with a separator.
+    $srcAbsPath = $ee->getApp()->getSettings()->getDataDirectory() . $srcRelPath;
 
     // Script content ophalen en schrijven naar bestandje
     $links = $scriptAtom->getLinks('content[Script*ScriptContent]');
     if (empty($links)) {
-        throw new Exception("No script content provided", 500);
+        // No content to compile: report it and return instead of throwing. The
+        // rule's violation still runs its DelPair;compileRequest reset afterwards,
+        // so a contentless script stops re-firing this function — one bad script
+        // can no longer 500 and poison every later transaction.
+        $scriptAtom->link('Please enter a script before compiling.', 'compileresponse[Script*CompileResponse]')->add();
+        return;
     }
-    // Make sure that script(version) folder exists
+    // Make sure that script folder exists
     if (!file_exists(dirname($srcAbsPath))) {
         mkdir(dirname($srcAbsPath), 0777, true);
     }
-    // Write script content to script.adl and ScriptVersion
-    file_put_contents($srcAbsPath, $scriptContent = current($links)->tgt()->getId());
-    $scriptVersionAtom->link($scriptContent, 'content[ScriptVersion*ScriptContent]')->add();
+    // Write script content to script.adl (overwrites the previous version)
+    file_put_contents($srcAbsPath, current($links)->tgt()->getId());
 
     // Compile the file. Only to check for errors.
     $command = new Command(
@@ -89,19 +96,17 @@ ExecEngine::registerFunction('CompileToNewVersion', function ($scriptAtomId, $us
 
     // Script ok (exitcode 0)
     if ($command->getExitcode() == 0) {
-        // Create new script version atom and add to rel version[Script*ScriptVersion]
-        $scriptVersionAtom->link($scriptVersionAtom, 'scriptOk[ScriptVersion*ScriptVersion]')->add();
-        $scriptAtom->link($scriptVersionAtom, 'version[Script*ScriptVersion]')->add();
+        $scriptAtom->link($scriptAtom, 'scriptOk[Script*Script]')->add();
 
         // Create a trigger for repopulating the Atlas
-        setProp('loadedInRAP4Ok[ScriptVersion*ScriptVersion]', $scriptVersionAtom, false);
+        setProp('loadedInRAP4Ok[Script*Script]', $scriptAtom, false);
 
-        // Create representation of file object and link to script version
+        // Create representation of file object and link to the script
         $sourceFO = createFileObject($ee->getApp(), $srcRelPath, basename($srcRelPath));
-        $scriptVersionAtom->link($sourceFO, 'source[ScriptVersion*FileObject]')->add();
+        $scriptAtom->link($sourceFO, 'source[Script*FileObject]')->add();
 
-        // create basePath, indicating the relative path to the context stuff of this scriptversion. (Needed by the atlas for its graphics)
-        $scriptVersionAtom->link($basePath, 'basePath[ScriptVersion*FilePath]')->add();
+        // create basePath, indicating the relative path to the context stuff of this script. (Needed by the atlas for its graphics)
+        $scriptAtom->link($basePath, 'basePath[Script*FilePath]')->add();
 
         // Generate graphics for both the documentation and the atlas.
         $command = new Command(
@@ -117,7 +122,7 @@ ExecEngine::registerFunction('CompileToNewVersion', function ($scriptAtomId, $us
         );
         $command->execute(dirname($srcAbsPath));
 
-        return ['id' => $scriptVersionAtom->getId(), 'relpath' => $srcRelPath];
+        return ['id' => $scriptAtom->getId(), 'relpath' => $srcRelPath];
     } else { // Script not ok (exitcode != 0)
         return false;
     }
@@ -127,27 +132,26 @@ ExecEngine::registerFunction('CompileToNewVersion', function ($scriptAtomId, $us
  * @phan-closure-scope \Ampersand\Rule\ExecEngine
  * Phan analyzes the inner body of this closure as if it were a closure declared in ExecEngine.
  */
-ExecEngine::registerFunction('CompileWithAmpersand', function (string $action, string $scriptId, string $scriptVersionId, string $srcRelPath, string $userName) {
+ExecEngine::registerFunction('CompileWithAmpersand', function (string $action, string $scriptId, string $srcRelPath, string $userName) {
     /** @var \Ampersand\Rule\ExecEngine $ee */
     $ee = $this; // because autocomplete does not work on $this
     $model = $ee->getApp()->getModel();
 
     $scriptAtom = $model->getConceptByLabel('Script')->makeAtom($scriptId);
-    $scriptVersionAtom = $model->getConceptByLabel('ScriptVersion')->makeAtom($scriptVersionId);
 
     // Script bestand voeren aan Ampersand compiler
     switch ($action) {
         case 'diagnosis':
-            ExecEngine::getFunction('Diagnosis')->call($this, $srcRelPath, $scriptVersionAtom);
+            ExecEngine::getFunction('Diagnosis')->call($this, $srcRelPath, $scriptAtom);
             break;
         case 'makeAtlas':
-            ExecEngine::getFunction('makeAtlas')->call($this, $srcRelPath, $scriptVersionAtom);
+            ExecEngine::getFunction('makeAtlas')->call($this, $srcRelPath, $scriptAtom);
             break;
         case 'fspec':
-            ExecEngine::getFunction('CAnalysis')->call($this, $srcRelPath, $scriptVersionAtom);
+            ExecEngine::getFunction('CAnalysis')->call($this, $srcRelPath, $scriptAtom);
             break;
         case 'prototype':
-            ExecEngine::getFunction('Prototype')->call($this, $srcRelPath, $scriptAtom, $scriptVersionAtom, $userName);
+            ExecEngine::getFunction('Prototype')->call($this, $srcRelPath, $scriptAtom, $userName);
             break;
         default:
             $this->error("The ExecEngine function 'CompileWithAmpersand' does not know the action '{$action}'");
@@ -159,13 +163,13 @@ ExecEngine::registerFunction('CompileWithAmpersand', function (string $action, s
  * @phan-closure-scope \Ampersand\Rule\ExecEngine
  * Phan analyzes the inner body of this closure as if it were a closure declared in ExecEngine.
  */
-ExecEngine::registerFunction('CAnalysis', function (string $path, Atom $scriptVersionAtom) {
+ExecEngine::registerFunction('CAnalysis', function (string $path, Atom $scriptAtom) {
     /** @var \Ampersand\Rule\ExecEngine $ee */
     $ee = $this; // because autocomplete does not work on $this
 
     $filename  = pathinfo($path, PATHINFO_FILENAME);
     $relDir    = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir   = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir   = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     // Compile the file, only to check for errors.
     $command = new Command(
@@ -176,30 +180,30 @@ ExecEngine::registerFunction('CAnalysis', function (string $path, Atom $scriptVe
     $command->execute($workDir);
 
     // Populate 'funcSpecOk' upon success
-    setProp('funcSpecOk[ScriptVersion*ScriptVersion]', $scriptVersionAtom, $command->getExitcode() == 0);
+    setProp('funcSpecOk[Script*Script]', $scriptAtom, $command->getExitcode() == 0);
     // Do not display the compiler response when generating the text file. Instead, send it to the log.E
-    // $scriptVersionAtom->link($command->getResponse(), 'compileresponse[ScriptVersion*CompileResponse]')->add();
+    // $scriptAtom->link($command->getResponse(), 'compileresponse[Script*CompileResponse]')->add();
 
-    // Create fSpec and link to scriptVersionAtom
+    // Create fSpec and link to the script
     $foObject = createFileObject(
         $ee->getApp(),
         "{$relDir}/{$filename}.docx",
         "Conceptual Analysis"
     );
-    $scriptVersionAtom->link($foObject, 'funcSpec[ScriptVersion*FileObject]')->add();
+    $scriptAtom->link($foObject, 'funcSpec[Script*FileObject]')->add();
 });
 
 /**
  * @phan-closure-scope \Ampersand\Rule\ExecEngine
  * Phan analyzes the inner body of this closure as if it were a closure declared in ExecEngine.
  */
-ExecEngine::registerFunction('Diagnosis', function (string $path, Atom $scriptVersionAtom) {
+ExecEngine::registerFunction('Diagnosis', function (string $path, Atom $scriptAtom) {
     /** @var \Ampersand\Rule\ExecEngine $ee */
     $ee = $this; // because autocomplete does not work on $this
 
     $filename  = pathinfo($path, PATHINFO_FILENAME);
     $relDir    = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir   = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir   = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     // Create fspec with diagnosis chapter
     $command = new Command(
@@ -211,30 +215,30 @@ ExecEngine::registerFunction('Diagnosis', function (string $path, Atom $scriptVe
     $command->execute($workDir);
 
     // Populate 'diagOk' upon success
-    setProp('diagOk[ScriptVersion*ScriptVersion]', $scriptVersionAtom, $command->getExitcode() == 0);
-    $scriptVersionAtom->link($command->getResponse(), 'compileresponse[ScriptVersion*CompileResponse]')->add();
+    setProp('diagOk[Script*Script]', $scriptAtom, $command->getExitcode() == 0);
+    $scriptAtom->link($command->getResponse(), 'compileresponse[Script*CompileResponse]')->add();
 
-    // Create diagnose and link to scriptVersionAtom
+    // Create diagnose and link to the script
     $foObject = createFileObject(
         $ee->getApp(),
         "{$relDir}/diagnosis/{$filename}.docx",
         "Diagnosis"
     );
-    $scriptVersionAtom->link($foObject, 'diag[ScriptVersion*FileObject]')->add();
+    $scriptAtom->link($foObject, 'diag[Script*FileObject]')->add();
 });
 
 /**
  * @phan-closure-scope \Ampersand\Rule\ExecEngine
  * Phan analyzes the inner body of this closure as if it were a closure declared in ExecEngine.
  */
-ExecEngine::registerFunction('makeAtlas', function (string $path, Atom $scriptVersionAtom) {
+ExecEngine::registerFunction('makeAtlas', function (string $path, Atom $scriptAtom) {
     /** @var \Ampersand\Rule\ExecEngine $ee */
     $ee = $this; // because autocomplete does not work on $this
     $model = $ee->getApp()->getModel();
 
     $filename  = pathinfo($path, PATHINFO_FILENAME);
     $relDir    = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir   = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir   = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     // Compile the file, only to check for errors.
     $command = new Command(
@@ -253,57 +257,87 @@ ExecEngine::registerFunction('makeAtlas', function (string $path, Atom $scriptVe
         }
         $pop = json_decode($pop, true);
 
+        // --- Atlas-load brug (namespace-alignment bewust uitgesteld) -------------
+        // De meatgrinder (build-recipe Grind) schrijft de FormalAmpersand-metamodelnamen
+        // genamespaced als "FormalAmpersand.X" (Ampersand >= v5.1.2). RAP houdt dat metamodel
+        // sinds RAP4 onder de KALE namen (PATTERN "Static relations from FormalAmpersand").
+        // Tot RAP's model naar de FormalAmpersand-namespace is gemigreerd, overbruggen we hier
+        // door dat ene prefix te strippen. De atom-id's zelf zijn al kaal (bv. "Try", "A").
+        // RAP modelleert bewust een SUBSET van FormalAmpersand; concepten/relaties buiten die
+        // subset (bv. ctxds, term-combinatoren, lege meta-concepten) worden opzettelijk niet
+        // geladen -- we slaan ze over en loggen dat, i.p.v. de hele Atlas te laten falen.
+        $stripFA = fn (string $name): string => str_replace('FormalAmpersand.', '', $name);
+
         // Add atoms to database
         foreach ($pop['atoms'] as $atomPop) {
-            $concept = $model->getConcept($atomPop['concept']);
+            if (empty($atomPop['atoms'])) {
+                continue; // leeg meta-concept: niets te laden
+            }
+            $conceptId = $stripFA($atomPop['concept']);
+            try {
+                $concept = $model->getConcept($conceptId);
+            } catch (Exception $e) {
+                $ee->getLogger()->notice("makeAtlas: concept '{$conceptId}' overgeslagen (buiten RAP's metamodel-subset)");
+                continue;
+            }
+            $atom = null;
             foreach ($atomPop['atoms'] as $atomId) {
                 $atom = getRAPAtom($atomId, $concept);
                 $atom->add(); // Add to database
             }
-            // Link Context atom to the ScriptVersion
-            if ($concept->getId() == 'Context') {
-                $scriptVersionAtom->link($atom, 'context[ScriptVersion*Context]')->add();
+            // Link Context atom to the Script
+            if ($concept->getId() == 'Context' && $atom !== null) {
+                $scriptAtom->link($atom, 'context[Script*Context]')->add();
             }
         }
 
         // Add links to database
         foreach ($pop['links'] as $linkPop) {
-            $relation = $model->getRelation($linkPop['relation']);
+            if (empty($linkPop['links'])) {
+                continue; // lege meta-relatie: niets te laden
+            }
+            $relationSig = $stripFA($linkPop['relation']);
+            try {
+                $relation = $model->getRelation($relationSig);
+            } catch (Exception $e) {
+                $ee->getLogger()->notice("makeAtlas: relatie '{$relationSig}' overgeslagen (buiten RAP's metamodel-subset)");
+                continue;
+            }
             foreach ($linkPop['links'] as $pair) {
-                $pair = new Link(
+                $link = new Link(
                     $relation,
                     getRAPAtom($pair['src'], $relation->srcConcept),
                     getRAPAtom($pair['tgt'], $relation->tgtConcept)
                 );
-                $pair->add();
+                $link->add();
             }
         }
     }
 
     // Populate 'loadedInRAP4Ok' to signal success to the ExecEngine
-    setProp('loadedInRAP4Ok[ScriptVersion*ScriptVersion]', $scriptVersionAtom, $command->getExitcode() == 0);
-    $scriptVersionAtom->link($command->getResponse(), 'compileresponse[ScriptVersion*CompileResponse]')->add();
+    setProp('loadedInRAP4Ok[Script*Script]', $scriptAtom, $command->getExitcode() == 0);
+    $scriptAtom->link($command->getResponse(), 'compileresponse[Script*CompileResponse]')->add();
 });
 
 /**
  * @phan-closure-scope \Ampersand\Rule\ExecEngine
  * Phan analyzes the inner body of this closure as if it were a closure declared in ExecEngine.
  */
-ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAtom, Atom $scriptVersionAtom, string $userName) {
+ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAtom, string $userName) {
     /** @var \Ampersand\Rule\ExecEngine $ee */
     $ee = $this; // because autocomplete does not work on $this
 
-    $scriptContentPairs = $scriptVersionAtom->getLinks('content[ScriptVersion*ScriptContent]');
+    $scriptContentPairs = $scriptAtom->getLinks('content[Script*ScriptContent]');
 
     $serverName = getenv('RAP_HOST_NAME');
-    $studentProtoImage = getenv('RAP_STUDENT_PROTO_IMAGE');
-    $studentProtoLogConfig = getenv('RAP_STUDENT_PROTO_LOG_CONFIG');
-    if ($studentProtoLogConfig === false) {
-        $studentProtoLogConfig = 'logging.yaml';
+    $userProtoImage = getenv('RAP_STUDENT_PROTO_IMAGE');
+    $userProtoLogConfig = getenv('RAP_STUDENT_PROTO_LOG_CONFIG');
+    if ($userProtoLogConfig === false) {
+        $userProtoLogConfig = 'logging.yaml';
     }
 
     if (count($scriptContentPairs) != 1) {
-        throw new Exception("No (or multiple) script content found for '{$scriptVersionAtom}'", 500);
+        throw new Exception("No (or multiple) script content found for '{$scriptAtom}'", 500);
     }
 
     $scriptContent = $scriptContentPairs[0]->tgt()->getId();
@@ -311,7 +345,7 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
 
     //paths
     $relDir       = pathinfo($path, PATHINFO_DIRNAME);
-    $workDir      = realpath($ee->getApp()->getSettings()->get('global.absolutePath')) . "/data/" . $relDir;
+    $workDir      = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
 
     //zip
     $projectFolder = "{$workDir}/project";
@@ -348,19 +382,19 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
     $deployment = getenv('RAP_DEPLOYMENT');
     if ($deployment == 'Kubernetes') {
         /** Deployed on Kubernetes Cluster
-         * Save student-manifest-template.yaml at a logical location
-         * - Copy student-manifest-template.yaml as student-manifest-{{student}}.yaml to /data/
-         * - replace {{student}} and {{namespace}}
+         * Save user-manifest-template.yaml at a logical location
+         * - Copy user-manifest-template.yaml as user-manifest-{{user}}.yaml to /data/
+         * - replace {{user}} and {{namespace}}
          * - replace {{adl-base64}} with base64 compiled adl file
          * - save
-         * - run kubectl apply -f "student-manifest-{{student}}.yaml"
+         * - run kubectl apply -f "user-manifest-{{user}}.yaml"
          */
 
         $namespace = getenv('RAP_KUBERNETES_NAMESPACE');
         $suffix = substr($namespace, 3);
 
         $getImageCommand = new Command(
-            "kubectl get deployment/student-prototype{$suffix} -n {$namespace}",
+            "kubectl get deployment/user-prototype{$suffix} -n {$namespace}",
             [
                 "-o=jsonpath='{\$.spec.template.spec.containers[0].image}'"
             ],
@@ -382,15 +416,15 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
         $tlsSecret = "{$userName}-tls{$suffix}";
 
         // Location to save files
-        $manifestFile = $ee->getApp()->getSettings()->get('global.absolutePath') . '/bootstrap/files/student-manifest-template.yaml';
+        $manifestFile = $ee->getApp()->getSettings()->get('global.absolutePath') . '/bootstrap/files/user-manifest-template.yaml';
 
-        // Open student-manifest-template.yaml
+        // Open user-manifest-template.yaml
         $manifest = file_get_contents($manifestFile);
         if ($manifest === false) {
-            throw new Exception("Student manifest template not found for '{$scriptVersionAtom}', workDir: {$workDir}, manifestFile: {$manifestFile}", 500);
+            throw new Exception("Student manifest template not found for '{$scriptAtom}', workDir: {$workDir}, manifestFile: {$manifestFile}", 500);
         }
-        // replace {{student}}, {{namespace}} and {{scriptContent}}
-        $manifest = str_replace("{{student}}", $userName, $manifest);
+        // replace {{user}}, {{namespace}} and {{scriptContent}}
+        $manifest = str_replace("{{user}}", $userName, $manifest);
         $manifest = str_replace("{{namespace}}", $namespace, $manifest);
         $manifest = str_replace("{{containerImage}}", $containerImage, $manifest);
         $manifest = str_replace("{{dbName}}", $dbName, $manifest);
@@ -401,15 +435,15 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
         $manifest = str_replace("{{mainAdl}}", $mainAldForCommandLine, $manifest);
 
         // Save manifest file
-        $studentManifestFile = "{$workDir}/student-manifest-{$userName}.yaml";
-        file_put_contents($studentManifestFile, $manifest);
+        $userManifestFile = "{$workDir}/user-manifest-{$userName}.yaml";
+        file_put_contents($userManifestFile, $manifest);
 
         // Call Kubernetes API to add script
         $command = new Command(
             "kubectl apply",
             [
                 "-f",
-                "\"{$studentManifestFile}\""
+                "\"{$userManifestFile}\""
             ],
             $ee->getLogger()
         );
@@ -428,7 +462,7 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
         );
         $remove->execute();
 
-        // Run student prototype with Docker
+        // Run user prototype with Docker
         $command = new Command(
             "echo \"{$zipContentForCommandline} {$mainAldForCommandLine}\" | docker run",
             [
@@ -440,17 +474,17 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
                 "--network proxy", // the reverse proxy Traefik is in the proxy network
                 "--label traefik.enable=true", // label for Traefik to route trafic
                 "--label traefik.docker.network=proxy",  // solving RAP issue #92
-                "--label traefik.http.routers.{$userName}-insecure.rule=\"Host(\\`{$userName}.{$serverName}\\`)\"", // e.g. student123.rap.cs.ou.nl
-                "--label student-prototype", // label used by cleanup process to remove all (expired) student prototypes
+                "--label traefik.http.routers.{$userName}-insecure.rule=\"Host(\\`{$userName}.{$serverName}\\`)\"", // e.g. user123.localhost
+                "--label user-prototype", // label used by cleanup process to remove all (expired) user prototypes
                 "-e AMPERSAND_DBHOST=" . getenv('AMPERSAND_DBHOST'), // use same database host as the RAP4 application itself
-                "-e AMPERSAND_DBNAME=\"student_{$userName}\"",
-                "-e AMPERSAND_DBUSER=" . getenv('AMPERSAND_DBUSER'), // TODO change db user to a student prototype specific user with less privileges and limited to databases with prefix 'student_'
+                "-e AMPERSAND_DBNAME=\"user_{$userName}\"",
+                "-e AMPERSAND_DBUSER=" . getenv('AMPERSAND_DBUSER'), // TODO change db user to a user prototype specific user with less privileges and limited to databases with prefix 'user_'
                 "-e AMPERSAND_DBPASS=" . getenv('AMPERSAND_DBPASS'),
-                "-e AMPERSAND_PRODUCTION_MODE=\"false\"", // student must be able to reset his/her application
-                "-e AMPERSAND_DEBUG_MODE=\"true\"", // show student detailed log information, is needed otherwise user is e.g. not redirected to reinstall page
+                "-e AMPERSAND_PRODUCTION_MODE=\"false\"", // user must be able to reset his/her application
+                "-e AMPERSAND_DEBUG_MODE=\"true\"", // show user detailed log information, is needed otherwise user is e.g. not redirected to reinstall page
                 "-e AMPERSAND_SERVER_URL=\"https://{$userName}.{$serverName}\"",
-                "-e AMPERSAND_LOG_CONFIG={$studentProtoLogConfig}", // use high level logging
-                $studentProtoImage // image name to run
+                "-e AMPERSAND_LOG_CONFIG={$userProtoLogConfig}", // use high level logging
+                $userProtoImage // image name to run
             ],
             $ee->getLogger()
         );
@@ -468,10 +502,10 @@ ExecEngine::registerFunction('Prototype', function (string $path, Atom $scriptAt
     sleep(5); //  helps to reduce "bad gateway" and "404 page not found" errors.
 
     // Populate 'protoOk' upon success
-    setProp('protoOk[ScriptVersion*ScriptVersion]', $scriptVersionAtom, $command->getExitcode() == 0);
+    setProp('protoOk[Script*Script]', $scriptAtom, $command->getExitcode() == 0);
 
     $message = $command->getExitcode() === 0 ? "<a href=\"http://{$userName}.{$serverName}\" target=\"_blank\">Open prototype</a>" : $command->getResponse();
-    $scriptVersionAtom->link($message, 'compileresponse[ScriptVersion*CompileResponse]')->add();
+    $scriptAtom->link($message, 'compileresponse[Script*CompileResponse]')->add();
 });
 
 /**Sanitize the username
@@ -516,7 +550,7 @@ ExecEngine::registerFunction('Cleanup', function ($atomId, $cptId) {
 
 function deleteAtomAndLinks(Atom $atom, ExecEngine $ee)
 {
-    static $skipRelations = ['context[ScriptVersion*Context]'];
+    static $skipRelations = ['context[Script*Context]'];
 
     $model = $ee->getApp()->getModel();
 
@@ -623,6 +657,41 @@ function setProp(string $propertyRelationSignature, Atom $atom, bool $bool)
     }
 }
 
+// Activate the single default role of a session's account on the FRAMEWORK relation
+// PrototypeContext.sessionActiveRoles. This runs in the framework layer (PHP), on
+// purpose: the built-in {EX} InsPair cannot write PrototypeContext.sessionActiveRoles,
+// but the Link API can (it is the same path the role switcher uses). The SIAM login
+// rule calls this so a freshly logged-in session gets exactly its accDefaultRole as
+// the active role -- never the leftover anonymous role (which would read as logout).
+ExecEngine::registerFunction('ActivateDefaultRole', function ($sessionId) {
+    /** @var \Ampersand\Rule\ExecEngine $ee */
+    $ee = $this;
+    $model = $ee->getApp()->getModel();
+    $activeRolesRel = 'PrototypeContext.sessionActiveRoles[SESSION*PrototypeContext.Role]';
+
+    $session = $model->getConceptByLabel('SESSION')->makeAtom($sessionId);
+
+    // session -> account -> single default role
+    $accLinks = $session->getLinks('sessionAccount[SESSION*Account]');
+    if (empty($accLinks)) {
+        return; // no account: nothing to activate (anonymous sessions are seeded elsewhere)
+    }
+    $defLinks = current($accLinks)->tgt()->getLinks('accDefaultRole[Account*Role]');
+    if (empty($defLinks)) {
+        return;
+    }
+    $defaultRoleId = current($defLinks)->tgt()->getId();
+    // The framework Role concept (PrototypeContext.Role) -- obtained the way the
+    // role switcher does; getConceptByLabel does not accept the qualified name.
+    $pcRole = $model->getRoleConcept()->makeAtom($defaultRoleId);
+
+    // Replace whatever is active with exactly the default role.
+    foreach ($session->getLinks($activeRolesRel) as $link) {
+        $link->delete();
+    }
+    $session->link($pcRole, $activeRolesRel)->add();
+});
+
 /**
  * Undocumented function
  *
@@ -639,3 +708,99 @@ function createFileObject(AmpersandApp $app, string $relPath, string $displayNam
 
     return $foAtom;
 }
+
+/**
+ * Real-time term type-checking via the Ampersand daemon (workstream B, cap 3).
+ *
+ * Sends the script (context) plus a single term to the `ampersand serve` daemon
+ * and stores the daemon's verdict (JSON: {ok, diagnostics, term}) so the UI can
+ * show errors or the accepted term. RAP never embeds the compiler for this — it
+ * calls the daemon over the internal rap_compute network (architecture §3B, D7).
+ * Proven working: RAP container -> daemon container /translate.
+ *
+ * The daemon URL comes from RAP_DAEMON_URL (docker-compose), default the internal
+ * service name. To activate from the model, add (Scripts.adl):
+ *   RELATION daemonTermReq[Script*ADLTerm] [UNI]
+ *   RELATION daemonTermResult[Script*CheckResult] [UNI]
+ *   REPRESENT ADLTerm TYPE ALPHANUMERIC   REPRESENT CheckResult TYPE BIGALPHANUMERIC
+ *   ROLE ExecEngine MAINTAINS "Check term with daemon"
+ *   RULE "Check term with daemon": daemonTermReq |- daemonTermResult;V
+ *   VIOLATION (TXT "{EX} DaemonCheckTerm;", SRC scriptPath, TXT ";", SRC I, TXT ";", SRC daemonTermReq)
+ *
+ * @phan-closure-scope \Ampersand\Rule\ExecEngine
+ */
+ExecEngine::registerFunction('DaemonCheckTerm', function (string $path, Atom $scriptAtom, string $term) {
+    /** @var \Ampersand\Rule\ExecEngine $ee */
+    $ee = $this; // because autocomplete does not work on $this
+
+    $relDir  = pathinfo($path, PATHINFO_DIRNAME);
+    $workDir = $ee->getApp()->getSettings()->getDataDirectory() . $relDir;
+    $scriptText = @file_get_contents("{$workDir}/script.adl") ?: '';
+
+    $daemonUrl = getenv('RAP_DAEMON_URL') ?: 'http://ampersand-daemon:8080';
+    $payload = json_encode(['script' => $scriptText, 'term' => $term]);
+
+    $ch = curl_init("{$daemonUrl}/translate");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $resp = curl_exec($ch);
+    if ($resp === false) {
+        $err = curl_error($ch);
+        $ee->getLogger()->error("DaemonCheckTerm: daemon unreachable at {$daemonUrl}: {$err}");
+        $resp = json_encode(['ok' => false, 'diagnostics' => [['severity' => 'error', 'message' => ["Type-check daemon unreachable: {$err}"]]]]);
+    }
+    curl_close($ch);
+
+    // Store the daemon's verdict for the UI (see model snippet in the docblock above).
+    $scriptAtom->link($resp, 'daemonTermResult[Script*CheckResult]')->add();
+});
+
+/**
+ * Atlas round-trip (workstream A): turn an edited Atlas population back into an
+ * .adl script via the daemon's /import endpoint.
+ *
+ * When a user edits the structure in the Atlas, RAP exports that script's
+ * population as JSON (Simon van Roozendaal's `Atlas population` interface — the
+ * remaining piece to port to the current metamodel) and passes it here. The
+ * daemon reconstructs an .adl script (AtlasImport -> P_Context -> showP) which we
+ * store as the script's content, so editing-without-writing-ADL becomes a script.
+ *
+ * Same plumbing as DaemonCheckTerm (RAP_DAEMON_URL, internal rap_compute network).
+ * The compiler half is proven: a population dump round-trips to a valid .adl.
+ *
+ * @phan-closure-scope \Ampersand\Rule\ExecEngine
+ */
+ExecEngine::registerFunction('DaemonAtlasImport', function (Atom $scriptAtom, string $populationJson) {
+    /** @var \Ampersand\Rule\ExecEngine $ee */
+    $ee = $this; // because autocomplete does not work on $this
+
+    $daemonUrl = getenv('RAP_DAEMON_URL') ?: 'http://ampersand-daemon:8080';
+    $ch = curl_init("{$daemonUrl}/import");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['dump' => $populationJson]),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_TIMEOUT => 30,
+    ]);
+    $resp = curl_exec($ch);
+    if ($resp === false) {
+        $ee->getLogger()->error("DaemonAtlasImport: daemon unreachable at {$daemonUrl}: " . curl_error($ch));
+        curl_close($ch);
+        return;
+    }
+    curl_close($ch);
+
+    $result = json_decode($resp, true);
+    if (!empty($result['ok']) && isset($result['adl'])) {
+        // Reconstructed script: store it as the new script content.
+        $scriptAtom->link($result['adl'], 'content[Script*ScriptContent]')->add();
+    } else {
+        $ee->getLogger()->warning("DaemonAtlasImport: import failed: " . json_encode($result['diagnostics'] ?? $resp));
+    }
+});

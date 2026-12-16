@@ -8,10 +8,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - rap.tarski.nl
+        - rap.localhost
       secretName: rap-tls
   rules:
-    - host: rap.tarski.nl
+    - host: rap.localhost
       http:
         paths:
           - pathType: ImplementationSpecific

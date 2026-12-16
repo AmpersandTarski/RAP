@@ -1,5 +1,4 @@
 CONTEXT RAP4 IN ENGLISH
--- The indirection to "src/RAP4.adl" is needed so that `docker build` can find the other directories too: templates, Sequences, etc.
+-- The indirection to "src/RAP4.adl" is needed so that `docker build` can find the other directories too, such as templates.
     INCLUDE "src/RAP4.adl"
---    INCLUDE "../../Ampersand/AmpersandData/FormalAmpersand/AST.adl"
 ENDCONTEXT
