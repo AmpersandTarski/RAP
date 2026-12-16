@@ -48,3 +48,15 @@ Stef later die ochtend: "De foutmelding was er al, maar "Cannot match" is in dit
 Hij kan zelfs op twee manieren matchen.
 En dat laatste is het probleem, dus hij moet een dubbelzinnigheid melden. [...]
 Het vaste punt wordt dus de compiler met deze correctie erin."
+
+## Productie
+
+RAP heeft geen productie-site, bij de Open Universiteit noch bij Ordina (Sopra Steria).
+Een uitrol, een merge naar `main` of een release raakt dus geen data van gebruikers,
+en informatie over die productieomgevingen mag uit de repository weg.
+Stef op 13 december 2026:
+"Er is op dit moment geen productie-site van RAP, noch op de OU noch bij Ordina (Sopra Steria).
+Je mag dus alle informatie over die producties uit de repo opruimen en RAP mergen en releasen."
+De opruiming staat op de tak `atlas-basis` in commit f579b41, met de tag `archief/uitrol-ou-ordina` als laatste stand.
+Tot die tak in `main` is samengevoegd, beschrijven `docs/deployment-guide.md`, `docs/rap-deployment.md`
+en `docs/preparing-azure.md` op `main` nog de uitrol naar de OU en Ordina.
