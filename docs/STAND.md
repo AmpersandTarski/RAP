@@ -1,6 +1,6 @@
 # Waar we staan
 
-*Bijgewerkt 13 december 2026. Eén pagina. Wie meer detail wil, vindt onderaan waar dat staat.*
+*Bijgewerkt 27 december 2026. Eén pagina. Wie meer detail wil, vindt onderaan waar dat staat.*
 
 ## Kun je RAP gebruiken?
 
@@ -8,7 +8,9 @@ Ja, op je eigen machine: `docker compose up -d --build`, dan de installer, dan <
 ([deployment-guide.md](deployment-guide.md)).
 Een publieke site is er niet; die bij de OU en bij Ordina zijn er niet meer, en hun configuratie is uit de repository.
 Een release zet de image `ampersandtarski/ampersand-rap` op Docker Hub; de eerste op deze basis is v5.0.0.
-De toetsen T0, T1, T3 en T4 waren groen vlak voor de merge, met compiler v6.1.1 in prototype-framework v3.0.1.
+Sinds 27 december staat dit werk op `main`: de werktak `atlas-basis` is via PR #395 samengevoegd.
+De toetsen T0, T1, T3 en T4 waren groen op 13 december, met compiler v6.1.1 in prototype-framework v3.0.1,
+en de drie controles van PR #395 waren groen vlak voor de merge.
 
 ## Wat kun je nog niet?
 
@@ -18,6 +20,7 @@ In de Atlas kun je kijken; typen kan alleen in de scripteditor.
 De weg terug, van een gewijzigde populatie naar bijgewerkte tekst, bestaat evenmin in RAP.
 De compiler biedt haar sinds v6.2.0 aan (`POST /import` van `ampersand serve`);
 RAP roept haar nog niet aan (RAP#392).
+RAP zet compiler v6.1.1 vast, en die is ouder dan de twin en `/import`.
 
 ## Wat er sinds september bij is gekomen
 
@@ -31,9 +34,9 @@ elke naam is een identifier, en een declaratie houdt haar oude tekst als `LABEL`
 Vijftien modelbestanden die RAP niet inlas, zijn weg; zij hadden nog de oude syntaxis.
 De compiler gaf eerst 1161 waarschuwingen en nu 21, over oscillatie en een cartesisch product (plan §12).
 
-**De samenvoeging met `main` is gedaan.**
-Op 9 september liep zij vast, omdat `main` de versiegeschiedenis van scripts al kwijt was en de werktak er nog op leunde.
-Op 2 december is zij alsnog gedaan: een script heeft nu alleen zijn laatste inhoud.
+**De werktak heeft `main` opgenomen.**
+Op 9 september liep dat vast, omdat `main` de versiegeschiedenis van scripts al kwijt was en de werktak er nog op leunde.
+Op 2 december is `main` alsnog in de werktak opgenomen: een script heeft nu alleen zijn laatste inhoud.
 
 **Er is besloten hoe de Atlas met fouten omgaat** (ontwerpkeuze OK-35, 6 december).
 Een architect mag een fout laten staan en ziet haar als rode melding bij het element.
@@ -51,7 +54,7 @@ Eén proefregel werkt van begin tot eind.
 
 | Plek | Wat erop staat |
 | --- | --- |
-| `main` op GitHub, map `~/git/RAP` | RAP, met al het werk aan de Atlas als editor sinds de merge van `atlas-basis` op 13 december |
+| `main` op GitHub, map `~/git/RAP` | RAP, met al het werk aan de Atlas als editor sinds de merge van `atlas-basis` op 27 december (PR #395) |
 | tag `archief/rest-22-juni-2026` | Werk van 22 juni dat een eigen besluit vraagt (plan §12); geen tak bouwt erop |
 | tag `archief/uitrol-ou-ordina` | De laatste stand met de uitrol naar de sites van de OU en Ordina |
 | repository Ampersand | De compiler als dienst, de weg terug (`/import`) en de twin, uitgebracht sinds v6.2.0 |
@@ -59,7 +62,7 @@ Eén proefregel werkt van begin tot eind.
 ## Wat er openstaat
 
 Het werk gaat verder met RAP#393, het scherm van een relatiedeclaratie, en RAP#392, de weg terug via de compiler.
-De vier wachters hebben de merge van 13 december niet gekeurd; het harnas was daar de poort.
+De vier wachters hebben de merge van 27 december niet gekeurd; het harnas en de controles van GitHub waren daar de poort.
 Hun keuring staat nog open.
 
 ## Waar je verder leest
