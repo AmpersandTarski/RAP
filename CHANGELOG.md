@@ -8,8 +8,10 @@ tests staan in de commit-berichten en niet hier.
 
 ### Gewijzigd
 
-- RAP draait op prototype-framework v3.0.1 met Ampersand-compiler v6.1.1, en heeft daarmee
+- RAP draait op prototype-framework v3.3.7 met Ampersand-compiler v6.7.4, en heeft daarmee
   de generieke Angular-frontend in plaats van de eigen schermen in AngularJS.
+- Wie een script compileert, krijgt geen waarschuwingen meer over de regels van FormalAmpersand,
+  het metamodel waarmee RAP de Atlas vult, maar alleen meldingen over het eigen script.
 - RAP aanvaardt scripts in de syntaxis van Ampersand 6: een interface staat buiten het
   CONTEXT-blok met `ON <context>`, en een naam staat niet tussen dubbele aanhalingstekens.
 - Een script heeft alleen zijn laatste inhoud; de versiegeschiedenis van een script is vervallen.

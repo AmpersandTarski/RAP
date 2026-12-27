@@ -26,8 +26,8 @@ Hoe je RAP zelf draait, staat in [docs/deployment-guide.md](docs/deployment-guid
 
 | Wat | Versie | Waar |
 | --- | --- | --- |
-| Framework, met zijn compiler v6.1.1 | `ampersandtarski/prototype-framework:v3.0.1` | `RAP4/Dockerfile` |
-| Compiler voor het harnas en de dienst | `ampersandtarski/ampersand:v6.1.1` | `Testing/run-all.sh`, `.githooks/pre-commit`, `docker-compose.yml`, `deployment/kubernetes/base/rap/daemon-deployment.yaml` |
+| Framework, met zijn compiler v6.7.4 | `ampersandtarski/prototype-framework:v3.3.7` | `RAP4/Dockerfile` |
+| Compiler voor het harnas en de dienst | `ampersandtarski/ampersand:v6.7.4` | `Testing/run-all.sh`, `.githooks/pre-commit`, `docker-compose.yml`, `deployment/kubernetes/base/rap/daemon-deployment.yaml` |
 | Framework van de gebruikersprototypen | `prototype-framework:v1.18.1` | `RAP4USER/Dockerfile` |
 
 De compiler in het harnas en in de dienst is dezelfde als die het framework meebrengt.
@@ -43,7 +43,7 @@ het bouwcommando met dezelfde vlaggen als de Dockerfile:
 
 ```
 docker run --rm --platform linux/amd64 -v "$PWD/RAP4:/w" -v /tmp/uit:/out -w /w \
-  ampersandtarski/ampersand:v6.1.1 proto --no-frontend RAP4.adl \
+  ampersandtarski/ampersand:v6.7.4 proto --no-frontend RAP4.adl \
   --proto-dir /out --crud-defaults cRud
 ```
 

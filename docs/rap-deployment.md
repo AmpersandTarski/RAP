@@ -9,8 +9,8 @@ This page describes the parts a running RAP consists of.
 ## The RAP image
 
 `RAP4/Dockerfile` builds the image `ampersandtarski/ampersand-rap`.
-It starts from `ampersandtarski/prototype-framework:v3.0.1`, the PHP framework that turns the output of the Ampersand compiler into a web application,
-and which brings compiler v6.1.1 along.
+It starts from `ampersandtarski/prototype-framework:v3.3.7`, the PHP framework that turns the output of the Ampersand compiler into a web application,
+and which brings compiler v6.7.4 along.
 The build compiles the RAP model twice: once into the PHP back end, and once into the Angular front end.
 It also copies RAP's customizations into the framework (`RAP4/customizations/`),
 among which the ExecEngine functions that compile a user's script.
@@ -24,7 +24,7 @@ A running RAP has three parts, both in `docker-compose.yml` and in `deployment/k
 | --- | --- |
 | RAP (`rap4`) | The web application, from the RAP image. |
 | Database | MariaDB, which holds RAP's population: accounts, scripts and their compiled metapopulation. |
-| `ampersand-daemon` | The Ampersand compiler as a long-running service (`ampersand serve`, image `ampersandtarski/ampersand:v6.1.1`). RAP calls it at `http://ampersand-daemon:8080`; it is not reachable from outside. |
+| `ampersand-daemon` | The Ampersand compiler as a long-running service (`ampersand serve`, image `ampersandtarski/ampersand:v6.7.4`). RAP calls it at `http://ampersand-daemon:8080`; it is not reachable from outside. |
 
 The compiler in the daemon is the same version as the one in the RAP image,
 so a script means the same thing to both.

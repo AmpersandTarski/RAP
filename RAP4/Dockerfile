@@ -1,14 +1,14 @@
-# RAP op prototype-framework v3.0.1, dat Ampersand-compiler v6.1.1 meebrengt (D17, aanname A2).
+# RAP op prototype-framework v3.3.7, dat Ampersand-compiler v6.7.4 meebrengt (D17, aanname A2).
 # Generic v2 Angular frontend (D18), after the v2 example project Dockerfile
 # (PrototypeFramework/test/projects/project-administration). Build context: RAP4/.
 #
 #   docker build -t ampersandtarski/ampersand-rap:local RAP4
 
 # Het framework, gepind op de gepubliceerde versie. Het brengt zijn eigen compiler
-# mee (v6.1.1) en aanvaardt geen oudere, dus een aparte compilertrap is overbodig;
-# de dienst in docker-compose.yml draait ampersandtarski/ampersand:v6.1.1, dezelfde
+# mee (v6.7.4) en aanvaardt geen oudere, dus een aparte compilertrap is overbodig;
+# de dienst in docker-compose.yml draait ampersandtarski/ampersand:v6.7.4, dezelfde
 # compiler. Het image is amd64-only; op arm64 draait het geëmuleerd.
-FROM --platform=linux/amd64 ampersandtarski/prototype-framework:v3.0.1
+FROM --platform=linux/amd64 ampersandtarski/prototype-framework:v3.3.7
 
 # Tools RAP needs to deploy user prototypes (docker CLI + kubectl) and to
 # render conceptual diagrams (graphviz).
