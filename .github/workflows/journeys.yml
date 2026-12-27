@@ -1,0 +1,58 @@
+# De journeys bij elke pull request naar main, en vóór elke release: de
+# releasepijplijn (release.yml) roept deze workflow aan en publiceert pas als zij
+# groen is.
+name: Journeys
+
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Kustomize
+        uses: imranismail/setup-kustomize@v2
+
+      - name: T0 — elke overlay bouwt
+        run: |
+          stuk=0
+          for k in $(find deployment/kubernetes -name kustomization.yaml | sort); do
+            d=$(dirname "$k")
+            for v in $(find deployment -name example.env.secrets); do
+              echt="${v%example.env.secrets}.env.secrets"
+              [ -f "$echt" ] || cp "$v" "$echt"
+            done
+            kustomize build "$d" >/dev/null || { echo "::error::$d bouwt niet"; stuk=1; }
+          done
+          exit $stuk
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: Testing/Puppeteer/package-lock.json
+
+      - name: Stack starten
+        run: docker compose up -d
+
+      - name: Wachten tot RAP antwoordt, en de database installeren
+        run: |
+          Testing/stack-klaar.sh || { docker compose logs --tail 50; exit 1; }
+
+      - name: T4 — de journeys
+        working-directory: Testing/Puppeteer
+        run: npm ci && npm test
+
+      - name: Logs bij een rode journey
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Stack stoppen
+        if: always()
+        run: docker compose down -v

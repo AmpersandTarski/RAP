@@ -5,10 +5,10 @@ metadata:
 spec:
   tls:
     - hosts:
-        - enroll.dev.rap.tarski.nl
+        - enroll.rap.localhost
       secretName: enroll-tls-dev-secret
   rules:
-    - host: enroll.dev.rap.tarski.nl
+    - host: enroll.rap.localhost
       http:
         paths:
           - pathType: ImplementationSpecific

@@ -8,10 +8,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - enroll.rap.tarski.nl
+        - enroll.rap.localhost
       secretName: enroll-tls
   rules:
-    - host: enroll.rap.tarski.nl
+    - host: enroll.rap.localhost
       http:
         paths:
           - pathType: ImplementationSpecific

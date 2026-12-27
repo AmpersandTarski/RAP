@@ -1,3 +1,0 @@
-resources:
-  - letsencrypt-staging.yaml
-  - letsencrypt-production.yaml

@@ -33,9 +33,9 @@ Simple RAP prototype features for a start
 #	When i request for courses
 #	Then the result is 200
 #
-#Scenario: In the overview screen I can request the number of students
+#Scenario: In the overview screen I can request the number of users
 #	Given i am in the overview screen of prototype
-#	When i request for students
+#	When i request for users
 #	Then the result is 200
 #
 #Scenario: In the overview screen I can request the number of modules

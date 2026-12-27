@@ -1,7 +1,6 @@
 CONTEXT RAP4 IN ENGLISH
 
    INCLUDE "SIAMv4_importer.adl"
-   INCLUDE "../Sequences/SeqOntology.adl"       -- Basic notions
 
    INCLUDE "Scripts.adl"
    INCLUDE "Scripts.docadl"
@@ -13,7 +12,9 @@ CONTEXT RAP4 IN ENGLISH
    INCLUDE "RAP4.ifc"
 
    INCLUDE "RAP4_AccountMgt.ifc"            -- RAP4 Account management interface
-   INCLUDE "RAP4.xlsx"                      -- Initial, minimal set of people and accounts 
+   INCLUDE "RAP4_Login.ifc"                 -- v2-rendering login (replaces SIAM's v1 demo login)
+   INCLUDE "PrototypeContextBridge.adl"     -- Mirror SIAM session roles into the framework navbar
+   INCLUDE "RAP4.xlsx"                      -- Initial, minimal set of people and accounts
 
 REPRESENT Language TYPE ALPHANUMERIC
 REPRESENT AmpersandVersion,TType TYPE ALPHANUMERIC
@@ -22,11 +23,8 @@ REPRESENT Population TYPE BIGALPHANUMERIC
 REPRESENT ShowADL TYPE BIGALPHANUMERIC
 
 RELATION compileresponse[Script*CompileResponse] [UNI] -- the most recent stdout message of compiling a script
-RELATION compileresponse[ScriptVersion*CompileResponse] [UNI]
 REPRESENT CompileResponse TYPE BIGALPHANUMERIC
 
-CLASSIFY Script ISA Sequence
-CLASSIFY ScriptVersion ISA Item
 CLASSIFY Interface ISA ObjectDef
 CONCEPT ObjectDef "An ObjectDef is the (recursive) structure that corresponds with a BOX in an Ampersand script." 
 CLASSIFY ObjectDef ISA Term
@@ -34,96 +32,89 @@ CLASSIFY ObjectDef ISA Term
 --[[Manipulating Scripts with Ampersand]]--
 PATTERN Compilation
 --[Checking scripts]--
-RELATION scriptOk[ScriptVersion*ScriptVersion] [PROP] -- A ScriptVersion may have the property that Ampersand can compile it
+RELATION scriptOk[Script*Script] [PROP] -- A Script may have the property that Ampersand can compile it
 
 RELATION compileRequest[Script*Script][PROP]
-ROLE ExecEngine MAINTAINS "Check script"
+ROLE ExecEngine MAINTAINS Checkscript
 
 --RULE "Check script" : compileRequest |- -V -- Zie comment 20161111/RJ hiervoor
-RULE "Check script" : compileRequest;submittor;accUserid |- -V[Script*Userid]
-VIOLATION ( TXT "{EX}CompileToNewVersion;", SRC I,TXT ";", TGT I
+RULE Checkscript LABEL "Check script" : compileRequest;submittor;accUserid |- -V[Script*Userid]
+VIOLATION ( TXT "{EX}CompileScript;", SRC I,TXT ";", TGT I
           , TXT "{EX}DelPair;compileRequest;Script;", SRC I, TXT ";Script;", SRC I
           )
 
 --[Functional specifiations]--
-RELATION funcSpecRequest[ScriptVersion*ScriptVersion] [PROP] -- User has requested the script to be converted into a functional specification
-RELATION funcSpecOk[ScriptVersion*ScriptVersion] [PROP] -- a functional specification has actually been generated (no errors)
-RELATION funcSpec[ScriptVersion*FileObject] [UNI] -- the file **containing** the funcspec of the script, it has the property 'funcSpecOk'
+RELATION funcSpecRequest[Script*Script] [PROP] -- User has requested the script to be converted into a functional specification
+RELATION funcSpecOk[Script*Script] [PROP] -- a functional specification has actually been generated (no errors)
+RELATION funcSpec[Script*FileObject] [UNI] -- the file **containing** the funcspec of the script, it has the property 'funcSpecOk'
 
-ROLE ExecEngine MAINTAINS "Create fspec" -- reset funcSpecRequest after an attempt to create it has been performed.
+ROLE ExecEngine MAINTAINS Createfspec -- reset funcSpecRequest after an attempt to create it has been performed.
 --RULE "Create fspec" : funcSpecRequest-funcSpec;funcSpec~ |- -V -- Zie comment 20161111/RJ hiervoor
-RULE "Create fspec" : (funcSpecRequest-funcSpec;funcSpec~);source;filePath |- -V[ScriptVersion*FilePath]
-VIOLATION ( TXT "{EX}CompileWithAmpersand;fspec;", SRC version~, TXT ";", SRC I, TXT ";", TGT I, TXT ";", SRC version~;submittor;accUserid
-          , TXT "{EX}DelPair;funcSpecRequest;ScriptVersion;", SRC I, TXT ";ScriptVersion;", SRC I
+RULE Createfspec LABEL "Create fspec" : (funcSpecRequest-funcSpec;funcSpec~);source;filePath |- -V[Script*FilePath]
+VIOLATION ( TXT "{EX}CompileWithAmpersand;fspec;", SRC I, TXT ";", TGT I, TXT ";", SRC submittor;accUserid
+          , TXT "{EX}DelPair;funcSpecRequest;Script;", SRC I, TXT ";Script;", SRC I
           )
 
 --[Diagnosis]--
-RELATION diagRequest[ScriptVersion*ScriptVersion] [PROP] -- User has requested the script to be converted into a diagnosis
-RELATION diagOk[ScriptVersion*ScriptVersion] [PROP] -- a diagnosis has actually been generated (no errors)
-RELATION diag[ScriptVersion*FileObject] [UNI] -- the file containing the diagnosis of the script, it has the property 'diagOk'
+RELATION diagRequest[Script*Script] [PROP] -- User has requested the script to be converted into a diagnosis
+RELATION diagOk[Script*Script] [PROP] -- a diagnosis has actually been generated (no errors)
+RELATION diag[Script*FileObject] [UNI] -- the file containing the diagnosis of the script, it has the property 'diagOk'
 
-ROLE ExecEngine MAINTAINS "Create diagnosis" -- reset diagRequest after an attempt to create it has been performed.
+ROLE ExecEngine MAINTAINS Creatediagnosis -- reset diagRequest after an attempt to create it has been performed.
 --RULE "Create diagnosis" : diagRequest-diag;diag~ |- -V -- Zie comment 20161111/RJ hiervoor
-RULE "Create diagnosis" : (diagRequest-diag;diag~);source;filePath |- -V
-VIOLATION ( TXT "{EX}CompileWithAmpersand;diagnosis;", SRC version~, TXT ";", SRC I, TXT ";",TGT I, TXT ";", SRC version~;submittor;accUserid
-          , TXT "{EX}DelPair;diagRequest;ScriptVersion;", SRC I, TXT ";ScriptVersion;", SRC I
+RULE Creatediagnosis LABEL "Create diagnosis" : (diagRequest-diag;diag~);source;filePath |- -V
+VIOLATION ( TXT "{EX}CompileWithAmpersand;diagnosis;", SRC I, TXT ";",TGT I, TXT ";", SRC submittor;accUserid
+          , TXT "{EX}DelPair;diagRequest;Script;", SRC I, TXT ";Script;", SRC I
           )
 
 --[Loading of the script]--
-RELATION loadRequest[ScriptVersion*ScriptVersion] [PROP]  -- User has requested the script to be loaded into the FormalAmpersand metatables of RAP4
-RELATION loadedInRAP4Ok[ScriptVersion*ScriptVersion] [PROP] -- The exec-engine has loaded the population of the script.
-RELATION context[ScriptVersion*Context] [UNI] -- The context that is created in RAP4 that contains the population of the script. It has the property 'loadedInRAP4Ok'.
+RELATION loadRequest[Script*Script] [PROP]  -- User has requested the script to be loaded into the FormalAmpersand metatables of RAP4
+RELATION loadedInRAP4Ok[Script*Script] [PROP] -- The exec-engine has loaded the population of the script.
+RELATION context[Script*Context] [UNI] -- The context that is created in RAP4 that contains the population of the script. It has the property 'loadedInRAP4Ok'.
 
-ROLE ExecEngine MAINTAINS "Load population into meta tables" -- reset loadRequest after an attempt to create it has been performed.
-RULE "Load population into meta tables" : ((loadRequest-loadedInRAP4Ok)-((I/\version~;submittor;submittor~;version);context;V));source;filePath |- -V[ScriptVersion*FilePath] -- Zie comment 20161111/RJ hiervoor
--- Also make sure only to populate a new atlas, if it will be the only atlas population for that user. (that will be taken care of by the rule named "Trash all previous atlases of this account".)
--- The term ((I/\version~;submittor;submittor~;version);context;V) causes this rule to ignore scriptversions that have a submittor and a context.
--- RULE "Load population into meta tables" : ((loadRequest-loadedInRAP4Ok)-((I/\version~;submittor;submittor~;version);context;V));source;filePath |- -V[ScriptVersion*FilePath]
-VIOLATION ( TXT "{EX}CompileWithAmpersand;makeAtlas;", SRC version~, TXT ";", SRC I, TXT ";",TGT I, TXT ";", SRC version~;submittor;accUserid
-          , TXT "{EX}DelPair;loadRequest;ScriptVersion;", SRC I, TXT ";ScriptVersion;", SRC I
+ROLE ExecEngine MAINTAINS Loadpopulationintometatables -- reset loadRequest after an attempt to create it has been performed.
+RULE Loadpopulationintometatables LABEL "Load population into meta tables" : ((loadRequest-loadedInRAP4Ok)-((I/\submittor;submittor~);context;V));source;filePath |- -V[Script*FilePath] -- Zie comment 20161111/RJ hiervoor
+-- The term ((I/\submittor;submittor~);context;V) causes this rule to ignore scripts that have a submittor and a context.
+VIOLATION ( TXT "{EX}CompileWithAmpersand;makeAtlas;", SRC I, TXT ";",TGT I, TXT ";", SRC submittor;accUserid
+          , TXT "{EX}DelPair;loadRequest;Script;", SRC I, TXT ";Script;", SRC I
           )
 --[Prototypes]--
-RELATION protoRequest[ScriptVersion*ScriptVersion] [PROP] -- User has requested the script to be converted into a prototype
-RELATION protoOk[ScriptVersion*ScriptVersion] [PROP] -- a prototype has actually been generated (no errors)
+RELATION protoRequest[Script*Script] [PROP] -- User has requested the script to be converted into a prototype
+RELATION protoOk[Script*Script] [PROP] -- a prototype has actually been generated (no errors)
 RELATION proto[Script*FileObject] [UNI] -- the index.php (or whatever) file that must be clicked to start the prototype
 
-ROLE ExecEngine MAINTAINS "Create prototype" -- reset protoRequest after an attempt to create it has been performed.
+ROLE ExecEngine MAINTAINS Createprototype -- reset protoRequest after an attempt to create it has been performed.
 --RULE "Create prototype" : protoRequest-proto;proto~ |- -V -- Zie comment 20161111/RJ hiervoor
-RULE "Create prototype" : (protoRequest-protoOk;protoOk~);source;filePath |- -V
-VIOLATION ( TXT "{EX}CompileWithAmpersand;prototype;", SRC version~, TXT ";", SRC I, TXT ";",TGT I, TXT ";", SRC version~;submittor;accUserid
-          , TXT "{EX}DelPair;protoRequest;ScriptVersion;", SRC I, TXT ";ScriptVersion;", SRC I
+RULE Createprototype LABEL "Create prototype" : (protoRequest-protoOk;protoOk~);source;filePath |- -V
+VIOLATION ( TXT "{EX}CompileWithAmpersand;prototype;", SRC I, TXT ";",TGT I, TXT ";", SRC submittor;accUserid
+          , TXT "{EX}DelPair;protoRequest;Script;", SRC I, TXT ";Script;", SRC I
           )
 
 --[Deletion of Context (Fully cascading!)]--
--- RELATION requestDestroy[Context*Context] [PROP] -- a request to destroy this context. Beware: Experimental. You might burn all. The idea is that ALL atoms in the context of RAP4 that are linked with this context atom (transitive closure) will be deleted. ALL relations are taken into account, except for a set, specified in cli.php. Currently, the only relation in that set is context[ScriptVersion*Context]. This is to avoid that atoms are destroyed in the specific RAP4 part. 
+-- RELATION requestDestroy[Context*Context] [PROP] -- a request to destroy this context. Beware: Experimental. You might burn all. The idea is that ALL atoms in the context of RAP4 that are linked with this context atom (transitive closure) will be deleted. ALL relations are taken into account, except for a set, specified in cli.php. Currently, the only relation in that set is context[Script*Context]. This is to avoid that atoms are destroyed in the specific RAP4 part. 
 -- ROLE ExecEngine MAINTAINS "Destroy Context"  -- ExecEngine is een echte pyrotechnicus.... 
 -- RULE "Destroy Context" : requestDestroy |- -V
 -- VIOLATION ( TXT "{EX}Cleanup;", SRC I, TXT ";Context"
 --           )
 --[Cleaning up old atlases]
 -- ROLE ExecEngine MAINTAINS "Trash all previous atlases of this account" -- before a new atlas is populated, make sure all previous ones are removed to prevent disorder.
--- RULE "Trash all previous atlases of this account" : loadRequest; version~ ;submittor;submittor~;version;context |- context;requestDestroy
+-- RULE "Trash all previous atlases of this account" : loadRequest;submittor;submittor~;context |- context;requestDestroy
 -- VIOLATION (TXT "{EX}InsPair;requestDestroy;Context;", TGT I, TXT ";Context;", TGT I)
-
--- ROLE ExecEngine MAINTAINS "Trash context of non-latest scriptversion"
--- RULE "Trash context of non-latest scriptversion" :
---    context[ScriptVersion*Context] |- -(nextItem;V)
--- VIOLATION (TXT "{EX}Cleanup;", SRC nextItem;context[ScriptVersion*Context], TXT ";Context")
 ENDPATTERN
 
-PATTERN "Runtime"
+PATTERN Runtime
     RELATION atom[InsAtom*Atom] -- 
     RELATION content[Div*Atom] -- 
     RELATION div[InsAtom * Div]
     RELATION field[Div * Field]
     RELATION def[Field * FieldDef]
-    RELATION def[Object * ObjectDef]
-    RELATION fieldIn[Field * Object]
+    RELATION def[IfcObject * ObjectDef]
+    RELATION fieldIn[Field * IfcObject]
     RELATION eval[Term * Pair]
     RELATION in[Pair*Relation]
 ENDPATTERN
 
-PATTERN "Pair views"
+PATTERN Pairviews LABEL "Pair views"
     RELATION expSQL[PairViewSegment * MySQLQuery] [UNI]
     RELATION expTgt[PairViewSegment * Concept]
     RELATION segment[PairView * PairViewSegment] [INJ]
@@ -133,8 +124,7 @@ PATTERN "Pair views"
     RELATION text[PairViewSegment * String] [UNI]
 ENDPATTERN
 
-PATTERN "Static relations from FormalAmpersand"
-    REPRESENT ConceptDefinition TYPE BIGALPHANUMERIC
+PATTERN StaticrelationsfromFormalAmpersand LABEL "Static relations from FormalAmpersand"
 
     RELATION acdcpt[ConceptDef*ConceptName] [UNI] -- ^ The name of the concept for which this is the definition. If there is no such concept, the conceptdefinition is ignored.
     RELATION acddef2[ConceptDef*Meaning] [UNI]    -- ^ The textual definition of this concept in the old syntax (e.g. CONCEPT foo "This is the definition").
@@ -152,8 +142,8 @@ PATTERN "Static relations from FormalAmpersand"
     RELATION conjunct[Conjunct*Term] -- 
     RELATION context[Concept*Context] [UNI] -- The context that contains the definition of a concept
     RELATION context[Interface*Context] [UNI] -- The context that contains an Interface
-    RULE "IDENT Interface" : name;name~ /\ context[Interface*Context];context~ |- I
-    VIOLATION (TXT "Interface ", SRC name, TXT " in context ", SRC context;name, TXT " is not unique.")
+    RULE IDENTInterface LABEL "IDENT Interface" : name[Interface*InterfaceName];name[Interface*InterfaceName]~ /\ context[Interface*Context];context[Interface*Context]~ |- I
+    VIOLATION (TXT "Interface ", SRC name[Interface*InterfaceName], TXT " in context ", SRC context[Interface*Context];name[Context*ContextName], TXT " is not unique.")
     RELATION context[Isa*Context] [UNI]
     RELATION context[IsE*Context] [UNI]
     RELATION context[Pattern*Context] [UNI] -- The context that contains a Pattern
@@ -193,12 +183,12 @@ PATTERN "Static relations from FormalAmpersand"
     RELATION ifcPurpose[Interface*Purpose]
     RELATION ifcQuads[Interface*Quad]
     RELATION ifcRoles[Interface*Role]
-    RELATION pf_ifcRoles[PF_Interface*Role]
+    RELATION pfIfcRoles[PFInterface*Role]
     RELATION isa[Concept*Concept]
-    RELATION isAPI[PF_Interface*PF_Interface]
+    RELATION isAPI[PFInterface*PFInterface]
     RELATION isPublic[Interface*Interface]
     RELATION label[FieldDef*FieldName] [UNI]
-    RELATION label[PF_Interface*PF_Label] [UNI]
+    RELATION label[PFInterface*PFLabel] [UNI]
     RELATION language[Context*Language] [UNI]
     RELATION language[Markup*Language] [UNI]
     RELATION maintains[Role*Rule]
@@ -224,7 +214,7 @@ PATTERN "Static relations from FormalAmpersand"
     RELATION operator[BinaryTerm*Operator] [UNI]
     RELATION operator[UnaryTerm*Operator] [UNI]
     RELATION origin[Rule*Origin] [UNI]
-    RELATION rc_orgRules[Conjunct*Rule]
+    RELATION rcOrgRules[Conjunct*Rule]
     RELATION pairView[Rule*PairView]
     RELATION acdpos[ConceptDef*Origin] [UNI]      -- ^ The position of this definition in the text of the Ampersand source (filename, line number and column number).
     RELATION prop[Relation*Property]
@@ -280,29 +270,29 @@ PATTERN "Static relations from FormalAmpersand"
     RELATION violatable[Interface*Rule]
 ENDPATTERN
 
-PATTERN "Registration of conceptual diagrams" --later to be moved to Scripts.adl (This is only here because of ease of development)
+PATTERN Registrationofconceptualdiagrams LABEL "Registration of conceptual diagrams" --later to be moved to Scripts.adl (This is only here because of ease of development)
 
 RELATION conceptualDiagram[Concept*FileObject] [UNI]
 RELATION conceptualDiagram[Rule*FileObject] [UNI]
 RELATION conceptualDiagram[Pattern*FileObject] [UNI]
 RELATION conceptualDiagram[Context*FileObject] [UNI]
 
-RELATION basePath[ScriptVersion*FilePath] [UNI] -- The path on the filesystem relative from RAP4 to the context stuff of this scriptversion ( i.e.:  scripts\123456\Script_1475844318716509\Version2016-10-07T144605\)
+RELATION basePath[Script*FilePath] [UNI] -- The path on the filesystem relative from RAP4 to the context stuff of this script ( i.e.:  scripts\123456\Script_1475844318716509\)
 
-ROLE ExecEngine MAINTAINS "link cd of context"
-RULE "link cd of context" : I[Context] /\ context[ScriptVersion*Context]~;context[ScriptVersion*Context]
+ROLE ExecEngine MAINTAINS linkcdofcontext
+RULE linkcdofcontext LABEL "link cd of context" : I[Context] /\ context[Script*Context]~;context[Script*Context]
                                |- conceptualDiagram[Context*FileObject];conceptualDiagram[Context*FileObject]~
 MEANING "Elke context in een ampersand-script wordt gevisualiseerd door middel van een conceptueel diagram"
 VIOLATION ( TXT "{EX} InsAtom;FileObject"
           , TXT "{EX} InsPair;conceptualDiagram;Context;",SRC I[Context],TXT ";FileObject;_NEW"
           , TXT "{EX} InsPair;originalFileName;FileObject;_NEW;FileName;LogicalDataModel"
           , TXT "{EX} InsPair;filePath;FileObject;_NEW;FilePath;"
-          , SRC context[ScriptVersion*Context]~;basePath[ScriptVersion*FilePath]
+          , SRC context[Script*Context]~;basePath[Script*FilePath]
           , TXT "/images/LogicalDataModel.png"
           )
 
-ROLE ExecEngine MAINTAINS "link cd of pattern"
-RULE "link cd of pattern" : I[Pattern] /\ context[Pattern*Context];context[ScriptVersion*Context]~;context[ScriptVersion*Context];context[Pattern*Context]~
+ROLE ExecEngine MAINTAINS linkcdofpattern
+RULE linkcdofpattern LABEL "link cd of pattern" : I[Pattern] /\ context[Pattern*Context];context[Script*Context]~;context[Script*Context];context[Pattern*Context]~
                                |- conceptualDiagram[Pattern*FileObject];conceptualDiagram[Pattern*FileObject]~
 MEANING "Elk pattern in een ampersand-script wordt gevisualiseerd door middel van een conceptueel diagram"
 VIOLATION ( TXT "{EX} InsAtom;FileObject"
@@ -310,15 +300,15 @@ VIOLATION ( TXT "{EX} InsAtom;FileObject"
           , TXT "{EX} InsPair;originalFileName;FileObject;_NEW;FileName;ConceptueelDiagram"
           , TXT "{EX} InsPair;filePath;FileObject;_NEW;FilePath;"
                                  , SRC context[Pattern*Context];
-                                       context[ScriptVersion*Context]~;
-                                       basePath[ScriptVersion*FilePath]
+                                       context[Script*Context]~;
+                                       basePath[Script*FilePath]
                                  , TXT "/images/CDPattern"
                                  , SRC urlEncodedName
                                  , TXT ".png"
           )
 
-ROLE ExecEngine MAINTAINS "link cd of rule"
-RULE "link cd of rule" : I[Rule] /\ allRules[Rule*Context];context[ScriptVersion*Context]~;context[ScriptVersion*Context];allRules[Rule*Context]~
+ROLE ExecEngine MAINTAINS linkcdofrule
+RULE linkcdofrule LABEL "link cd of rule" : I[Rule] /\ allRules[Rule*Context];context[Script*Context]~;context[Script*Context];allRules[Rule*Context]~
                                |- conceptualDiagram[Rule*FileObject];conceptualDiagram[Rule*FileObject]~
 MEANING "Elke regel in een ampersand-script wordt gevisualiseerd door middel van een conceptueel diagram"
 VIOLATION ( TXT "{EX} InsAtom;FileObject"
@@ -326,15 +316,15 @@ VIOLATION ( TXT "{EX} InsAtom;FileObject"
           , TXT "{EX} InsPair;originalFileName;FileObject;_NEW;FileName;ConceptueelDiagram"
           , TXT "{EX} InsPair;filePath;FileObject;_NEW;FilePath;"
                                  , SRC allRules[Rule*Context];
-                                       context[ScriptVersion*Context]~;
-                                       basePath[ScriptVersion*FilePath]
+                                       context[Script*Context]~;
+                                       basePath[Script*FilePath]
                                  , TXT "/images/CDRule"
                                  , SRC urlEncodedName
                                  , TXT ".png"
           )
 
-ROLE ExecEngine MAINTAINS "link cd of concept"
-RULE "link cd of concept" : I[Concept] /\(context[Concept*Context];context[ScriptVersion*Context]~;context[ScriptVersion*Context];context[Concept*Context]~)
+ROLE ExecEngine MAINTAINS linkcdofconcept
+RULE linkcdofconcept LABEL "link cd of concept" : I[Concept] /\(context[Concept*Context];context[Script*Context]~;context[Script*Context];context[Concept*Context]~)
                                |- conceptualDiagram[Concept*FileObject];conceptualDiagram[Concept*FileObject]~
 MEANING "Elk concept in een ampersand-script wordt gevisualiseerd door middel van een conceptueel diagram"
 VIOLATION ( TXT "{EX} InsAtom;FileObject"
@@ -342,8 +332,8 @@ VIOLATION ( TXT "{EX} InsAtom;FileObject"
           , TXT "{EX} InsPair;originalFileName;FileObject;_NEW;FileName;ConceptueelDiagram"
           , TXT "{EX} InsPair;filePath;FileObject;_NEW;FilePath;"
                                  , SRC context[Concept*Context];
-                                       context[ScriptVersion*Context]~;
-                                       basePath[ScriptVersion*FilePath]
+                                       context[Script*Context]~;
+                                       basePath[Script*FilePath]
                                  , TXT "/images/CDConcept"
                                  , SRC urlEncodedName
                                  , TXT ".png"

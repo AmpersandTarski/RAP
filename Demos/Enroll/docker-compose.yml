@@ -62,7 +62,6 @@ services:
       traefik.enable: "true"
       traefik.http.routers.enroll-insecure.rule: Host(`enroll.${SERVER_HOST_NAME}`)
       traefik.docker.network: proxy
-      # more labels added for production, see ./docker-compose.prod.yml file
     logging:
       driver: "json-file"
       options:

@@ -1,26 +1,30 @@
 CONTEXT RAP
 
-VIEW "Interface": Interface DEFAULT
+VIEW Interface: Interface DEFAULT
    { name : name[Interface*InterfaceName]
    }
 ENDVIEW
 
-VIEW "FieldDef": FieldDef DEFAULT
+VIEW FieldDef: FieldDef DEFAULT
    { name : label[FieldDef*FieldName]
    }
 ENDVIEW
 
-VIEW "Field": Field DEFAULT
+VIEW Field: Field DEFAULT
    { name : def;label[FieldDef*FieldName]
    }
 ENDVIEW
 
-INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS>
+VIEW ObjectDef : ObjectDef(name)   -- name[ObjectDef*ObjectName]; show the name, not the ugly id
+
+ENDCONTEXT
+
+INTERFACE Overview ON RAP FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS hideSubOnNoRecords>
    [ interfaces : V[SESSION*Interface]
      BOX <TABLE>
        [ "Interface" : I
-       , name : name
-       , context : context
+       , name : name[Interface*InterfaceName]
+       , context : context[Interface*Context]
        , pos : ifcPos cRud
        , fieldDefs : I[Interface]; fieldIn[FieldDef*ObjectDef]~ BOX <TABLE>
            [ FieldDef : I[FieldDef]
@@ -53,7 +57,7 @@ INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS>
              ]
        ]
    , Objects : I[SESSION] BOX<TABLE>
-       [ Objects : V[SESSION*Object]
+       [ Objects : V[SESSION*IfcObject]
            BOX <TABLE>
              [ Object : I 
              , def : def
@@ -66,5 +70,3 @@ INTERFACE "Overview" FOR Advanced : I[SESSION] ; "_SESSION" cRud BOX<TABS>
        , "field for editFpl" : editFlp~
        ]
    ]
-
-ENDCONTEXT

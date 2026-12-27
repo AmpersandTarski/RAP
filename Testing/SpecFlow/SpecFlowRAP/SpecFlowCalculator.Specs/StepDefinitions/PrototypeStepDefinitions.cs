@@ -196,7 +196,7 @@ namespace SpecFlowRAPprototype.StepDefinitions
             //_result = respons.getRepliedListLength(result, "WhenIRequestForCourses");
         }
 
-        [When("i request for students")]
+        [When("i request for users")]
         public async Task WhenIRequestForStudents()
         {
             // http://stjohn.localhost/api/v1/resource/Student

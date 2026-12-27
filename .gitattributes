@@ -1,2 +1,2 @@
 *.xlsx diff=excel 
-*.xls diff=excel
+*.xls diff=exceldocs/metingen.yml merge=union
