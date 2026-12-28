@@ -1,6 +1,6 @@
 # Local development compose for RAP on the v2 prototype framework.
 #
-# Builds RAP from RAP4/Dockerfile (prototype framework v3.0.1 with its compiler v6.1.1)
+# Builds RAP from RAP4/Dockerfile (prototype framework v3.3.7 with its compiler v6.7.4)
 # and serves it at http://localhost:8088 -- no Traefik, no TLS, no external
 # networks. Refresh after a source change with:
 #
@@ -55,7 +55,7 @@ services:
   # script en om het script bij een populatie. Zelfde compiler als in de RAP-image.
   ampersand-daemon:
     container_name: ampersand-daemon
-    image: ampersandtarski/ampersand:v6.1.1
+    image: ampersandtarski/ampersand:v6.7.4
     platform: linux/amd64
     command: ["serve"]
     restart: unless-stopped
