@@ -33,6 +33,19 @@ Hoe je RAP zelf draait, staat in [docs/deployment-guide.md](docs/deployment-guid
 De compiler in het harnas en in de dienst is dezelfde als die het framework meebrengt.
 Een verhoging van de ene pin gaat samen met de andere, in één commit met T1 tot en met T4 erbij.
 
+De eis aan FormalAmpersand, het metamodel waarvan de Atlas de populatie toont,
+is dat het vrij is van waarschuwingen van de compiler.
+Stef op 26 december 2026, bij een screenshot:
+"FormalAmpersand moet vrij zijn van warnings, om te voorkomen wat er in het screenshot gebeurt.
+Dat gaat een beginnende gebruiker niet snappen."
+Een gebruiker leest het antwoord van de compiler in het veld "Compiler message" (`RAP4/src/Scripts.ifc`),
+dat `compileresponse[Script*CompileResponse]` toont.
+De import in de Atlas schrijft daarin het antwoord van `population --build-recipe Grind --verbosity warn`
+(`makeAtlas` in `RAP4/customizations/bootstrap/files/ExecEngineFunctions.php`).
+De meting na een verhoging van een pin is daarom een script in RAP compileren en in dat veld lezen
+of er een waarschuwing over FormalAmpersand staat.
+T1 draait `proto` op `RAP4.adl` en telt de waarschuwingen in die uitvoer; het recept Grind draait in T1 niet.
+
 ## Het model bouwen
 
 `ampersand check` werkt alleen mét het recept. Zonder recept laadt het commando
