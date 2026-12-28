@@ -31,6 +31,14 @@ esac
 if echo "$GERAAKT" | grep -q '^deployment/kubernetes/'; then
   if command -v kustomize >/dev/null; then
     echo "pre-commit: kustomize build op elke overlay"
+    # Een verse kloon of worktree heeft de gitignorede .env.secrets niet; zoals
+    # Testing/run-all.sh vullen we ze tijdelijk uit het voorbeeld en ruimen ze op.
+    geleend=()
+    while IFS= read -r v; do
+      echt="${v%example.env.secrets}.env.secrets"
+      if [ ! -f "$echt" ]; then cp "$v" "$echt"; geleend+=("$echt"); fi
+    done < <(find deployment -name "example.env.secrets")
+    trap 'for f in "${geleend[@]:-}"; do [ -z "$f" ] || rm -f "$f"; done' EXIT
     stuk=0
     while IFS= read -r k; do
       d="$(dirname "$k")"
@@ -44,7 +52,7 @@ fi
 if echo "$GERAAKT" | grep -qE '\.(adl|ifc|docadl)$'; then
   if command -v docker >/dev/null; then
     echo "pre-commit: het model bouwen met de gepinde compiler (dit duurt even)"
-    COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v6.7.4}"
+    COMPILER="${RAP_COMPILER_IMAGE:-ampersandtarski/ampersand:v6.10.1}"
     uit="$(mktemp -d)"
     if ! docker run --rm --platform linux/amd64 \
            -v "$WORTEL/RAP4:/w" -v "$uit:/out" -w /w "$COMPILER" \

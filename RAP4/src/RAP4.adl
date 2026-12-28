@@ -214,6 +214,15 @@ PATTERN StaticrelationsfromFormalAmpersand LABEL "Static relations from FormalAm
     RELATION operator[BinaryTerm*Operator] [UNI]
     RELATION operator[UnaryTerm*Operator] [UNI]
     RELATION origin[Rule*Origin] [UNI]
+    RELATION origin[Relation*Origin] [UNI]
+    RELATION origin[ConceptDef*Origin]
+    RELATION origin[Isa*Origin]
+    RELATION origin[IsE*Origin]
+    RELATION origin[Pattern*Origin] [UNI]
+    RELATION origin[Purpose*Origin]
+    RELATION sortKey[Origin*SortKey] [UNI]
+    MEANING "The sort key of an origin gives the place of an element in the script; sorted as text, the keys give the order of the script."
+    REPRESENT SortKey TYPE ALPHANUMERIC
     RELATION rcOrgRules[Conjunct*Rule]
     RELATION pairView[Rule*PairView]
     RELATION acdpos[ConceptDef*Origin] [UNI]      -- ^ The position of this definition in the text of the Ampersand source (filename, line number and column number).
