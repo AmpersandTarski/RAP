@@ -57,6 +57,3 @@ en informatie over die productieomgevingen mag uit de repository weg.
 Stef op 13 december 2026:
 "Er is op dit moment geen productie-site van RAP, noch op de OU noch bij Ordina (Sopra Steria).
 Je mag dus alle informatie over die producties uit de repo opruimen en RAP mergen en releasen."
-De opruiming staat op de tak `atlas-basis` in commit f579b41, met de tag `archief/uitrol-ou-ordina` als laatste stand.
-Tot die tak in `main` is samengevoegd, beschrijven `docs/deployment-guide.md`, `docs/rap-deployment.md`
-en `docs/preparing-azure.md` op `main` nog de uitrol naar de OU en Ordina.
