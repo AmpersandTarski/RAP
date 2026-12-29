@@ -4,6 +4,16 @@ Alle merkbare wijzigingen aan RAP, in de stijl van [Keep a Changelog](https://ke
 Eén regel per effect dat een gebruiker of beheerder merkt. Interne opschoning, refactors en
 tests staan in de commit-berichten en niet hier.
 
+## [Onuitgebracht]
+
+### Gewijzigd
+
+- RAP draait op prototype-framework v3.4.0 met Ampersand-compiler v6.10.1.
+  De compilerdienst bewaart een script daarmee als digital twin, waarin ook een script
+  met typefouten te bewerken is.
+- De Atlas legt van relaties, conceptdefinities, specialisaties, patterns en purposes vast
+  waar zij in het script staan, met een sorteersleutel die de volgorde van het script geeft.
+
 ## [5.0.0] — 2026-12-13
 
 ### Gewijzigd

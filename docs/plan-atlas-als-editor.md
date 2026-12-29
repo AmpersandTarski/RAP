@@ -200,7 +200,7 @@ Beide metrieken hebben een **guard**: een toets die altijd groen moet blijven, z
 | `~/git/Ampersand`          | daemon (`serve`), `AtlasImport.hs`, testcorpora                                   | `feature/ampersand-serve` rebasen op main; daarna één branch per compilerwijziging, PR naar main volgens de regels van die repo |
 | `~/git/PrototypeFramework` | leverancier van v2.8.0; alleen als een Atlas-eis een framework-feature vraagt     | eigen CLAUDE.md van die repo geldt                                                                                              |
 
-De toolchain wordt op één plek gepind: `RAP4/Dockerfile` en `docker-compose.yml` noemen `prototype-framework:v3.3.7` en het daemon-image `ampersand:v6.7.4`. Een verhoging van een pin is een eigen commit met de keten-test erbij.
+De toolchain wordt op één plek gepind: `RAP4/Dockerfile` en `docker-compose.yml` noemen `prototype-framework:v3.4.0` en het daemon-image `ampersand:v6.10.1`. Een verhoging van een pin is een eigen commit met de keten-test erbij.
 
 ### Worktrees per denklijn
 
