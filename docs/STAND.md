@@ -72,7 +72,7 @@ Hun keuring staat nog open.
 - [onderzoek/Typefouten-en-FormalAmpersand.md](onderzoek/Typefouten-en-FormalAmpersand.md)
   verantwoordt de verdeling van de fouten, met de tabel per script.
 - [ontwerp/Ontwerpkeuzes.md](ontwerp/Ontwerpkeuzes.md) bevat de ontwerpkeuzes OK-26 tot en met OK-35.
-- [nacht/OCHTENDVERSLAG.md](nacht/OCHTENDVERSLAG.md) en [wachters/](wachters/) zijn verslagen van 7 tot 9 september;
+- [nacht/OCHTENDVERSLAG.md](nacht/OCHTENDVERSLAG.md) en [wachters/](https://github.com/AmpersandTarski/RAP/tree/main/docs/wachters) zijn verslagen van 7 tot 9 september;
   zij beschrijven de stand van toen.
 - [architecture-interactive-editor.md](architecture-interactive-editor.md) beschrijft de doel-architectuur van juni (D1 tot en met D25).
   Het register van ontwerpkeuzes heeft die beslissingen overgenomen, en twee ervan lopen achter op de code:

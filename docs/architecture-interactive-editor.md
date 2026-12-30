@@ -4,7 +4,7 @@ Handoff/overzichtsdocument voor de overkoepelende klus: RAP omvormen van een bat
 **interactieve editor** met (a) de **Atlas als structurele editor** van functionele specificaties en
 (b) **real-time typechecken van losse termen** via een aparte **Ampersand-daemon-container**.
 
-Geschreven juni 2026. Bronnen: [docker-compose.yml](../docker-compose.yml),
+Geschreven juni 2026. Bronnen: [docker-compose.yml](https://github.com/AmpersandTarski/RAP/blob/main/docker-compose.yml),
 [docs/rap-deployment.md](rap-deployment.md), de Ampersand-compiler (`~/git/Ampersand`, v5.5.6), en het
 Atlas-editor-handoff (`…/afstudeerders en promovendi/Roozendaal, Simon van/voortzetting.md`).
 
@@ -87,7 +87,7 @@ De communicatie tussen de twee containers is daarmee **tweerichtings** (§3B).
 
 ## 2. As-is container-architectuur
 
-Uit [docker-compose.yml](../docker-compose.yml). **Ampersand heeft nu nog geen eigen container**: de
+Uit [docker-compose.yml](https://github.com/AmpersandTarski/RAP/blob/main/docker-compose.yml). **Ampersand heeft nu nog geen eigen container**: de
 compiler is een CLI-binary die in de `rap4`- en `user-prototype`-images is *ingebakken*
 (`COPY --from=ampersandtarski/ampersand /bin/ampersand`). RAP roept hem per actie als los proces aan.
 
